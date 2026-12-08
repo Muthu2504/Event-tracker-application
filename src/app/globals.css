@@ -179,7 +179,7 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .group + .group { margin-top: var(--space-6); }
 .group-title { font: 500 12px/18px var(--font-sans); color: var(--text-muted); margin-bottom: var(--space-2); padding: 0 var(--space-1); }
 .list { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 6px; box-shadow: var(--shadow-1); }
-.item { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr) 44px; grid-template-areas: "day text link" "day due link"; column-gap: var(--space-3); align-items: center; padding: var(--space-3); border-radius: var(--radius-sm); }
+.item { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr); grid-template-areas: "day text" "day due"; column-gap: var(--space-3); align-items: center; padding: var(--space-3); border-radius: var(--radius-sm); }
 .item + .item { margin-top: 2px; }
 .item:hover { background: var(--hover); }
 .item.selected { background: var(--accent-subtle); }
@@ -199,8 +199,6 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .due-word { white-space: nowrap; }
 .item-due:empty { display: none; }
 .item-due .chip.tone-neutral, .item-due .chip.tone-info, .item-due .chip.tone-closed { padding: 0; font-size: 13px; }
-.item-link { grid-area: link; position: relative; z-index: 1; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--radius-sm); color: var(--text-muted); cursor: pointer; }
-.item-link:hover { background: var(--surface); color: var(--accent); box-shadow: 0 0 0 1px var(--border); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* Event details: beside the list when wide, a full screen dialog otherwise. */
@@ -381,7 +379,8 @@ button:disabled, input:disabled, label:has(> input:disabled) { cursor: default; 
   .nav-link[aria-current="page"] { background: var(--accent-subtle); font-weight: 500; }
   .nav-add { width: auto; padding: 0 var(--space-4); }
   .nav-add span { display: inline; }
-  .item { grid-template-columns: 48px minmax(0, 1fr) auto 44px; grid-template-areas: "day text due link"; }
+  .item { grid-template-columns: 48px minmax(0, 1fr) auto; grid-template-areas: "day text due"; }
+  .item-due { justify-self: end; padding-right: var(--space-2); }
   .day { align-self: center; }
   .legend { width: auto; }
   .cell { min-height: 92px; padding: 6px; display: block; }
@@ -404,22 +403,6 @@ button:disabled, input:disabled, label:has(> input:disabled) { cursor: default; 
   .due.status-registered, .due.status-attended, .due.status-skipped { width: 24px; height: 24px; min-height: 0; padding: 0; justify-content: center; display: inline-flex; align-items: center; border-radius: var(--radius-full); }
   .due-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
-/* Row actions appear when wanted. */
-@media (min-width: 901px) and (hover: hover) {
-  /* The state sits at the edge. Pointing at a row turns that spot into the action. */
-  .item { grid-template-columns: 48px minmax(0, 1fr) auto; grid-template-areas: "day text due"; }
-  .item-text { padding-right: 40px; }
-  .item-due, .item-due:empty { display: block; justify-self: end; padding-right: 10px; }
-  .item-due > * { transition: opacity var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out); }
-  .item-link { grid-area: auto; position: absolute; right: 16px; top: calc(50% - 18px); width: 36px; height: 36px; opacity: 0; }
-  /* The row is already the click target, so the icon gets a fill only when pointed at. */
-  .item-link:hover { background: var(--surface); box-shadow: none; }
-  .item:hover .item-link, .item:focus-within .item-link { opacity: 1; }
-  /* A mark gives way to the icon; a countdown steps aside so it stays readable. */
-  .item:hover .item-due > [role="img"], .item:focus-within .item-due > [role="img"] { opacity: 0; }
-  .item:hover .item-due > :not([role="img"]), .item:focus-within .item-due > :not([role="img"]) { transform: translateX(-40px); }
-}
-
 @media (min-width: 901px) {
   .split { grid-template-columns: minmax(0, 1fr) 380px; }
   /* Line the details card up with the first list card, below its group label. */

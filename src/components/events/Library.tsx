@@ -372,7 +372,7 @@ export function Library({
                   <ul className="list" aria-label={section.name}>
                     {section.events.map((e) => (
                       <EventRow key={e.id} event={e} userTz={userTz} now={now} selected={wide && open?.id === e.id}
-                        onOpen={setOpenId} onEdit={onEdit} />
+                        onOpen={setOpenId} />
                     ))}
                   </ul>
                 </section>

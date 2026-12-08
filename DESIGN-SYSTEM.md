@@ -263,9 +263,8 @@ This week                                  small muted label
 - Groups, in order: Happening now, This week (7 days), Next two weeks (up to 14 days), Later, No date yet, Past. Other sort orders show one ungrouped list.
 - Date tile 48 px: the date that matters next (registration close while open, else submission or start).
 - Right side: a coloured pill when closing within 3 days ("Today", "2 days left"), plain text up to 14 days, and nothing beyond that because the date tile says it. Beside the details panel, registered and skipped are a small mark; on narrower screens the mark carries its word.
-- On desktop the state sits at the right edge, with no space held for hidden controls. On hover or focus a mark turns into a plain open-page arrow and a countdown steps aside for it. The arrow gets a soft fill only when pointed at, since the whole row is already clickable. On touch the icon is always visible.
+- The state or countdown sits at the right edge. A row has one action, opening the details; the official page and "Add link" are the button there, not a second icon on the row.
 - **Registered and attended** get one quiet signal in each place: a soft green mark in the list, the deadline box turned into the status in the details, a soft green mark on the calendar. No solid fills or tinted date tiles.
-- A quiet icon opens the official page, or offers to add the link.
 - The whole row selects the event. On phones the status moves under the title.
 
 ### 6.5 Event details

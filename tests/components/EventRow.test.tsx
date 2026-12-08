@@ -7,27 +7,21 @@ import { IST, makeEvent } from '../fixtures';
 import { NOW } from './harness';
 
 function setup(over: Parameters<typeof makeEvent>[0] = {}) {
-  const on = { onOpen: vi.fn(), onEdit: vi.fn() };
+  const on = { onOpen: vi.fn() };
   render(<ul><EventRow event={makeEvent(over)} userTz={IST} now={new Date(NOW)} selected={false} {...on} /></ul>);
   return on;
 }
 
 describe('EventRow', () => {
-  it('opens the official page in a new tab without opening the details', () => {
-    const { onOpen } = setup({ sourceUrl: 'https://a.com/e' });
-    const link = screen.getByRole('link', { name: /Official page/ });
-    expect(link.getAttribute('href')).toBe('https://a.com/e');
-    expect(link.getAttribute('target')).toBe('_blank');
-    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
-    fireEvent.click(link);
-    expect(onOpen).not.toHaveBeenCalled();
+  it('has one action only: opening the details, where the official page lives', () => {
+    setup({ sourceUrl: 'https://a.com/e' });
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 
-  it('offers to add a link when there is none', () => {
-    const { onEdit } = setup();
-    expect(screen.queryByRole('link')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Add link/ }));
-    expect(onEdit).toHaveBeenCalledWith('e1');
+  it('offers nothing extra when there is no link yet', () => {
+    setup();
+    expect(screen.queryByRole('button', { name: /Add link/ })).toBeNull();
   });
 
   it('opens the details from the title', () => {

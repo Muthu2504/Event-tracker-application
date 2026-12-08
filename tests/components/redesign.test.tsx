@@ -367,15 +367,6 @@ describe('say it once', () => {
   });
 });
 
-describe('row action', () => {
-  it('says what the row icon will do', async () => {
-    await library([{ title: 'A', status: 'registered', sourceUrl: 'https://example.com' }]);
-    const link = screen.getByRole('link', { name: 'Official page: A' });
-    expect(link.getAttribute('data-tip')).toBe('Open official page');
-    expect(link.querySelector('svg')!.getAttribute('class')).toContain('lucide-arrow-up-right');
-  });
-});
-
 describe('detail sections', () => {
   const wide = () => vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('min-width'), addEventListener() {}, removeEventListener() {} }));
   const panel = () => screen.getByRole('complementary');

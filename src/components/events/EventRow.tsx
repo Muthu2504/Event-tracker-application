@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUpRight, Check, Link2, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { urgencyOf } from '@/lib/domain/urgency';
 import { keyDate } from '@/lib/domain/calendar';
@@ -12,14 +12,13 @@ export const whereOf = (e: EventRecord) =>
   e.mode === 'online' || !e.location ? e.mode && MODE_LABEL[e.mode] : e.location;
 
 export function EventRow({
-  event, userTz, now, selected, onOpen, onEdit,
+  event, userTz, now, selected, onOpen,
 }: {
   event: EventRecord;
   userTz: string;
   now: Date;
   selected: boolean;
   onOpen: (id: string) => void;
-  onEdit: (id: string) => void;
 }) {
   const key = keyDate(event, now);
   const date = key ? DateTime.fromISO(key.slice(0, 10)).setLocale('en-US') : null;
@@ -52,17 +51,6 @@ export function EventRow({
           event.registrationClose && !far && <DeadlineChip event={event} userTz={userTz} now={now} />
         )}
       </span>
-      {event.sourceUrl ? (
-        <a className="item-link" href={event.sourceUrl} target="_blank" rel="noopener noreferrer"
-          aria-label={`Official page: ${event.title}`} data-tip="Open official page">
-          <ArrowUpRight size={18} aria-hidden />
-        </a>
-      ) : (
-        <button type="button" className="item-link" aria-label={`Add link: ${event.title}`} data-tip="Add link"
-          onClick={() => onEdit(event.id)}>
-          <Link2 size={16} aria-hidden />
-        </button>
-      )}
     </li>
   );
 }
