@@ -134,7 +134,7 @@ export function EventForm({
         <DateField label="Registration closes" value={values.registrationClose} error={errors.registrationClose}
           onChange={(v) => set('registrationClose', v)} />
         {!values.registrationClose && (
-          <p className="callout"><TriangleAlert size={16} aria-hidden /> No deadline found. Add one to get reminders.</p>
+          <p className="callout"><TriangleAlert size={16} aria-hidden /><span>No deadline found. Add one to get reminders.</span></p>
         )}
         {select('type', 'Type', [['', 'Choose a type'], ...EVENT_TYPES.map((t): [string, string] => [t, TYPE_LABEL[t]])])}
 

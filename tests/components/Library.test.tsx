@@ -35,7 +35,7 @@ describe('empty library', () => {
 describe('adding', () => {
   it('saves an event and says when reminders will arrive', async () => {
     const h = await setup();
-    fireEvent.click(screen.getAllByRole('button', { name: /Add event/ })[0]);
+    fireEvent.keyDown(window, { key: 'n' });
     expect(within(dialog(/Add event/)).getByText('No deadline found. Add one to get reminders.')).toBeTruthy();
     type('Title', 'Build Weekend');
     type('Registration closes', '2027-03-20');
@@ -47,7 +47,7 @@ describe('adding', () => {
 
   it('keeps what was typed and shows the problem', async () => {
     await setup();
-    fireEvent.click(screen.getAllByRole('button', { name: /Add event/ })[0]);
+    fireEvent.keyDown(window, { key: 'n' });
     type('Title', 'Keep me');
     type('Event link', 'not a link');
     fireEvent.click(within(dialog(/Add event/)).getByRole('button', { name: 'Save event' }));
@@ -57,7 +57,7 @@ describe('adding', () => {
 
   it('warns about a saved link and can save anyway', async () => {
     const h = await setup([{ title: 'First', sourceUrl: 'https://a.com/e' }]);
-    fireEvent.click(screen.getAllByRole('button', { name: /Add event/ })[0]);
+    fireEvent.keyDown(window, { key: 'n' });
     type('Title', 'Second');
     type('Event link', 'https://a.com/e');
     fireEvent.click(within(dialog(/Add event/)).getByRole('button', { name: 'Save event' }));

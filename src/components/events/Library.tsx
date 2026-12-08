@@ -7,6 +7,7 @@ import { toInstant } from '@/lib/domain/dates';
 import { EVENT_TYPES, MODES, STATUSES, type EventRecord, type ReminderKind, type Status } from '@/lib/domain/types';
 import { isClosingSoon } from '@/lib/domain/urgency';
 import type { Result } from '@/lib/server/events';
+import { Dialog } from '@/components/ui/Dialog';
 import type { EventActions } from './actions-type';
 import { DeadlineChip, OfficialPageButton } from './chips';
 import { EventCard } from './EventCard';
@@ -103,8 +104,9 @@ export function Library({
   const refresh = useCallback(async () => {
     try {
       setEvents(await actions.listEvents());
+      return true;
     } catch {
-      setToast({ message: "Couldn't refresh. Reload the page." });
+      return false;
     }
   }, [actions]);
 
@@ -112,17 +114,24 @@ export function Library({
 
   /** Runs a change, then shows what the server really holds. */
   async function change(run: () => Promise<Result>, done?: (r: Extract<Result, { ok: true }>) => Toast) {
+    const before = events; // restored if the change fails and the server can't be asked
+    let failed = false;
     try {
       const result = await run();
       if (result.ok) {
         if (done) setToast(done(result));
       } else {
+        failed = true;
         setToast({ message: result.message ?? Object.values(result.errors ?? {})[0] ?? 'That did not work.' });
       }
     } catch {
+      failed = true;
       setToast({ message: 'Something went wrong. Try again.' });
     }
-    await refresh();
+    if (!(await refresh())) {
+      if (failed) setEvents(before);
+      else setToast({ message: "Couldn't refresh. Reload the page." });
+    }
   }
 
   const optimistic = (id: string, patch: Partial<EventRecord>) =>
@@ -193,11 +202,6 @@ export function Library({
     <>
       <header className="page-head">
         <h1 className="h1">Library</h1>
-        {events.length > 0 && (
-          <button type="button" className="btn primary" onClick={() => setForm({})}>
-            <Plus size={20} aria-hidden /> Add event
-          </button>
-        )}
       </header>
 
       {banner && (
@@ -260,13 +264,14 @@ export function Library({
               <option value="added">Recently added</option>
               <option value="name">Name</option>
             </select>
-            <button type="button" className="btn secondary" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
+            <button type="button" className="btn secondary" aria-haspopup="dialog" onClick={() => setFiltersOpen(true)}>
               <SlidersHorizontal size={16} aria-hidden /> Filters{activeFilters > 0 && ` (${activeFilters})`}
             </button>
           </div>
 
           {filtersOpen && (
-            <div className="filters panel-box">
+            <Dialog title="Filters" onClose={() => setFiltersOpen(false)}>
+            <div className="filters">
               {filter('type', 'Type', EVENT_TYPES.map((t) => [t, TYPE_LABEL[t]]))}
               {filter('mode', 'Mode', MODES.map((m) => [m, MODE_LABEL[m]]))}
               {filter('cost', 'Cost', [['free', 'Free'], ['paid', 'Paid']])}
@@ -280,11 +285,12 @@ export function Library({
                     onChange={(e) => update({ [key]: e.target.value || undefined })} />
                 </label>
               ))}
-              <div className="row">
-                <button type="button" className="btn ghost" onClick={clear}>Reset</button>
-                <button type="button" className="btn secondary" onClick={() => setFiltersOpen(false)}>Done</button>
-              </div>
             </div>
+            <div className="form-actions">
+              <button type="button" className="btn ghost" onClick={clear}>Reset</button>
+              <button type="button" className="btn primary" onClick={() => setFiltersOpen(false)}>Done</button>
+            </div>
+            </Dialog>
           )}
 
           {shown.length === 0 ? (
