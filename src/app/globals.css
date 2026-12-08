@@ -171,6 +171,10 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .dropdown-menu button[aria-checked="true"] svg { visibility: visible; }
 .count { margin-left: auto; color: var(--text-muted); font-size: 12px; font-weight: 400; }
 .panel-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-6); box-shadow: var(--shadow-1); }
+.empty-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--radius-full); background: var(--accent-subtle); color: var(--accent); }
+.empty-title { font-size: 18px; font-weight: 600; line-height: 26px; }
+.empty-title em { font-style: normal; color: var(--accent); }
+.empty > p.muted { margin-top: calc(-1 * var(--space-2)); }
 .empty { display: grid; justify-items: center; gap: var(--space-3); text-align: center; padding: var(--space-12) var(--space-4); }
 .banner { margin-bottom: var(--space-6); }
 
@@ -409,6 +413,11 @@ button:disabled, input:disabled, label:has(> input:disabled) { cursor: default; 
 
 @media (min-width: 1100px) {
   .split { grid-template-columns: minmax(0, 1fr) 400px; }
+}
+
+/* Nothing to detail: the message takes the whole width instead of leaving a hole. */
+@media (min-width: 901px) {
+  .split:not(:has(> .side-detail)):has(.empty) { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (prefers-reduced-motion: reduce) {

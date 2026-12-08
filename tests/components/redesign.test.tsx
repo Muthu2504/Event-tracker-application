@@ -551,3 +551,50 @@ describe('tab order', () => {
     expect(tabs[1].getAttribute('aria-selected')).toBe('true');
   });
 });
+
+describe('nothing found', () => {
+  const search = (value: string) => fireEvent.change(screen.getByLabelText('Search events'), { target: { value } });
+  const panel = () => screen.queryByRole('complementary');
+
+  it('puts the details away, and brings them back when you clear', async () => {
+    wideScreen();
+    await library();
+    fireEvent.click(screen.getByRole('button', { name: 'Later one' }));
+    search('qwerty');
+    expect(panel()).toBeNull();
+    expect(screen.getByRole('heading', { name: 'No matches for “qwerty”' })).toBeTruthy();
+    expect(document.querySelector('.empty svg')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(panel()).toBeTruthy();
+  });
+
+  it('moves the details to an event that is still in the results', async () => {
+    wideScreen();
+    await library();
+    fireEvent.click(screen.getByRole('button', { name: 'Later one' }));
+    search('Soon');
+    expect(within(panel()!).getByRole('heading').textContent).toBe('Soon');
+  });
+
+  it('names filters, not a word, when only filters hide everything', async () => {
+    wideScreen();
+    await library();
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Hybrid' }));
+    fireEvent.click(screen.getByRole('button', { name: 'No events match' }));
+    expect(screen.getByRole('heading', { name: 'No events match your filters' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Clear filters' })).toBeTruthy();
+    expect(panel()).toBeNull();
+  });
+});
+
+describe('matches on another tab', () => {
+  it('says they are there and takes you to them, instead of blaming the spelling', async () => {
+    await library([{ title: 'Old jam', eventStart: '2027-01-05' }, { title: 'Next', registrationClose: '2027-03-14' }]);
+    fireEvent.change(screen.getByLabelText('Search events'), { target: { value: 'jam' } });
+    expect(screen.queryByText(/Check the spelling/)).toBeNull();
+    expect(screen.getByText('There is 1 match on the All tab.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Show in All' }));
+    expect(screen.getByRole('button', { name: 'Old jam' })).toBeTruthy();
+  });
+});

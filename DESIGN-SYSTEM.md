@@ -260,6 +260,7 @@ This week                                  small muted label
 └────────────────────────────────────────┘
 ```
 
+- **Nothing found:** a soft icon, the search word itself ("No matches for “zzz”"), one line of advice and a button that clears exactly what is on. If the matches are only on another time tab, it says how many and offers "Show in All" instead of blaming the spelling. The details panel is put away, so there is nothing unrelated to act on; it also lets go of an event your search or filters have hidden. An event you have just changed stays open, so Undo is still there.
 - Groups, in order: Happening now, This week (7 days), Next two weeks (up to 14 days), Later, No date yet, Past. Other sort orders show one ungrouped list.
 - Date tile 48 px: the date that matters next (registration close while open, else submission or start).
 - Right side: a coloured pill when closing within 3 days ("Today", "2 days left"), plain text up to 14 days, and nothing beyond that because the date tile says it. Registered, attended and skipped are the plain word there on every screen: soft green when going, grey for skipped. No badge, circle or icon, which would read as something selected.

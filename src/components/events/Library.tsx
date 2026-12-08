@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarPlus, Plus, SlidersHorizontal, TriangleAlert } from 'lucide-react';
+import { CalendarDays, CalendarPlus, Plus, SearchX, SlidersHorizontal, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { DateTime } from 'luxon';
@@ -225,7 +225,12 @@ export function Library({
       },
     );
 
-  const update = (patch: Partial<Query>) => setQuery((q) => ({ ...q, ...patch }));
+  // The details follow the results: an event you have searched or filtered away is let go.
+  const update = (patch: Partial<Query>) => {
+    setQuery((q) => ({ ...q, ...patch }));
+    const results = queryEvents(events, { ...scope, ...patch, ...(calendar && { tab: 'all' as const }) }, now);
+    if (openId && !results.some((e) => e.id === openId)) setOpenId(null);
+  };
   const clear = () => setQuery((q) => ({ ...DEFAULT_QUERY, tab: q.tab, sort: q.sort }));
 
   const calendar = view === 'calendar';
@@ -249,7 +254,11 @@ export function Library({
   const countries = [...new Set(events.map((e) => e.country).filter(Boolean))] as string[];
   const tags = [...new Set(events.flatMap((e) => e.tags))];
   const activeFilters = SHEET_KEYS.filter((k) => query[k]).length;
-  const narrowed = activeFilters > 0 || !!query.type || !!query.search;
+  const filtered = activeFilters > 0 || !!query.type;
+  const term = query.search.trim();
+  const narrowed = filtered || !!term;
+  // Matches that only the time tab is hiding.
+  const elsewhere = narrowed && shown.length === 0 ? queryEvents(events, { ...scope, tab: 'all' }, now).length : 0;
   const typeCount = (type: Query['type']) => queryEvents(events, { ...scope, type }, now).length;
 
   function moveTab(e: React.KeyboardEvent, index: number) {
@@ -358,11 +367,29 @@ export function Library({
               <div className="empty panel-box">
                 {narrowed ? (
                   <>
-                    <p>No events match these filters.</p>
-                    <button type="button" className="btn secondary" onClick={clear}>Clear filters</button>
+                    <span className="empty-icon"><SearchX size={24} aria-hidden /></span>
+                    <h2 className="empty-title wrap-anywhere">
+                      {term ? <>No matches for <em>“{term}”</em></> : 'No events match your filters'}
+                    </h2>
+                    <p className="muted">
+                      {elsewhere ? `There ${elsewhere === 1 ? 'is 1 match' : `are ${elsewhere} matches`} on the All tab.`
+                        : !term ? 'Loosen a filter, or clear them all.'
+                        : filtered ? 'Your filters are on too, so try clearing them.' : 'Check the spelling or try another word.'}
+                    </p>
+                    <div className="row wrap">
+                      {elsewhere > 0 && (
+                        <button type="button" className="btn primary" onClick={() => update({ tab: 'all' })}>Show in All</button>
+                      )}
+                      <button type="button" className="btn secondary" onClick={clear}>
+                        {!term ? 'Clear filters' : filtered ? 'Clear search and filters' : 'Clear search'}
+                      </button>
+                    </div>
                   </>
                 ) : (
-                  <p>{query.tab === 'past' ? "Events you've attended will live here." : 'Nothing here yet.'}</p>
+                  <>
+                    <span className="empty-icon"><CalendarDays size={24} aria-hidden /></span>
+                    <p>{query.tab === 'past' ? "Events you've attended will live here." : 'Nothing here yet.'}</p>
+                  </>
                 )}
               </div>
             ) : (

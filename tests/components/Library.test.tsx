@@ -84,8 +84,8 @@ describe('browsing', () => {
   it('searches, then clears filters that match nothing', async () => {
     await setup(events);
     fireEvent.change(screen.getByLabelText('Search events'), { target: { value: 'zzz' } });
-    expect(screen.getByText('No events match these filters.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(screen.getByRole('heading', { name: 'No matches for “zzz”' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
     expect(screen.getAllByRole('button', { name: 'Later' }).length).toBeGreaterThan(0);
   });
 
