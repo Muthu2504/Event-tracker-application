@@ -35,18 +35,20 @@ describe('detail panel', () => {
   it('shows messages inside the panel, where they can be seen', async () => {
     await library([{ title: 'A' }], { updateEvent: offline });
     const panel = openDetail('A');
-    set(panel, 'Notes', 'draft');
-    fireEvent.click(within(panel).getByRole('button', { name: 'Save notes and tags' }));
+    fireEvent.click(within(panel).getByRole('tab', { name: 'Notes' }));
+    set(panel, 'Your notes', 'draft');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save notes' }));
     await within(panel).findByText('Something went wrong. Try again.');
   });
 
   it('keeps unsaved notes through close, reopen and Edit', async () => {
     await library([{ title: 'A' }]);
     let panel = openDetail('A');
-    set(panel, 'Notes', 'not saved yet');
+    fireEvent.click(within(panel).getByRole('tab', { name: 'Notes' }));
+    set(panel, 'Your notes', 'not saved yet');
     fireEvent.keyDown(panel, { key: 'Escape' });
     panel = openDetail('A');
-    expect(value(panel, 'Notes')).toBe('not saved yet');
+    expect(value(panel, 'Your notes')).toBe('not saved yet');
     fireEvent.click(within(panel).getByRole('button', { name: 'Edit' }));
     expect(value(screen.getByRole('dialog', { name: 'Edit event' }), 'Notes')).toBe('not saved yet');
   });
@@ -56,8 +58,9 @@ describe('detail panel', () => {
     const [event] = await h.store.listEvents();
     await h.store.updateEvent(event.id, { status: 'registered', organizer: 'Added on phone' });
     const panel = openDetail('A');
-    set(panel, 'Notes', 'from laptop');
-    fireEvent.click(within(panel).getByRole('button', { name: 'Save notes and tags' }));
+    fireEvent.click(within(panel).getByRole('tab', { name: 'Notes' }));
+    set(panel, 'Your notes', 'from laptop');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save notes' }));
     await within(panel).findByText('Notes saved.');
     expect((await h.store.listEvents())[0]).toMatchObject({
       status: 'registered', organizer: 'Added on phone', notes: 'from laptop',

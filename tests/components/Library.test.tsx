@@ -133,20 +133,24 @@ describe('details', () => {
     for (const text of ['Studio North', 'Chennai', 'INR 499', 'About it']) {
       expect(within(panel).getAllByText(new RegExp(text)).length).toBeGreaterThan(0);
     }
+    fireEvent.click(within(panel).getByRole('tab', { name: 'Timeline' })); // it has notes, so it opens on those
     const steps = within(within(panel).getByRole('list', { name: 'Timeline' })).getAllByRole('listitem');
     expect(steps.map((s) => s.querySelector('strong')!.textContent)).toEqual([
       'Registration opens', 'Registration closes', 'Event starts',
     ]);
     expect(steps[0].className).toContain('done');
+    fireEvent.click(within(panel).getByRole('tab', { name: 'Reminders' }));
     await within(panel).findByText(/Mar 27/);
   });
 
   it('switches a reminder off and saves notes without losing other fields', async () => {
     const { h, panel } = await openDetail();
+    fireEvent.click(within(panel).getByRole('tab', { name: 'Reminders' }));
     fireEvent.click(within(panel).getByRole('checkbox', { name: 'Registration reminders' }));
     await waitFor(async () => expect((await h.store.listEvents())[0].disabledReminders).toEqual(['registration']));
-    type('Notes', 'new note', panel);
-    fireEvent.click(within(panel).getByRole('button', { name: 'Save notes and tags' }));
+    fireEvent.click(within(panel).getByRole('tab', { name: 'Notes' }));
+    type('Your notes', 'new note', panel);
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save notes' }));
     await waitFor(async () =>
       expect((await h.store.listEvents())[0]).toMatchObject({
         notes: 'new note', tags: ['ux'], organizer: 'Studio North', feeAmount: 499, disabledReminders: ['registration'],

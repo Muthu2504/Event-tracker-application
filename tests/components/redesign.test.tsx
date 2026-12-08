@@ -168,7 +168,8 @@ describe('review findings', () => {
     const { rerender } = render(page('list'));
     fireEvent.click(screen.getByRole('button', { name: 'All types' }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: /Hackathon/ }));
-    fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'half written' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Notes', hidden: true }));
+    fireEvent.change(screen.getByLabelText('Your notes'), { target: { value: 'half written' } });
     fireEvent.click(screen.getByRole('button', { name: 'Bin' }));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Delete Bin', hidden: true })); });
     rerender(page('calendar'));
@@ -176,7 +177,7 @@ describe('review findings', () => {
     expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
     rerender(page('list'));
     fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
-    expect((screen.getByLabelText('Notes') as HTMLTextAreaElement).value).toBe('half written');
+    expect((screen.getByLabelText('Your notes') as HTMLTextAreaElement).value).toBe('half written');
   });
 
   it('still shows the location of an online event', async () => {
@@ -352,23 +353,51 @@ describe('row action', () => {
 
 describe('detail sections', () => {
   const wide = () => vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('min-width'), addEventListener() {}, removeEventListener() {} }));
-  const section = (name: string) => within(screen.getByRole('complementary')).getByText(name).closest('details')!;
+  const panel = () => screen.getByRole('complementary');
+  const tab = (name: string) => within(panel()).getByRole('tab', { name });
 
-  it('keeps one open at a time', async () => {
+  it('shows one section at a time, as tabs', async () => {
     wide();
     await library();
-    const names = ['Timeline', 'Reminders', 'Notes and tags'].map((n) => section(n).getAttribute('name'));
-    expect(names[0]).toBeTruthy();
-    expect(new Set(names).size).toBe(1);
+    expect(tab('Timeline').getAttribute('aria-selected')).toBe('true');
+    expect(within(panel()).queryByLabelText('Your notes')).toBeNull();
+    fireEvent.click(tab('Notes'));
+    expect(within(panel()).getByRole('tabpanel', { name: 'Notes' })).toBeTruthy();
+    expect(within(panel()).getByLabelText('Your notes')).toBeTruthy();
+    expect(within(panel()).queryByRole('list', { name: 'Timeline' })).toBeNull();
   });
 
-  it('brings the section you open smoothly into view', async () => {
+  it('moves between tabs with the arrow keys', async () => {
     wide();
     await library();
-    const reminders = section('Reminders');
+    fireEvent.keyDown(tab('Timeline'), { key: 'ArrowRight' });
+    expect(tab('Reminders').getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tab('Reminders'));
+    fireEvent.keyDown(tab('Reminders'), { key: 'ArrowLeft' });
+    expect(tab('Timeline').getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('opens on the notes when there are some', async () => {
+    wide();
+    await library([{ title: 'A', notes: 'bring a laptop' }]);
+    expect(tab('Notes').getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('offers Save only once something changed', async () => {
+    wide();
+    await library();
+    fireEvent.click(tab('Notes'));
+    expect(within(panel()).queryByRole('button', { name: 'Save notes' })).toBeNull();
+    fireEvent.change(within(panel()).getByLabelText('Your notes'), { target: { value: 'hello' } });
+    expect(within(panel()).getByRole('button', { name: 'Save notes' })).toBeTruthy();
+  });
+
+  it('brings the section you pick smoothly into view', async () => {
+    wide();
+    await library();
     const scroll = vi.fn();
-    reminders.scrollIntoView = scroll;
-    fireEvent.click(within(reminders).getByText('Reminders'));
+    panel().querySelector<HTMLElement>('.sections')!.scrollIntoView = scroll;
+    fireEvent.click(tab('Reminders'));
     await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: 'nearest', behavior: 'smooth' }));
   });
 });

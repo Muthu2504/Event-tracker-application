@@ -228,21 +228,13 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .about { white-space: pre-line; overflow-wrap: anywhere; }
 .about.clamped { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 
-/* Disclosures: soft rows with a round chevron, no ruled lines, and a gentle open. */
+/* Event sections: tabs, then one calm panel. A fixed floor keeps the card from jumping. */
+.sections { display: grid; gap: var(--space-4); margin-top: var(--space-2); scroll-margin: var(--space-4); }
+.sections .segmented button { flex: 1; min-height: 32px; }
+.section-panel { display: grid; gap: var(--space-3); min-height: 182px; align-content: start; }
+.section-panel label { font-weight: 500; }
+/* "More details": a round chevron and a gentle open. */
 :root { interpolate-size: allow-keywords; }
-.more > details { margin: 0 calc(-1 * var(--space-3)); scroll-margin: var(--space-4); }
-.more > details + details { margin-top: 2px; }
-.more > details[open] { padding-bottom: var(--space-3); }
-.more summary, .more-details summary { list-style: none; cursor: pointer; display: flex; align-items: center; min-height: 44px; font-weight: 500; border-radius: var(--radius-md); transition: background var(--duration-fast) var(--ease-out); }
-.more summary::-webkit-details-marker, .more-details summary::-webkit-details-marker { display: none; }
-.more summary { justify-content: space-between; padding: 0 var(--space-3); }
-.more summary:hover { background: var(--hover); }
-.more summary::after, .more-details summary::after { content: ""; width: 18px; height: 18px; flex: none; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform var(--duration-base) var(--ease-out); }
-.more summary::after { color: var(--text-muted); }
-.more details[open] > summary::after, .more-details[open] > summary::after { transform: rotate(180deg); }
-.more details::details-content { padding-inline: var(--space-3); }
-.more details::details-content, .more-details::details-content { block-size: 0; overflow: clip; opacity: 0; transition: block-size var(--duration-slow) var(--ease-out), opacity var(--duration-slow) var(--ease-out), content-visibility var(--duration-slow) allow-discrete; }
-.more details[open]::details-content, .more-details[open]::details-content { block-size: auto; opacity: 1; overflow: visible; }
 .timeline li { position: relative; display: grid; padding: 0 0 var(--space-4) var(--space-6); }
 .timeline strong { font-weight: 500; }
 .timeline li::before { content: ""; position: absolute; left: 0; top: 6px; width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--accent); background: var(--surface); }

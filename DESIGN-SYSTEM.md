@@ -231,7 +231,8 @@ States: default, hover, pressed, focus, disabled (50% opacity), loading (spinner
 - **Time:** typed ("6 PM", "18:30").
 - Long forms are split into short named sections, with the actions always in view.
 
-- **Disclosure** (Timeline, Reminders, Notes, More details): a rounded row with a chevron that turns, and a soft hover. Open sections have no fill and no dividers. In event details only one is open at a time, and the one you open scrolls gently into view.
+- **Sections in event details** (Timeline, Reminders, Notes): tabs in the same segmented control as the list, one panel at a time with a minimum height so the card does not jump. Save appears only once the notes change.
+- **Disclosure** (only "More details" in the form): a text row with a chevron that turns.
 
 ### 6.3 Chip
 

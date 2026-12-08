@@ -2,7 +2,7 @@
 
 import { Check, Ellipsis } from 'lucide-react';
 import { DateTime } from 'luxon';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useId } from 'react';
 import { toInstant } from '@/lib/domain/dates';
 import { REMINDER_KINDS, type EventRecord, type ReminderKind, type Status } from '@/lib/domain/types';
 import { urgencyOf } from '@/lib/domain/urgency';
@@ -28,12 +28,14 @@ const STATE_LABEL = { scheduled: 'Scheduled', sending: 'Sending', sent: 'Sent', 
 
 export interface Draft { notes: string; tags: string }
 
-/** After a section has opened (and the last one closed), scroll just enough to show it. */
-function reveal(e: React.MouseEvent<HTMLElement>) {
-  const section = e.currentTarget.parentElement as HTMLDetailsElement;
-  if (section.open) return; // this click is closing it
+const SECTIONS = [['timeline', 'Timeline'], ['reminders', 'Reminders'], ['notes', 'Notes']] as const;
+type Section = (typeof SECTIONS)[number][0];
+
+/** Once the new section has laid out, scroll just enough to show it. */
+function reveal(tab: HTMLElement) {
+  const sections = tab.closest<HTMLElement>('.sections')!;
   const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  setTimeout(() => section.scrollIntoView?.({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }), 270);
+  setTimeout(() => sections.scrollIntoView?.({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }), 30);
 }
 
 export function EventDetail({
@@ -60,6 +62,22 @@ export function EventDetail({
   const [reminders, setReminders] = useState<ReminderRow[]>([]);
   const { notes, tags } = draft ?? { notes: event.notes ?? '', tags: event.tags.join(', ') };
   const [expanded, setExpanded] = useState(false);
+  const [picked, setPicked] = useState<Section | null>(null);
+  const ids = useId();
+  const section = picked ?? (draft || event.notes || event.tags.length > 0 ? 'notes' : 'timeline');
+  const show = (value: Section, tab: HTMLElement) => {
+    setPicked(value);
+    reveal(tab);
+  };
+  function moveSection(e: React.KeyboardEvent<HTMLElement>, i: number) {
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = (i + step + SECTIONS.length) % SECTIONS.length;
+    const tab = e.currentTarget.parentElement!.children[next] as HTMLElement;
+    tab.focus();
+    show(SECTIONS[next][0], tab);
+  }
   const [broken, setBroken] = useState<string | null>(null);
 
   // Reload whenever the event changes, since that replans its reminders.
@@ -215,70 +233,81 @@ export function EventDetail({
         </section>
       )}
 
-      <div className="more">
-        <details name="event-section">
-          <summary onClick={reveal}>Timeline</summary>
-          {timeline.length === 0 ? (
-            <p className="muted">No dates yet.</p>
-          ) : (
-            <ol className="timeline" aria-label="Timeline">
-              {timeline.map((step) => {
-                const done = step.at <= now;
+      {/* One section at a time, in the same control as the list's tabs. */}
+      <div className="sections">
+        <div className="segmented" role="tablist" aria-label="More about this event">
+          {SECTIONS.map(([value, label], i) => (
+            <button key={value} id={`${ids}-${value}`} type="button" role="tab" aria-selected={section === value}
+              aria-controls={`${ids}-panel`} tabIndex={section === value ? 0 : -1}
+              onClick={(e) => show(value, e.currentTarget)} onKeyDown={(e) => moveSection(e, i)}>
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div id={`${ids}-panel`} className="section-panel" role="tabpanel" aria-labelledby={`${ids}-${section}`}>
+          {section === 'timeline' && (
+            <>
+              {timeline.length === 0 ? (
+                <p className="muted">No dates yet.</p>
+              ) : (
+                <ol className="timeline" aria-label="Timeline">
+                  {timeline.map((step) => {
+                    const done = step.at <= now;
+                    return (
+                      <li key={step.label} className={done ? 'done' : ''}>
+                        <strong>{step.label}</strong>
+                        <span className="caption muted num">
+                          {formatLocal(step.value)}
+                          {done && <> <Check size={12} aria-label="passed" /></>}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </>
+          )}
+
+          {section === 'reminders' && (
+            <>
+              {kinds.length === 0 && <p className="muted">Add a deadline or start date to get reminders.</p>}
+              {kinds.map((kind) => {
+                const rows = reminders.filter((r) => r.kind === kind && r.state !== 'cancelled');
                 return (
-                  <li key={step.label} className={done ? 'done' : ''}>
-                    <strong>{step.label}</strong>
-                    <span className="caption muted num">
-                      {formatLocal(step.value)}
-                      {done && <> <Check size={12} aria-label="passed" /></>}
-                    </span>
-                  </li>
+                  <div key={kind} className="reminder">
+                    <label className="check">
+                      <input type="checkbox" checked={!event.disabledReminders.includes(kind)}
+                        onChange={(e) => onReminder(event.id, kind, e.target.checked)} />
+                      {KIND_LABEL[kind]} reminders
+                    </label>
+                    <ul className="caption muted num">
+                      {rows.map((r) => <li key={r.id}>{formatAt(r.remindAt)} · {STATE_LABEL[r.state]}</li>)}
+                      {rows.length === 0 && <li>Nothing scheduled.</li>}
+                    </ul>
+                  </div>
                 );
               })}
-            </ol>
+            </>
           )}
-        </details>
 
-        <details name="event-section">
-          <summary onClick={reveal}>Reminders</summary>
-          {kinds.length === 0 && <p className="muted">Add a deadline or start date to get reminders.</p>}
-          {kinds.map((kind) => {
-            const rows = reminders.filter((r) => r.kind === kind && r.state !== 'cancelled');
-            return (
-              <div key={kind} className="reminder">
-                <label className="check">
-                  <input type="checkbox" checked={!event.disabledReminders.includes(kind)}
-                    onChange={(e) => onReminder(event.id, kind, e.target.checked)} />
-                  {KIND_LABEL[kind]} reminders
-                </label>
-                <ul className="caption muted num">
-                  {rows.map((r) => <li key={r.id}>{formatAt(r.remindAt)} · {STATE_LABEL[r.state]}</li>)}
-                  {rows.length === 0 && <li>Nothing scheduled for this status and date.</li>}
-                </ul>
+          {section === 'notes' && (
+            <div className="form">
+              <textarea id="detail-notes" className="input" rows={4} value={notes} aria-label="Your notes"
+                placeholder="Write a note" onChange={(e) => { setPicked('notes'); onDraft({ notes: e.target.value, tags }); }} />
+              <div className="field">
+                <label htmlFor="detail-tags">Tags</label>
+                <input id="detail-tags" className="input" value={tags} placeholder="Separate with commas"
+                  onChange={(e) => { setPicked('notes'); onDraft({ notes, tags: e.target.value }); }} />
               </div>
-            );
-          })}
-        </details>
-
-        <details name="event-section" open={!!draft || !!event.notes || event.tags.length > 0}>
-          <summary onClick={reveal}>Notes and tags</summary>
-          <div className="form">
-            <div className="field">
-              <label htmlFor="detail-notes">Notes</label>
-              <textarea id="detail-notes" className="input" rows={4} value={notes}
-                onChange={(e) => onDraft({ notes: e.target.value, tags })} />
+              {draft && (
+                <div className="row">
+                  <button type="button" className="btn secondary" onClick={() => onSaveNotes({ notes, tags })}>Save notes</button>
+                </div>
+              )}
             </div>
-            <div className="field">
-              <label htmlFor="detail-tags">Tags, separated by commas</label>
-              <input id="detail-tags" className="input" value={tags} onChange={(e) => onDraft({ notes, tags: e.target.value })} />
-            </div>
-            <div className="row wrap">
-              <button type="button" className="btn secondary" onClick={() => onSaveNotes({ notes, tags })}>
-                Save notes and tags
-              </button>
-              {draft && <span className="caption muted">Not saved yet</span>}
-            </div>
-          </div>
-        </details>
+          )}
+        </div>
       </div>
     </div>
   );
