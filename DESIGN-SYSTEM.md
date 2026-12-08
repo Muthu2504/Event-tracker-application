@@ -134,10 +134,12 @@ Touch targets are at least 44 × 44 px on touch screens, even when the visible c
 
 | Radius token | px | Use |
 | --- | --- | --- |
-| `radius-sm` | 8 | Buttons, fields, tabs, nav links, filter choices, rows, date tiles |
-| `radius-md` | 12 | Menus, toasts, the deadline box |
-| `radius-lg` | 12 | Cards, details, modals |
+| `radius-sm` | 12 | Buttons, fields, tabs, nav links, filter choices, rows, date tiles |
+| `radius-md` | 16 | Menus, toasts, the deadline box |
+| `radius-lg` | 16 | Cards, details, modals |
 | `radius-full` | 999 | Status labels only ("Registered", "2 days left") |
+
+Shapes inside a control (the selected tab, a menu item) use 9, so the two curves run parallel.
 
 Items nested inside a menu or tab track use 6.
 
@@ -319,7 +321,7 @@ This block is the source of truth for the app. Tailwind and components read thes
   --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
   --space-6: 24px; --space-8: 32px; --space-12: 48px;
 
-  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 12px; --radius-full: 999px;
+  --radius-sm: 12px; --radius-md: 16px; --radius-lg: 16px; --radius-full: 999px;
 
   --shadow-1: 0 1px 2px rgb(24 24 31 / 0.05);
   --shadow-2: 0 8px 24px rgb(24 24 31 / 0.07);

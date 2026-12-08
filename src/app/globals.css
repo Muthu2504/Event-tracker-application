@@ -81,7 +81,7 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .date-pair { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: var(--space-2); }
 .date-input { position: relative; min-width: 0; }
 .date-input > .input { padding-right: 44px; }
-.date-button { position: absolute; right: 2px; top: 2px; bottom: 2px; width: 40px; display: grid; place-items: center; border-radius: 6px; color: var(--text-muted); cursor: pointer; }
+.date-button { position: absolute; right: 2px; top: 2px; bottom: 2px; width: 40px; display: grid; place-items: center; border-radius: 9px; color: var(--text-muted); cursor: pointer; }
 .date-button:hover, .date-button[aria-expanded="true"] { background: var(--hover); color: var(--text); }
 .date-popup { position: fixed; z-index: 40; width: 284px; padding: var(--space-3); background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-3); font-weight: 400; }
 .date-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
@@ -113,7 +113,7 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
   select.input { display: flex; align-items: center; justify-content: space-between; min-height: 40px; cursor: pointer; }
   select.input::picker-icon { content: ""; width: 7px; height: 7px; margin: -4px 2px 0 var(--space-2); border: solid var(--text-muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
   select.input::picker(select) { max-height: 320px; margin-block: 6px; padding: 6px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-3); }
-  select.input option { display: flex; align-items: center; gap: var(--space-2); min-height: 36px; padding: 0 10px; border-radius: 6px; font-weight: 400; cursor: pointer; }
+  select.input option { display: flex; align-items: center; gap: var(--space-2); min-height: 36px; padding: 0 10px; border-radius: 9px; font-weight: 400; cursor: pointer; }
   select.input option:hover, select.input option:focus-visible { background: var(--hover); outline: none; }
   select.input option:checked { background: var(--accent-subtle); color: var(--accent); font-weight: 500; }
   select.input option::checkmark { order: 1; margin-left: auto; }
@@ -135,7 +135,7 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .topbar { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--border); }
 .topbar-inner { max-width: 1160px; margin: 0 auto; height: 64px; padding: 0 var(--space-4); display: flex; align-items: center; gap: var(--space-3); }
 .logo { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 16px; text-decoration: none; }
-.logo i { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-style: normal; font-size: 13px; }
+.logo i { width: 28px; height: 28px; border-radius: 10px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-style: normal; font-size: 13px; }
 .logo span { display: none; }
 #header-search { flex: 1; display: flex; justify-content: flex-end; min-width: 0; }
 .search { width: 100%; max-width: 280px; height: 40px; padding: 0 var(--space-3); border-radius: var(--radius-sm); border: 1px solid transparent; background: var(--surface-sunken); color: var(--text); }
@@ -153,7 +153,7 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .controls { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .controls > .search { background: var(--surface); border-color: var(--border); }
 .segmented { display: flex; gap: 2px; background: var(--surface-sunken); border: 1px solid var(--border); padding: 3px; border-radius: var(--radius-sm); }
-.segmented button { padding: 4px var(--space-3); border-radius: 6px; color: var(--text-muted); cursor: pointer; white-space: nowrap; }
+.segmented button { padding: 4px var(--space-3); border-radius: 9px; color: var(--text-muted); cursor: pointer; white-space: nowrap; }
 .segmented button[aria-selected="true"] { background: var(--surface); color: var(--text); font-weight: 500; box-shadow: 0 1px 2px rgb(0 0 0 / 0.1); }
 .dropdown { position: relative; }
 .dropdown-button { display: inline-flex; align-items: center; gap: var(--space-2); height: 40px; padding: 0 var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; white-space: nowrap; }
@@ -162,7 +162,7 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .dropdown-menu { position: absolute; left: 0; top: calc(100% + 6px); z-index: 8; width: 220px; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-3); }
 /* At the right edge of the screen, open leftwards. */
 .controls.end .dropdown-menu { left: auto; right: 0; }
-.dropdown-menu button { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 36px; padding: 0 10px; border-radius: 6px; text-align: left; cursor: pointer; }
+.dropdown-menu button { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 36px; padding: 0 10px; border-radius: 9px; text-align: left; cursor: pointer; }
 .dropdown-menu button:hover, .dropdown-menu button:focus-visible { background: var(--hover); }
 .dropdown-menu button svg { visibility: hidden; color: var(--accent); }
 .dropdown-menu button[aria-checked="true"] { background: var(--accent-subtle); color: var(--accent); font-weight: 500; }
@@ -247,7 +247,7 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .menu summary:hover, .menu[open] summary { background: var(--hover); }
 .menu summary::-webkit-details-marker { display: none; }
 .menu-list { position: absolute; right: 0; top: 40px; z-index: 5; display: grid; min-width: 150px; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-3); }
-.menu-list button { text-align: left; white-space: nowrap; padding: var(--space-2) var(--space-3); border-radius: 6px; cursor: pointer; }
+.menu-list button { text-align: left; white-space: nowrap; padding: var(--space-2) var(--space-3); border-radius: 9px; cursor: pointer; }
 .menu-list button:hover { background: var(--hover); }
 
 /* Calendar */
@@ -347,7 +347,7 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
   .cell { min-height: 92px; padding: 6px; display: block; }
   .cell-day { display: block; }
   .cell-day.today { display: inline-block; margin: 0; }
-  .mark { pointer-events: auto; display: flex; align-items: center; gap: 5px; width: 100%; margin-top: 4px; padding: 3px 6px; border-radius: 6px; background: var(--accent-subtle); font-size: 11px; text-align: left; cursor: pointer; }
+  .mark { pointer-events: auto; display: flex; align-items: center; gap: 5px; width: 100%; margin-top: 4px; padding: 3px 6px; border-radius: 9px; background: var(--accent-subtle); font-size: 11px; text-align: left; cursor: pointer; }
   .mark.deadline { background: var(--danger-bg); }
   .mark span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .agenda { display: none; }
