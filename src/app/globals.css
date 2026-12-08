@@ -221,3 +221,14 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Native pickers and scrollbars follow the theme. */
+[data-theme="dark"] { color-scheme: dark; }
+/* 16px on phones, so focusing a field does not zoom the page. */
+@media (max-width: 639px) { .input, .otp { font-size: 16px; } }
+/* Notices inside the detail panel sit at its foot instead of floating over the page. */
+.dialog > .toast-area { position: static; flex-direction: column; align-items: center; gap: var(--space-2); padding: 0 var(--space-4); }
+.dialog > .toast-area:not(:empty) { padding-block: var(--space-3); }
+.toast-area { flex-direction: column; align-items: center; gap: var(--space-2); }
+/* Date inputs have a wide natural size; let them shrink inside grids. */
+.field, .input { min-width: 0; }

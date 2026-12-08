@@ -8,10 +8,11 @@ import { EVENT_TYPES, MODES, STATUSES, type EventRecord, type ReminderKind, type
 import { isClosingSoon } from '@/lib/domain/urgency';
 import type { Result } from '@/lib/server/events';
 import { Dialog } from '@/components/ui/Dialog';
+import { Toast } from '@/components/ui/Toast';
 import type { EventActions } from './actions-type';
 import { DeadlineChip, OfficialPageButton } from './chips';
 import { EventCard } from './EventCard';
-import { EventDetail } from './EventDetail';
+import { EventDetail, type Draft } from './EventDetail';
 import { EventForm } from './EventForm';
 import { MODE_LABEL, STATUS_LABEL, TYPE_LABEL } from './labels';
 
@@ -29,7 +30,7 @@ function readQuery(search: string): Query {
   return query as unknown as Query;
 }
 
-type Toast = { message: string; undoId?: string } | null;
+type Notice = { message: string } | null;
 type FormState = { event?: EventRecord; link?: string } | null;
 
 export function Library({
@@ -48,20 +49,15 @@ export function Library({
   const [openId, setOpenId] = useState(() => new URLSearchParams(initialSearch).get('event'));
   const [form, setForm] = useState<FormState>(() => (new URLSearchParams(initialSearch).has('add') ? {} : null));
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [toast, setToast] = useState<Toast>(null);
-  const [toastHeld, setToastHeld] = useState(false);
+  const [toast, setToast] = useState<Notice>(null);
+  const [undo, setUndo] = useState<{ id: string } | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({}); // unsaved notes and tags
   const [banner, setBanner] = useState(warning);
   const [link, setLink] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => setEvents(serverEvents), [serverEvents]);
   useEffect(() => setBanner(warning), [warning]);
-
-  // Countdowns advance from the server's clock.
-  useEffect(() => {
-    const timer = setInterval(() => setNow((n) => new Date(n.getTime() + 60_000)), 60_000);
-    return () => clearInterval(timer);
-  }, []);
 
   // Keep the address bar in step, so reload and back keep the view.
   useEffect(() => {
@@ -72,12 +68,6 @@ export function Library({
     if (openId) params.set('event', openId);
     window.history.replaceState(null, '', params.size ? `?${params}` : window.location.pathname);
   }, [query, openId]);
-
-  useEffect(() => {
-    if (!toast || toastHeld) return;
-    const timer = setTimeout(() => setToast(null), toast.undoId ? 10_000 : 6_000);
-    return () => clearTimeout(timer);
-  }, [toast, toastHeld]);
 
   useEffect(() => {
     const add = () => setForm({});
@@ -110,16 +100,35 @@ export function Library({
     }
   }, [actions]);
 
+  // Countdowns follow the server's clock. A tab seen again after sleep or
+  // changes elsewhere also reloads the events.
+  useEffect(() => {
+    const offset = new Date(serverNow).getTime() - Date.now();
+    const tick = () => setNow(new Date(Date.now() + offset));
+    const seen = () => {
+      if (document.visibilityState !== 'visible') return;
+      tick();
+      void refresh();
+    };
+    const timer = setInterval(tick, 60_000);
+    document.addEventListener('visibilitychange', seen);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', seen);
+    };
+  }, [serverNow, refresh]);
+
   const loadReminders = useCallback((id: string) => actions.listReminders(id), [actions]);
 
   /** Runs a change, then shows what the server really holds. */
-  async function change(run: () => Promise<Result>, done?: (r: Extract<Result, { ok: true }>) => Toast) {
+  async function change(run: () => Promise<Result>, done?: (r: Extract<Result, { ok: true }>) => Notice) {
     const before = events; // restored if the change fails and the server can't be asked
     let failed = false;
     try {
       const result = await run();
       if (result.ok) {
-        if (done) setToast(done(result));
+        const notice = done?.(result);
+        if (notice) setToast(notice);
       } else {
         failed = true;
         setToast({ message: result.message ?? Object.values(result.errors ?? {})[0] ?? 'That did not work.' });
@@ -152,18 +161,38 @@ export function Library({
   const onDelete = (id: string) => {
     setOpenId(null);
     setEvents((list) => list.filter((e) => e.id !== id));
-    void change(() => actions.deleteEvent(id), () => ({ message: 'Event deleted.', undoId: id }));
+    void change(() => actions.deleteEvent(id), () => {
+      setUndo({ id });
+      return null;
+    });
   };
   const onUndo = (id: string) => {
-    setToast(null);
+    setUndo(null);
     void change(() => actions.restoreEvent(id));
   };
   const onEdit = (id: string) => {
     const event = events.find((e) => e.id === id);
     if (!event) return;
     setOpenId(null);
-    setForm({ event });
+    const draft = drafts[id];
+    setForm({ event: draft ? { ...event, notes: draft.notes, tags: draft.tags.split(',') } : event });
   };
+  const dropDraft = (id: string) => setDrafts(({ [id]: _, ...rest }) => rest);
+
+  // Saves onto what the server holds now, so changes made elsewhere survive.
+  const onSaveNotes = (id: string, draft: Draft) =>
+    void change(
+      async () => {
+        const fresh = (await actions.listEvents()).find((e) => e.id === id);
+        if (!fresh) return { ok: false, message: 'This event was deleted.' };
+        const { status: _, ...rest } = fresh;
+        return actions.updateEvent(id, { ...rest, notes: draft.notes, tags: draft.tags.split(',') });
+      },
+      () => {
+        dropDraft(id);
+        return { message: 'Notes saved.' };
+      },
+    );
 
   const update = (patch: Partial<Query>) => setQuery((q) => ({ ...q, ...patch }));
   const clear = () => setQuery((q) => ({ ...DEFAULT_QUERY, tab: q.tab, sort: q.sort }));
@@ -197,6 +226,17 @@ export function Library({
     update({ tab: TABS[next][0] });
     (e.currentTarget.parentElement!.children[next] as HTMLElement).focus();
   }
+
+  // Rendered inside the detail panel when it is open: a modal covers the page.
+  const notices = (
+    <div className="toast-area" aria-live="polite">
+      {toast && <Toast key={toast.message} message={toast.message} seconds={6} onClose={() => setToast(null)} />}
+      {undo && (
+        <Toast key={undo.id} message="Event deleted." seconds={10} onClose={() => setUndo(null)}
+          action={{ label: 'Undo', run: () => onUndo(undo.id) }} />
+      )}
+    </div>
+  );
 
   return (
     <>
@@ -318,7 +358,8 @@ export function Library({
       {open && !form && (
         <EventDetail key={open.id} event={open} userTz={userTz} now={now} loadReminders={loadReminders}
           onClose={() => setOpenId(null)} onEdit={onEdit} onStatus={onStatus} onDelete={onDelete} onReminder={onReminder}
-          onSaveNotes={(e) => void change(() => actions.updateEvent(e.id, e), () => ({ message: 'Notes saved.' }))} />
+          draft={drafts[open.id]} onDraft={(draft) => setDrafts((all) => ({ ...all, [open.id]: draft }))}
+          onSaveNotes={(draft) => onSaveNotes(open.id, draft)} footer={notices} />
       )}
 
       {form && (
@@ -331,6 +372,7 @@ export function Library({
             return result;
           }}
           onSaved={(result) => {
+            if (form.event) dropDraft(form.event.id);
             setForm(null);
             setLink('');
             setToast({ message: result.message });
@@ -343,16 +385,7 @@ export function Library({
           }} />
       )}
 
-      <div className="toast-area" aria-live="polite">
-        {toast && (
-          <div className="toast" onMouseEnter={() => setToastHeld(true)} onMouseLeave={() => setToastHeld(false)}
-            onFocus={() => setToastHeld(true)} onBlur={() => setToastHeld(false)}>
-            <span>{toast.message}</span>
-            {toast.undoId && <button type="button" className="link" onClick={() => onUndo(toast.undoId!)}>Undo</button>}
-            <button type="button" className="link" onClick={() => setToast(null)}>Close</button>
-          </div>
-        )}
-      </div>
+      {!(open && !form) && notices}
     </>
   );
 }

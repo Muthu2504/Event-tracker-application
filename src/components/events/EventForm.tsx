@@ -18,6 +18,9 @@ const DATE_FIELDS = [
 
 type Values = Record<string, string>;
 
+/** Fields always visible; a problem anywhere else opens "More details". */
+const MAIN_FIELDS = ['title', 'sourceUrl', 'registrationClose', 'type'];
+
 function initialValues(event: EventRecord | undefined, link: string, userTz: string): Values {
   const values: Values = {
     title: '', sourceUrl: link, type: '', organizer: '', description: '', imageUrl: '', mode: '', location: '',
@@ -74,6 +77,7 @@ export function EventForm({
   const [problem, setProblem] = useState<string | null>(null);
   const [duplicateId, setDuplicateId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [more, setMore] = useState(!!event);
   const busy = useRef(false);
   const [requestId] = useState(() => event?.id ?? crypto.randomUUID());
   const prefix = useId();
@@ -87,10 +91,18 @@ export function EventForm({
     setProblem(null);
     setDuplicateId(null);
     try {
-      const input = { ...values, tags: values.tags.split(','), status: event?.status ?? 'saved' };
+      // Status is left out so an edit keeps whatever it is now.
+      const input = {
+        ...values,
+        tags: values.tags.split(','),
+        feeAmount: values.feeType === 'paid' ? values.feeAmount.replace(/,/g, '') : '',
+      };
       const result = await onSubmit(input, { requestId, allowDuplicate });
       if (result.ok) return onSaved(result);
-      setErrors(result.errors ?? {});
+      // List errors arrive as "tags.0"; show them on the field.
+      const found = Object.fromEntries(Object.entries(result.errors ?? {}).map(([k, v]) => [k.split('.')[0], v]));
+      setErrors(found);
+      if (Object.keys(found).some((k) => !MAIN_FIELDS.includes(k))) setMore(true);
       setDuplicateId(result.duplicateId ?? null);
       setProblem(result.message ?? (result.errors ? 'Check the highlighted fields.' : null));
     } catch {
@@ -112,7 +124,7 @@ export function EventForm({
   const select = (key: string, label: string, options: [string, string][]) => (
     <div className="field">
       <label htmlFor={`${prefix}${key}`}>{label}</label>
-      <select id={`${prefix}${key}`} className="input" value={values[key]} onChange={(e) => set(key, e.target.value)}>
+      <select id={`${prefix}${key}`} className="input" value={values[key]} aria-invalid={!!errors[key]} onChange={(e) => set(key, e.target.value)}>
         {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
       </select>
       {errors[key] && <p className="error-text">{errors[key]}</p>}
@@ -121,7 +133,7 @@ export function EventForm({
   const area = (key: string, label: string) => (
     <div className="field">
       <label htmlFor={`${prefix}${key}`}>{label}</label>
-      <textarea id={`${prefix}${key}`} className="input" rows={3} value={values[key]} onChange={(e) => set(key, e.target.value)} />
+      <textarea id={`${prefix}${key}`} className="input" rows={3} value={values[key]} aria-invalid={!!errors[key]} onChange={(e) => set(key, e.target.value)} />
       {errors[key] && <p className="error-text">{errors[key]}</p>}
     </div>
   );
@@ -129,7 +141,7 @@ export function EventForm({
   return (
     <Dialog title={event ? 'Edit event' : 'Add event'} onClose={onClose}>
       <form className="form" noValidate onSubmit={(e) => { e.preventDefault(); void save(); }}>
-        {field('title', 'Title', { autoFocus: true, required: true })}
+        {field('title', 'Title', { 'data-autofocus': true, required: true } as React.InputHTMLAttributes<HTMLInputElement>)}
         {field('sourceUrl', 'Event link', { type: 'url', inputMode: 'url', placeholder: 'Paste an event link' })}
         <DateField label="Registration closes" value={values.registrationClose} error={errors.registrationClose}
           onChange={(v) => set('registrationClose', v)} />
@@ -138,7 +150,7 @@ export function EventForm({
         )}
         {select('type', 'Type', [['', 'Choose a type'], ...EVENT_TYPES.map((t): [string, string] => [t, TYPE_LABEL[t]])])}
 
-        <details className="more-details" open={!!event}>
+        <details className="more-details" open={more} onToggle={(e) => setMore(e.currentTarget.open)}>
           <summary>More details</summary>
           <div className="form">
             {field('organizer', 'Organizer')}

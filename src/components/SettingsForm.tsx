@@ -87,8 +87,12 @@ export function SettingsForm({
             <>
               <button type="button" className="btn destructive" onClick={async () => {
                 setConfirming(false);
-                setToken(await regenerateFeedToken());
-                setStatus('New address created. The old one no longer works.');
+                try {
+                  setToken(await regenerateFeedToken());
+                  setStatus('New address created. The old one no longer works.');
+                } catch {
+                  setStatus("Couldn't replace the address. Try again.");
+                }
               }}>Replace address</button>
               <button type="button" className="btn ghost" onClick={() => setConfirming(false)}>Keep it</button>
             </>

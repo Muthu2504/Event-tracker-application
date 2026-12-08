@@ -26,8 +26,10 @@ const KIND_FIELD: Record<ReminderKind, 'registrationClose' | 'submissionDeadline
 
 const STATE_LABEL = { scheduled: 'Scheduled', sending: 'Sending', sent: 'Sent', missed: "Didn't send", cancelled: '' };
 
+export interface Draft { notes: string; tags: string }
+
 export function EventDetail({
-  event, userTz, now, onClose, onEdit, onStatus, onDelete, onReminder, onSaveNotes, loadReminders,
+  event, userTz, now, onClose, onEdit, onStatus, onDelete, onReminder, onSaveNotes, loadReminders, draft, onDraft, footer,
 }: {
   event: EventRecord;
   userTz: string;
@@ -37,12 +39,14 @@ export function EventDetail({
   onStatus: (id: string, status: Status) => void;
   onDelete: (id: string) => void;
   onReminder: (id: string, kind: ReminderKind, on: boolean) => void;
-  onSaveNotes: (event: EventRecord) => void;
+  onSaveNotes: (draft: Draft) => void;
   loadReminders: (id: string) => Promise<ReminderRow[]>;
+  draft?: Draft;
+  onDraft: (draft: Draft) => void;
+  footer: React.ReactNode;
 }) {
   const [reminders, setReminders] = useState<ReminderRow[]>([]);
-  const [notes, setNotes] = useState(event.notes ?? '');
-  const [tags, setTags] = useState(event.tags.join(', '));
+  const { notes, tags } = draft ?? { notes: event.notes ?? '', tags: event.tags.join(', ') };
   const [expanded, setExpanded] = useState(false);
 
   // Reload whenever the event changes, since that replans its reminders.
@@ -71,7 +75,7 @@ export function EventDetail({
   const formatAt = (d: Date) => DateTime.fromJSDate(d, { zone: userTz }).setLocale('en-US').toFormat('LLL d, h:mm a');
 
   return (
-    <Dialog title={event.title} variant="panel" onClose={onClose}>
+    <Dialog title={event.title} variant="panel" onClose={onClose} footer={footer}>
       <div className="detail">
         <Cover event={event} />
         <div className="row wrap">
@@ -152,17 +156,17 @@ export function EventDetail({
           <h3 className="title">Notes and tags</h3>
           <div className="field">
             <label htmlFor="detail-notes">Notes</label>
-            <textarea id="detail-notes" className="input" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <textarea id="detail-notes" className="input" rows={4} value={notes} onChange={(e) => onDraft({ notes: e.target.value, tags })} />
           </div>
           <div className="field">
             <label htmlFor="detail-tags">Tags, separated by commas</label>
-            <input id="detail-tags" className="input" value={tags} onChange={(e) => setTags(e.target.value)} />
+            <input id="detail-tags" className="input" value={tags} onChange={(e) => onDraft({ notes, tags: e.target.value })} />
           </div>
-          <div>
-            <button type="button" className="btn secondary"
-              onClick={() => onSaveNotes({ ...event, notes, tags: tags.split(',') })}>
+          <div className="row wrap">
+            <button type="button" className="btn secondary" onClick={() => onSaveNotes({ notes, tags })}>
               Save notes and tags
             </button>
+            {draft && <span className="caption muted">Not saved yet</span>}
           </div>
         </section>
       </div>

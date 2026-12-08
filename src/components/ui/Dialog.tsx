@@ -5,12 +5,14 @@ import { useEffect, useId, useRef } from 'react';
 
 /** Native modal dialog: focus is trapped, Esc closes and focus returns to the opener. */
 export function Dialog({
-  title, variant = 'modal', onClose, children,
+  title, variant = 'modal', onClose, children, footer,
 }: {
   title: string;
   variant?: 'modal' | 'panel';
   onClose: () => void;
   children: React.ReactNode;
+  /** Stays at the bottom, inside the dialog, so it is never covered. */
+  footer?: React.ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const heading = useId();
@@ -19,6 +21,7 @@ export function Dialog({
     const opener = document.activeElement as HTMLElement | null;
     const dialog = ref.current!;
     if (!dialog.open) dialog.showModal();
+    dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
     return () => {
       dialog.close();
       opener?.focus();
@@ -48,6 +51,7 @@ export function Dialog({
         </button>
       </div>
       <div className="dialog-body">{children}</div>
+      {footer}
     </dialog>
   );
 }

@@ -1,10 +1,12 @@
 'use client';
 
+import { unstable_rethrow } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
 type Outcome = { ok: boolean; message?: string };
 
 const EMPTY = ['', '', '', '', '', ''];
+const UNREACHABLE = "Couldn't reach the server. Try again.";
 
 export function LoginForm({
   requestCode, confirmCode,
@@ -29,7 +31,7 @@ export function LoginForm({
   async function send(e?: React.FormEvent) {
     e?.preventDefault();
     setBusy(true);
-    const result = await requestCode(email);
+    const result = await requestCode(email).catch(() => ({ ok: false, message: UNREACHABLE }));
     setBusy(false);
     setMessage(result.message ?? '');
     if (!result.ok) return;
@@ -40,7 +42,13 @@ export function LoginForm({
 
   async function submit(code: string) {
     setBusy(true);
-    const result = await confirmCode(email, code); // redirects when the code is right
+    let result: Outcome | undefined;
+    try {
+      result = await confirmCode(email, code); // redirects when the code is right
+    } catch (error) {
+      unstable_rethrow(error); // the redirect itself
+      result = { ok: false, message: UNREACHABLE };
+    }
     setBusy(false);
     if (result && !result.ok) {
       setMessage(result.message ?? '');
