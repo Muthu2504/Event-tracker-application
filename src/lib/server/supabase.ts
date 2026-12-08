@@ -5,6 +5,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { isAllowed } from './auth';
 import { env } from './env';
+import { isPractice, openPracticeDb, PRACTICE_USER } from './practice';
 import { supabaseAdminStore, supabaseStore } from './supabase-store';
 
 /** Acts as the signed-in user; row level security applies. */
@@ -31,9 +32,10 @@ export function adminClient() {
   });
 }
 
-export const adminStore = () => supabaseAdminStore(adminClient());
+export const adminStore = () => (isPractice() ? openPracticeDb().admin() : supabaseAdminStore(adminClient()));
 
 export async function requireUser(): Promise<{ id: string; email: string }> {
+  if (isPractice()) return { id: PRACTICE_USER, email: 'practice@this-computer' };
   const client = await userClient();
   const { data } = await client.auth.getUser();
   const user = data.user;
@@ -44,5 +46,6 @@ export async function requireUser(): Promise<{ id: string; email: string }> {
 /** The signed-in user's store, for server actions and pages. */
 export async function currentStore() {
   const user = await requireUser();
+  if (isPractice()) return openPracticeDb().forUser(user.id);
   return supabaseStore(await userClient(), user.id);
 }

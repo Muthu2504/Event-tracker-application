@@ -9,5 +9,5 @@ export default defineConfig({
       'server-only': fileURLToPath(new URL('./tests/stubs/server-only.ts', import.meta.url)),
     },
   },
-  test: { include: ['tests/**/*.test.ts'], hookTimeout: 60_000 }, // the in-process Postgres is slow to start
+  test: { include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'], hookTimeout: 60_000, testTimeout: 30_000 }, // the in-process Postgres is slow to start
 });
