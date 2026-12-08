@@ -240,7 +240,7 @@ This week                                  small muted label
 - Groups, in order: Happening now, This week (7 days), Next two weeks (21 days), Later, No date yet, Past. Other sort orders show one ungrouped list.
 - Date tile 48 px: the date that matters next (registration close while open, else submission or start).
 - Right side: a coloured pill only when closing within 3 days; otherwise plain muted text. Skipped shows its word.
-- **Registered and attended must be seen without reading:** a solid green pill with a check, a green date tile, a green deadline box in the details, and a green check on the calendar.
+- **Registered and attended** get one quiet signal in each place: a soft green pill with a check in the list, a small green line in the details, green text on the status switch, a soft green mark on the calendar. No solid fills, tinted tiles or tinted boxes.
 - A quiet icon opens the official page, or offers to add the link.
 - The whole row selects the event. On phones the status moves under the title.
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, CircleCheck, Ellipsis } from 'lucide-react';
+import { Check, Ellipsis } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useEffect, useState } from 'react';
 import { toInstant } from '@/lib/domain/dates';
@@ -82,7 +82,7 @@ export function EventDetail({
   const key = event.registrationClose ?? event.eventStart;
   // Nothing left to chase once registered, attended or skipped.
   const settled = ['registered', 'attended', 'skipped'].includes(event.status);
-  const tone = isGoing(event.status) ? 'done' : settled ? 'none' : urgencyOf(event.registrationClose, event.timezone, userTz, now).tone;
+  const tone = settled ? 'none' : urgencyOf(event.registrationClose, event.timezone, userTz, now).tone;
   const done = { registered: "You're registered", attended: 'You attended', skipped: 'You skipped this' } as Record<string, string>;
   const started = !!event.eventStart && toInstant(event.eventStart, event.timezone, 'start') <= now;
   const description = event.description;
@@ -131,8 +131,8 @@ export function EventDetail({
           <button type="button" className="link" onClick={() => onEdit(event.id)}>Add a deadline</button>
         )}
         {/* Always one line here, so a status change does not move the page. */}
-        <div className="callout-note">
-          {isGoing(event.status) && <CircleCheck size={20} aria-hidden />}
+        <div className={`callout-note${isGoing(event.status) ? ' going' : ''}`}>
+          {isGoing(event.status) && <Check size={14} aria-hidden />}
           {settled
             ? done[event.status]
             : event.registrationClose && <DeadlineChip event={event} userTz={userTz} now={now} />}

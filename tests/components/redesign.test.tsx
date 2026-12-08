@@ -264,15 +264,14 @@ describe('registered at a glance', () => {
     { title: 'Thinking', registrationClose: '2027-03-15' },
   ];
 
-  it('marks the whole row and the deadline box, not just a word', async () => {
+  it('adds a check to the word, and nothing heavier', async () => {
     wideScreen();
     await library(inputs);
     const row = (title: string) => screen.getByRole('button', { name: title }).closest('li')!;
-    expect(row('Going').classList.contains('is-going')).toBe(true);
     expect(row('Going').querySelector('.due svg')).toBeTruthy();
-    expect(row('Thinking').classList.contains('is-going')).toBe(false);
+    expect(row('Thinking').querySelector('.due')).toBeNull();
     const box = screen.getByRole('complementary').querySelector('.callout-date')!;
-    expect(box.classList.contains('tone-done')).toBe(true);
+    expect(box.className).toBe('callout-date tone-none'); // the box stays neutral
     expect(box.querySelector('.callout-note svg')).toBeTruthy();
   });
 

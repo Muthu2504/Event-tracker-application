@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUpRight, CircleCheck, Link2 } from 'lucide-react';
+import { ArrowUpRight, Check, Link2 } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { keyDate } from '@/lib/domain/calendar';
 import type { EventRecord } from '@/lib/domain/types';
@@ -26,7 +26,7 @@ export function EventRow({
   const where = whereOf(event);
 
   return (
-    <li className={`item${selected ? ' selected' : ''}${isGoing(event.status) ? ' is-going' : ''}`}>
+    <li className={`item${selected ? ' selected' : ''}`}>
       <span className="day" aria-hidden={!date}>
         <small>{date ? date.toFormat('LLL') : ''}</small>
         <b>{date ? date.day : '–'}</b>
@@ -41,7 +41,7 @@ export function EventRow({
       <span className="item-due">
         {done ? (
           <span className={`due status-${event.status}`}>
-            {isGoing(event.status) && <CircleCheck size={16} aria-hidden />}
+            {isGoing(event.status) && <Check size={14} aria-hidden />}
             {STATUS_LABEL[event.status]}
           </span>
         ) : (
