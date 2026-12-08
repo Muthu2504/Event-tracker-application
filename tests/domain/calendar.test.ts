@@ -30,8 +30,8 @@ describe('groupOf', () => {
   it('groups by how soon the next date is', () => {
     expect(group({ registrationClose: '2027-03-19' })).toBe('This week');
     expect(group({ registrationClose: '2027-03-20' })).toBe('Next two weeks');
-    expect(group({ registrationClose: '2027-04-02' })).toBe('Next two weeks');
-    expect(group({ registrationClose: '2027-04-03' })).toBe('Later');
+    expect(group({ registrationClose: '2027-03-26' })).toBe('Next two weeks');
+    expect(group({ registrationClose: '2027-03-27' })).toBe('Later');
     expect(group({})).toBe('No date yet');
     expect(group({ registrationClose: '2027-03-01' })).toBe('No date yet'); // closed, nothing ahead
     expect(group({ eventStart: '2027-03-11', eventEnd: '2027-03-13' })).toBe('Happening now');

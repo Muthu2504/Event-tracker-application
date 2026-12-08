@@ -23,7 +23,7 @@ export function groupOf(e: EventRecord, userTz: string, now: Date): Group {
   const dayOf = (d: Date) => DateTime.fromJSDate(d, { zone: userTz }).startOf('day');
   const days = Math.round(dayOf(toInstant(key, e.timezone, 'end')).diff(dayOf(now), 'days').days);
   if (days < 0) return 'No date yet';
-  return days <= 7 ? 'This week' : days <= 21 ? 'Next two weeks' : 'Later';
+  return days <= 7 ? 'This week' : days <= 14 ? 'Next two weeks' : 'Later';
 }
 
 /** Whole weeks from Monday; null cells fall outside the month ('YYYY-MM'). */

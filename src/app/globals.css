@@ -183,9 +183,11 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .item + .item { margin-top: 2px; }
 .item:hover { background: var(--hover); }
 .item.selected { background: var(--accent-subtle); }
+/* Pressing a row is a shade deeper than hovering it. */
+.item:active:not(.selected) { background: color-mix(in srgb, var(--text) 8%, transparent); }
 .day { grid-area: day; width: 48px; height: 48px; align-self: start; border-radius: var(--radius-sm); background: var(--surface-sunken); display: grid; place-content: center; text-align: center; }
 .item:hover .day, .item.selected .day { background: var(--surface); }
-.day small { font: 500 10px/12px var(--font-sans); text-transform: uppercase; letter-spacing: .03em; color: var(--accent); }
+.day small { font: 500 11px/13px var(--font-sans); text-transform: uppercase; letter-spacing: .03em; color: var(--accent); }
 .day b { font-weight: 600; font-size: 18px; line-height: 20px; font-variant-numeric: tabular-nums; }
 .item-text { grid-area: text; min-width: 0; display: grid; }
 .item-title { text-align: left; font-weight: 500; font-size: 15px; cursor: pointer; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
