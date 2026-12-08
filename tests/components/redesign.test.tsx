@@ -1,3 +1,4 @@
+import { feeLabel } from '@/components/events/labels';
 // @vitest-environment jsdom
 import './setup';
 import { act, fireEvent, render, screen, within , waitFor } from '@testing-library/react';
@@ -183,7 +184,7 @@ describe('review findings', () => {
   it('still shows the location of an online event', async () => {
     wideScreen();
     await library([{ title: 'Remote', mode: 'online', location: 'Zoom lobby', registrationClose: '2027-03-14' }]);
-    expect(within(screen.getByRole('complementary')).getByText('Zoom lobby')).toBeTruthy();
+    expect(within(screen.getByRole('complementary')).getByText(/Online · Zoom lobby/)).toBeTruthy();
   });
 });
 
@@ -326,6 +327,30 @@ describe('say it once', () => {
     await library([{ title: 'A', mode: 'offline', location: 'Chennai', country: 'India', registrationClose: '2027-03-14' }]);
     expect(within(panel()).getByText(/Chennai, India/)).toBeTruthy();
     for (const label of ['Mode', 'Country', 'Timezone']) expect(within(panel()).queryByText(label)).toBeNull();
+  });
+
+  it('lists when, where and the fee together under the title', async () => {
+    wideScreen();
+    await library([{
+      title: 'A', type: 'hackathon', organizer: 'Civic Lab', mode: 'offline', location: 'Chennai', country: 'India',
+      eventStart: '2027-04-05', eventEnd: '2027-04-06', feeType: 'paid', feeAmount: 499, currency: 'INR',
+      registrationClose: '2027-03-14',
+    }]);
+    const facts = panel().querySelector('.facts')!;
+    expect([...facts.querySelectorAll('dd')].map((d) => d.textContent))
+      .toEqual(['Mon, Apr 5 – Tue, Apr 6', 'Chennai, India', '₹499 entry']);
+    expect([...facts.querySelectorAll('dt')].map((d) => d.textContent)).toEqual(['When', 'Where', 'Fee']);
+    expect(facts.querySelectorAll('dt svg')).toHaveLength(3);
+    // Before the status box, and the place is no longer repeated under the title.
+    expect(facts.compareDocumentPosition(panel().querySelector('.callout-date')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(panel()).getByText('Hackathon by Civic Lab')).toBeTruthy();
+  });
+
+  it('says free entry, and keeps an unknown currency as typed', async () => {
+    wideScreen();
+    await library([{ title: 'A', feeType: 'free', registrationClose: '2027-03-14' }]);
+    expect(within(panel()).getByText('Free entry')).toBeTruthy();
+    expect(feeLabel({ feeType: 'paid', feeAmount: 20, currency: 'euros' } as never)).toBe('euros 20 entry');
   });
 
   it('does not pop up what the status box already says', async () => {

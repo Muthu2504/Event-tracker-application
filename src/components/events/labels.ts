@@ -14,9 +14,22 @@ export const KIND_LABEL: Record<ReminderKind, string> = {
 };
 
 export function feeLabel(e: EventRecord): string | null {
-  if (e.feeType === 'free') return 'Free';
+  if (e.feeType === 'free') return 'Free entry';
   if (e.feeType !== 'paid') return null;
-  return e.feeAmount == null ? 'Paid' : [e.currency, e.feeAmount].filter(Boolean).join(' ');
+  return e.feeAmount == null ? 'Paid entry' : `${money(e.feeAmount, e.currency)} entry`;
+}
+
+/** The currency's own sign where there is one; otherwise exactly what was typed. */
+function money(amount: number, currency: string | null): string {
+  if (currency) {
+    try {
+      const minimumFractionDigits = Number.isInteger(amount) ? 0 : 2;
+      return new Intl.NumberFormat('en-IN', { style: 'currency', currency, minimumFractionDigits }).format(amount);
+    } catch {
+      // Not a currency code.
+    }
+  }
+  return [currency, amount].filter(Boolean).join(' ');
 }
 
 const parse = (v: LocalDateTime) => DateTime.fromISO(v, { zone: 'utc' }).setLocale('en-US');
@@ -27,13 +40,11 @@ export function formatLocal(v: LocalDateTime): string {
 }
 
 export function dateRange(e: EventRecord): string | null {
-  if (!e.eventStart) return e.eventEnd ? `Until ${parse(e.eventEnd).toFormat('LLL d')}` : null;
+  const day = (d: DateTime) => d.toFormat('ccc, LLL d');
+  if (!e.eventStart) return e.eventEnd ? `Until ${day(parse(e.eventEnd))}` : null;
   const start = parse(e.eventStart);
-  const first = start.toFormat('LLL d');
-  if (!e.eventEnd) return first;
-  const end = parse(e.eventEnd);
-  if (end.hasSame(start, 'day')) return first;
-  return `${first} – ${end.toFormat(end.hasSame(start, 'month') ? 'd' : 'LLL d')}`;
+  if (!e.eventEnd || parse(e.eventEnd).hasSame(start, 'day')) return day(start);
+  return `${day(start)} – ${day(parse(e.eventEnd))}`;
 }
 
 /** Registered or already attended: shown as "you're in" wherever the event appears. */

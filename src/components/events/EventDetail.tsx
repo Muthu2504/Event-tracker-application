@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Ellipsis } from 'lucide-react';
+import { CalendarDays, Check, Ellipsis, Globe, MapPin, Monitor, Ticket, type LucideIcon } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useEffect, useState, useId } from 'react';
 import { toInstant } from '@/lib/domain/dates';
@@ -92,22 +92,21 @@ export function EventDetail({
     return value ? [{ label, value, at: toInstant(value, event.timezone, edge) }] : [];
   }).sort((a, b) => a.at.getTime() - b.at.getTime());
 
-  // Each fact appears once: mode and place are in the line under the title.
-  const facts: [string, string | null][] = [
-    ['Event dates', dateRange(event)],
-    ['Fee', feeLabel(event)],
-    ['Location', event.mode === 'online' ? event.location : null],
-    ['Timezone', timeline.length && event.timezone !== userTz ? event.timezone : null],
-  ];
   const place = event.mode === 'online'
-    ? ['Online', event.country].filter(Boolean).join(', ')
+    ? [['Online', event.country].filter(Boolean).join(', '), event.location].filter(Boolean).join(' · ')
     : [
         [event.location, event.country && !event.location?.includes(event.country) ? event.country : null].filter(Boolean).join(', '),
         event.mode === 'hybrid' || !event.location ? event.mode && MODE_LABEL[event.mode] : null,
       ].filter(Boolean).join(' · ');
+  // When, where and what it costs: one list under the title, an icon in place of each label.
+  const facts: [string, LucideIcon, string | null][] = [
+    ['When', CalendarDays, dateRange(event)],
+    ['Where', event.mode === 'online' ? Monitor : MapPin, place || null],
+    ['Fee', Ticket, feeLabel(event)],
+    ['Timezone', Globe, timeline.length && event.timezone !== userTz ? `Times are in ${event.timezone}` : null],
+  ];
   const subtitle = [
     `${event.type ? TYPE_LABEL[event.type] : 'Event'}${event.organizer ? ` by ${event.organizer}` : ''}`,
-    place,
     event.status === 'interested' ? 'Interested' : null,
   ].filter(Boolean).join(' · ');
   const key = event.registrationClose ?? event.eventStart;
@@ -169,6 +168,15 @@ export function EventDetail({
         </details>
       </div>
 
+      <dl className="facts">
+        {facts.map(([name, Icon, value]) => value && (
+          <div key={name} className="fact">
+            <dt><Icon size={16} aria-hidden /><span className="sr-only">{name}</span></dt>
+            <dd className="wrap-anywhere">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
       {event.imageUrl && broken !== event.imageUrl && (
         // Any host can be pasted, so this is a plain img.
         // eslint-disable-next-line @next/next/no-img-element
@@ -212,15 +220,6 @@ export function EventDetail({
         {/* One main button: once there is nothing to register, it is the official page. */}
         <OfficialPageButton url={event.sourceUrl} onAddLink={() => onEdit(event.id)} main={isGoing(event.status)} />
       </div>
-
-      <dl className="facts">
-        {facts.filter(([, v]) => v).map(([name, value]) => (
-          <div key={name} className="fact">
-            <dt>{name}</dt>
-            <dd className="wrap-anywhere">{value}</dd>
-          </div>
-        ))}
-      </dl>
 
       {description && (
         <section>

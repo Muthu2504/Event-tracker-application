@@ -262,7 +262,7 @@ This week                                  small muted label
 
 ### 6.5 Event details
 
-Order: title with a "more" menu (Edit, Copy link, Delete), deadline box, **Mark registered** beside **Official page**, facts, description, then Timeline, Reminders, and Notes and tags, each folded away. The deadline box turns red or amber only while there is still something to do. Once registered, attended or skipped it states the status instead (soft green when going), so the status is said once. It keeps the same height in every status. Interested, Skip and Attended live in the "more" menu. **One main button at a time:** Mark registered while that is the next step; once registered or attended, Official page. Undo is a small quiet link in the box, never a button of equal weight.
+Order: title with a "more" menu (Edit, Copy link, Delete), facts, deadline box, **Mark registered** beside **Official page**, description, then Timeline, Reminders and Notes as tabs. **Facts** are one list right under the title: when (with weekdays), where, and the fee with its currency sign ("₹499 entry"). Each has a small icon instead of a visible label; the label stays for screen readers. No label-and-value table. The deadline box turns red or amber only while there is still something to do. Once registered, attended or skipped it states the status instead (soft green when going), so the status is said once. It keeps the same height in every status. Interested, Skip and Attended live in the "more" menu. **One main button at a time:** Mark registered while that is the next step; once registered or attended, Official page. Undo is a small quiet link in the box, never a button of equal weight.
 
 ### 6.6 Overlays and feedback
 

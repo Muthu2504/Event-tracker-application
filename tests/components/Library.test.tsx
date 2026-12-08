@@ -130,7 +130,7 @@ describe('details', () => {
 
   it('shows everything saved, the timeline and the reminders', async () => {
     const { panel } = await openDetail();
-    for (const text of ['Studio North', 'Chennai', 'INR 499', 'About it']) {
+    for (const text of ['Studio North', 'Chennai', '₹499', 'About it']) {
       expect(within(panel).getAllByText(new RegExp(text)).length).toBeGreaterThan(0);
     }
     fireEvent.click(within(panel).getByRole('tab', { name: 'Timeline' })); // it has notes, so it opens on those

@@ -222,9 +222,10 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .dialog .menu { margin-top: calc(-1 * var(--space-2)); }
 .detail-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .detail-actions > * { flex: 1; }
-.facts { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: var(--space-3); align-items: center; border-top: 1px solid var(--border); padding-top: var(--space-4); }
-.facts .fact { display: contents; }
-.facts dt { color: var(--text-muted); }
+.facts { display: grid; gap: var(--space-2); }
+.facts:empty { display: none; }
+.facts .fact { display: flex; align-items: flex-start; gap: var(--space-3); }
+.facts dt { display: flex; align-items: center; height: 1lh; color: var(--text-muted); }
 .about { white-space: pre-line; overflow-wrap: anywhere; }
 .about.clamped { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 
