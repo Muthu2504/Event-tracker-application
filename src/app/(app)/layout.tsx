@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const settings = await (await currentStore()).getSettings();
   return (
-    <div className="shell">
+    <div>
       <a className="skip" href="#main">Skip to content</a>
       <Nav />
       <main id="main" className="content">

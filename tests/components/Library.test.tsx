@@ -74,13 +74,11 @@ describe('browsing', () => {
     { title: 'Gone', eventStart: '2027-01-01' },
   ];
 
-  it('shows counts, and only urgent events under Closing soon', async () => {
+  it('splits events into tabs', async () => {
     await setup(events);
-    expect(screen.getByRole('tab', { name: /Upcoming 2/ })).toBeTruthy();
-    expect(screen.getByRole('tab', { name: /Past 1/ })).toBeTruthy();
-    const strip = screen.getByRole('region', { name: 'Closing soon' });
-    expect(within(strip).queryByText('Soon')).not.toBeNull();
-    expect(within(strip).queryByText('Later')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Gone' })).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Past' }));
+    expect(screen.getByRole('button', { name: 'Gone' })).toBeTruthy();
   });
 
   it('searches, then clears filters that match nothing', async () => {
@@ -107,6 +105,7 @@ describe('browsing', () => {
 
   it('deletes with Undo', async () => {
     const h = await setup([{ title: 'Later', registrationClose: '2027-04-30' }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Later' }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete Later' }));
     await screen.findByText('Event deleted.');
     expect(screen.queryByRole('button', { name: 'Later' })).toBeNull();

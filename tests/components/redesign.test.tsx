@@ -1,0 +1,139 @@
+// @vitest-environment jsdom
+import './setup';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Library } from '@/components/events/Library';
+import { IST } from '../fixtures';
+import { harness, NOW } from './harness';
+
+const ID = '3f1b2c4d-1111-4222-8333-44445555999';
+const events = [
+  { title: 'Soon', type: 'hackathon', registrationClose: '2027-03-14', description: 'Short' },
+  { title: 'Later one', type: 'conference', registrationClose: '2027-05-30' },
+];
+
+async function library(inputs: Record<string, unknown>[] = events, view?: 'calendar') {
+  const h = harness();
+  for (const [i, input] of inputs.entries()) {
+    await h.actions.createEvent({ timezone: IST, ...input }, { requestId: `${ID}${i}` });
+  }
+  const list = await h.store.listEvents();
+  render(<Library view={view} events={list} userTz={IST} now={NOW} actions={h.actions} warning={null} />);
+  return h;
+}
+const wideScreen = () =>
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+afterEach(() => vi.unstubAllGlobals());
+
+describe('grouped list', () => {
+  it('puts events under how soon they are', async () => {
+    await library();
+    expect(screen.getByRole('heading', { name: 'This week' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Later' })).toBeTruthy();
+    expect(within(screen.getByRole('list', { name: 'This week' })).getByRole('button', { name: 'Soon' })).toBeTruthy();
+  });
+
+  it('drops the groups for another sort', async () => {
+    await library();
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+    fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'name' } });
+    expect(screen.queryByRole('heading', { name: 'This week' })).toBeNull();
+  });
+});
+
+describe('type menu', () => {
+  it('filters by type with counts, and closes', async () => {
+    await library();
+    fireEvent.click(screen.getByRole('button', { name: 'All types' }));
+    const menu = screen.getByRole('menu', { name: 'Event type' });
+    expect(within(menu).getByRole('menuitemradio', { name: /All types 2/ })).toBeTruthy();
+    fireEvent.click(within(menu).getByRole('menuitemradio', { name: /Hackathon 1/ }));
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Later one' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Hackathon' })).toBeTruthy();
+  });
+
+  it('closes on Escape', async () => {
+    await library();
+    const button = screen.getByRole('button', { name: 'All types' });
+    fireEvent.click(button);
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+});
+
+describe('wide screen', () => {
+  it('shows the first event beside the list, and follows the selection', async () => {
+    wideScreen();
+    await library();
+    const panel = screen.getByRole('complementary', { name: 'Event details' });
+    expect(within(panel).getByRole('heading', { name: 'Soon' })).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Later one' }));
+    expect(within(screen.getByRole('complementary')).getByRole('heading', { name: 'Later one' })).toBeTruthy();
+  });
+
+  it('marks registered from the panel and back again', async () => {
+    wideScreen();
+    const h = await library();
+    const panel = screen.getByRole('complementary');
+    await act(async () => { fireEvent.click(within(panel).getByRole('button', { name: 'Mark registered' })); });
+    const soon = async () => (await h.store.listEvents()).find((e) => e.title === 'Soon')!;
+    expect((await soon()).status).toBe('registered');
+    await act(async () => { fireEvent.click(within(panel).getByRole('button', { name: 'Registered' })); });
+    expect((await soon()).status).toBe('saved');
+  });
+});
+
+describe('calendar', () => {
+  it('shows deadlines on the month and opens one', async () => {
+    await library(events, 'calendar');
+    expect(screen.getByRole('heading', { name: 'March 2027' })).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: /Registration closes: Soon/ })[0]);
+    expect(screen.getByRole('dialog', { name: 'Soon' })).toBeTruthy();
+  });
+
+  it('moves between months', async () => {
+    await library(events, 'calendar');
+    fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+    expect(screen.getByRole('heading', { name: 'May 2027' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /Later one/ }).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }));
+    expect(screen.getByRole('heading', { name: 'March 2027' })).toBeTruthy();
+  });
+});
+
+describe('calm details', () => {
+  it('stops counting down once registered', async () => {
+    wideScreen();
+    await library([{ title: 'Done', registrationClose: '2027-03-14' }]);
+    const panel = () => screen.getByRole('complementary');
+    expect(within(panel()).getByRole('img', { name: /Registration closes in/ })).toBeTruthy();
+    await act(async () => { fireEvent.click(within(panel()).getByRole('button', { name: 'Mark registered' })); });
+    expect(within(panel()).queryByRole('img', { name: /Registration closes in/ })).toBeNull();
+    expect(panel().querySelector('.tone-warning, .tone-danger')).toBeNull();
+  });
+
+  it('preselects what comes next on the calendar, not what already happened', async () => {
+    wideScreen();
+    await library([
+      { title: 'Already on', eventStart: '2027-03-02', eventEnd: '2027-03-30' },
+      { title: 'Next up', registrationClose: '2027-03-20' },
+    ], 'calendar');
+    expect(within(screen.getByRole('complementary')).getByRole('heading', { name: 'Next up' })).toBeTruthy();
+  });
+});
+
+describe('add form', () => {
+  it('asks for title, link and deadline first', async () => {
+    await library();
+    fireEvent(window, new Event('eventry:add'));
+    const form = screen.getByRole('dialog', { name: 'Add event' });
+    expect(within(form).getByLabelText('Type').closest('details')).toBeTruthy();
+    for (const label of ['Title', 'Event link', 'Registration closes']) {
+      expect(within(form).getByLabelText(label).closest('details')).toBeNull();
+    }
+  });
+});

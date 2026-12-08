@@ -1,15 +1,16 @@
 'use client';
 
-import { Check } from 'lucide-react';
+import { Check, Ellipsis } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useEffect, useState } from 'react';
 import { toInstant } from '@/lib/domain/dates';
 import { REMINDER_KINDS, type EventRecord, type ReminderKind, type Status } from '@/lib/domain/types';
+import { urgencyOf } from '@/lib/domain/urgency';
 import type { ReminderRow } from '@/lib/server/store';
 import { Dialog } from '@/components/ui/Dialog';
 import { DeadlineChip, OfficialPageButton, StatusMenu } from './chips';
-import { Cover } from './EventCard';
-import { feeLabel, formatLocal, KIND_LABEL, MODE_LABEL, TYPE_LABEL } from './labels';
+import { whereOf } from './EventRow';
+import { dateRange, feeLabel, formatLocal, KIND_LABEL, MODE_LABEL, TYPE_LABEL } from './labels';
 
 const MILESTONES = [
   ['registrationOpen', 'Registration opens', 'start'],
@@ -29,15 +30,19 @@ const STATE_LABEL = { scheduled: 'Scheduled', sending: 'Sending', sent: 'Sent', 
 export interface Draft { notes: string; tags: string }
 
 export function EventDetail({
-  event, userTz, now, onClose, onEdit, onStatus, onDelete, onReminder, onSaveNotes, loadReminders, draft, onDraft, footer,
+  event, userTz, now, wide, onClose, onEdit, onStatus, onDelete, onCopy, onReminder, onSaveNotes, loadReminders,
+  draft, onDraft, footer,
 }: {
   event: EventRecord;
   userTz: string;
   now: Date;
+  /** Beside the list on wide screens; a full screen dialog otherwise. */
+  wide: boolean;
   onClose: () => void;
   onEdit: (id: string) => void;
   onStatus: (id: string, status: Status) => void;
   onDelete: (id: string) => void;
+  onCopy: (url: string) => void;
   onReminder: (id: string, kind: ReminderKind, on: boolean) => void;
   onSaveNotes: (draft: Draft) => void;
   loadReminders: (id: string) => Promise<ReminderRow[]>;
@@ -48,6 +53,7 @@ export function EventDetail({
   const [reminders, setReminders] = useState<ReminderRow[]>([]);
   const { notes, tags } = draft ?? { notes: event.notes ?? '', tags: event.tags.join(', ') };
   const [expanded, setExpanded] = useState(false);
+  const [broken, setBroken] = useState<string | null>(null);
 
   // Reload whenever the event changes, since that replans its reminders.
   useEffect(() => {
@@ -62,55 +68,102 @@ export function EventDetail({
   }).sort((a, b) => a.at.getTime() - b.at.getTime());
 
   const facts: [string, string | null][] = [
-    ['Organizer', event.organizer],
-    ['Type', event.type && TYPE_LABEL[event.type]],
-    ['Mode', event.mode && MODE_LABEL[event.mode]],
-    ['Location', [event.location, event.country].filter(Boolean).join(', ') || null],
+    ['Event dates', dateRange(event)],
     ['Fee', feeLabel(event)],
+    ['Mode', event.mode && MODE_LABEL[event.mode]],
+    ['Country', event.country],
     ['Timezone', timeline.length ? event.timezone : null],
   ];
+  const subtitle = [
+    `${event.type ? TYPE_LABEL[event.type] : 'Event'}${event.organizer ? ` by ${event.organizer}` : ''}`,
+    whereOf(event),
+  ].filter(Boolean).join(' · ');
+  const key = event.registrationClose ?? event.eventStart;
+  // Nothing left to chase once registered, attended or skipped.
+  const settled = ['registered', 'attended', 'skipped'].includes(event.status);
+  const tone = settled ? 'none' : urgencyOf(event.registrationClose, event.timezone, userTz, now).tone;
+  const registered = event.status === 'registered';
   const description = event.description;
   const long = !!description && (description.length > 300 || description.split('\n').length > 6);
   const kinds = REMINDER_KINDS.filter((kind) => event[KIND_FIELD[kind]]);
   const formatAt = (d: Date) => DateTime.fromJSDate(d, { zone: userTz }).setLocale('en-US').toFormat('LLL d, h:mm a');
 
-  return (
-    <Dialog title={event.title} variant="panel" onClose={onClose} footer={footer}>
-      <div className="detail">
-        <Cover event={event} />
-        <div className="row wrap">
-          <DeadlineChip event={event} userTz={userTz} now={now} size="lg" />
-          <StatusMenu value={event.status} onChange={(s) => onStatus(event.id, s)} />
+  /** Runs a menu item and closes the menu. */
+  const pick = (run: () => void) => (e: React.MouseEvent) => {
+    e.currentTarget.closest('details')!.open = false;
+    run();
+  };
+
+  const body = (
+    <div className="detail">
+      <div className="detail-head">
+        <div className="wrap-anywhere">
+          {wide && <h2 className="h2">{event.title}</h2>}
+          <p className="muted">{subtitle}</p>
         </div>
+        <details className="menu">
+          <summary aria-label="More actions"><Ellipsis size={20} aria-hidden /></summary>
+          <div className="menu-list">
+            <button type="button" onClick={pick(() => onEdit(event.id))}>Edit</button>
+            {event.sourceUrl && <button type="button" onClick={pick(() => onCopy(event.sourceUrl!))}>Copy link</button>}
+            <button type="button" className="danger-text" aria-label={`Delete ${event.title}`}
+              onClick={pick(() => onDelete(event.id))}>
+              Delete
+            </button>
+          </div>
+        </details>
+      </div>
+
+      {event.imageUrl && broken !== event.imageUrl && (
+        // Any host can be pasted, so this is a plain img.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="detail-image" src={event.imageUrl} alt="" referrerPolicy="no-referrer"
+          onError={() => setBroken(event.imageUrl)} />
+      )}
+
+      <div className={`callout-date tone-${tone}`}>
+        <span className="muted">{event.registrationClose ? 'Registration closes' : event.eventStart ? 'Event starts' : 'Deadline'}</span>
         <div className="row wrap">
-          <OfficialPageButton url={event.sourceUrl} onAddLink={() => onEdit(event.id)} variant="primary" />
-          <button type="button" className="btn secondary" onClick={() => onEdit(event.id)}>Edit</button>
-          <button type="button" className="btn ghost danger-text" onClick={() => onDelete(event.id)}>Delete</button>
+          {key ? <b>{formatLocal(key)}</b> : (
+            <button type="button" className="link" onClick={() => onEdit(event.id)}>Add a deadline</button>
+          )}
+          {event.registrationClose && !settled && <DeadlineChip event={event} userTz={userTz} now={now} />}
         </div>
+      </div>
 
-        <dl className="facts">
-          {facts.filter(([, v]) => v).map(([name, value]) => (
-            <div key={name}>
-              <dt className="caption muted">{name}</dt>
-              <dd className="wrap-anywhere">{value}</dd>
-            </div>
-          ))}
-        </dl>
+      <div className="detail-actions">
+        <button type="button" className={`btn primary${registered ? ' done' : ''}`}
+          onClick={() => onStatus(event.id, registered ? 'saved' : 'registered')}>
+          <Check size={16} aria-hidden /> {registered ? 'Registered' : 'Mark registered'}
+        </button>
+        <OfficialPageButton url={event.sourceUrl} onAddLink={() => onEdit(event.id)} />
+      </div>
 
-        {description && (
-          <section>
-            <h3 className="title">About</h3>
-            <p className={`about${long && !expanded ? ' clamped' : ''}`}>{description}</p>
-            {long && (
-              <button type="button" className="link" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>
-                {expanded ? 'Show less' : 'Read more'}
-              </button>
-            )}
-          </section>
-        )}
+      <dl className="facts">
+        <dt>Status</dt>
+        <dd><StatusMenu value={event.status} onChange={(s) => onStatus(event.id, s)} /></dd>
+        {facts.filter(([, v]) => v).map(([name, value]) => (
+          <div key={name} className="fact">
+            <dt>{name}</dt>
+            <dd className="wrap-anywhere">{value}</dd>
+          </div>
+        ))}
+      </dl>
 
+      {description && (
         <section>
-          <h3 className="title">Timeline</h3>
+          <p className={`about${long && !expanded ? ' clamped' : ''}`}>{description}</p>
+          {long && (
+            <button type="button" className="link" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>
+              {expanded ? 'Show less' : 'Read more'}
+            </button>
+          )}
+        </section>
+      )}
+
+      <div className="more">
+        <details>
+          <summary>Timeline</summary>
           {timeline.length === 0 ? (
             <p className="muted">No dates yet.</p>
           ) : (
@@ -129,10 +182,10 @@ export function EventDetail({
               })}
             </ol>
           )}
-        </section>
+        </details>
 
-        <section>
-          <h3 className="title">Reminders</h3>
+        <details>
+          <summary>Reminders</summary>
           {kinds.length === 0 && <p className="muted">Add a deadline or start date to get reminders.</p>}
           {kinds.map((kind) => {
             const rows = reminders.filter((r) => r.kind === kind && r.state !== 'cancelled');
@@ -150,26 +203,35 @@ export function EventDetail({
               </div>
             );
           })}
-        </section>
+        </details>
 
-        <section className="form">
-          <h3 className="title">Notes and tags</h3>
-          <div className="field">
-            <label htmlFor="detail-notes">Notes</label>
-            <textarea id="detail-notes" className="input" rows={4} value={notes} onChange={(e) => onDraft({ notes: e.target.value, tags })} />
+        <details open={!!draft || !!event.notes || event.tags.length > 0}>
+          <summary>Notes and tags</summary>
+          <div className="form">
+            <div className="field">
+              <label htmlFor="detail-notes">Notes</label>
+              <textarea id="detail-notes" className="input" rows={4} value={notes}
+                onChange={(e) => onDraft({ notes: e.target.value, tags })} />
+            </div>
+            <div className="field">
+              <label htmlFor="detail-tags">Tags, separated by commas</label>
+              <input id="detail-tags" className="input" value={tags} onChange={(e) => onDraft({ notes, tags: e.target.value })} />
+            </div>
+            <div className="row wrap">
+              <button type="button" className="btn secondary" onClick={() => onSaveNotes({ notes, tags })}>
+                Save notes and tags
+              </button>
+              {draft && <span className="caption muted">Not saved yet</span>}
+            </div>
           </div>
-          <div className="field">
-            <label htmlFor="detail-tags">Tags, separated by commas</label>
-            <input id="detail-tags" className="input" value={tags} onChange={(e) => onDraft({ notes, tags: e.target.value })} />
-          </div>
-          <div className="row wrap">
-            <button type="button" className="btn secondary" onClick={() => onSaveNotes({ notes, tags })}>
-              Save notes and tags
-            </button>
-            {draft && <span className="caption muted">Not saved yet</span>}
-          </div>
-        </section>
+        </details>
       </div>
-    </Dialog>
+    </div>
+  );
+
+  return wide ? (
+    <aside className="side-detail" aria-label="Event details">{body}</aside>
+  ) : (
+    <Dialog title={event.title} variant="panel" onClose={onClose} footer={footer}>{body}</Dialog>
   );
 }

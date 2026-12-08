@@ -47,22 +47,20 @@ export function StatusMenu({ value, onChange }: { value: Status; onChange: (stat
 }
 
 export function OfficialPageButton({
-  url, onAddLink, variant = 'secondary',
+  url, onAddLink,
 }: {
   url: string | null;
   onAddLink: () => void;
-  variant?: 'primary' | 'secondary';
 }) {
-  const size = variant === 'primary' ? '' : ' sm';
   if (!url) {
     return (
-      <button type="button" className={`btn secondary${size} above`} onClick={onAddLink}>
+      <button type="button" className="btn secondary" onClick={onAddLink}>
         <Link2 size={16} aria-hidden /> Add link
       </button>
     );
   }
   return (
-    <a className={`btn ${variant}${size} above`} href={url} target="_blank" rel="noopener noreferrer">
+    <a className="btn secondary" href={url} target="_blank" rel="noopener noreferrer">
       Official page <ExternalLink size={16} aria-hidden />
     </a>
   );

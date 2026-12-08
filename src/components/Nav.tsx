@@ -1,36 +1,45 @@
 'use client';
 
-import { LibraryBig, Plus, Settings } from 'lucide-react';
+import { CalendarDays, List, Plus, SlidersHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const LINKS = [
-  { href: '/', label: 'Library', Icon: LibraryBig },
-  { href: '/settings', label: 'Settings', Icon: Settings },
+  { href: '/', label: 'Events', Icon: List },
+  { href: '/calendar', label: 'Calendar', Icon: CalendarDays },
+  { href: '/settings', label: 'Settings', Icon: SlidersHorizontal },
 ];
 
 export function Nav() {
   const path = usePathname();
 
-  // On the Library the form opens in place; elsewhere the link goes there first.
+  // Events and Calendar open the form in place; elsewhere the link goes there first.
   const add = (e: React.MouseEvent) => {
-    if (path !== '/') return;
+    if (path !== '/' && path !== '/calendar') return;
     e.preventDefault();
     window.dispatchEvent(new Event('eventry:add'));
   };
 
   return (
-    <nav className="nav" aria-label="Main">
-      <span className="brand">Eventry</span>
-      <Link href="/?add=1" className="btn primary nav-add" onClick={add} aria-label="Add event">
-        <Plus size={20} aria-hidden /> <span>Add event</span>
-      </Link>
-      {LINKS.map(({ href, label, Icon }) => (
-        <Link key={href} href={href} className="nav-link" aria-current={path === href ? 'page' : undefined}>
-          <Icon size={20} aria-hidden />
-          <span>{label}</span>
+    <header className="topbar">
+      <div className="topbar-inner">
+        <Link href="/" className="logo">
+          <i aria-hidden>E</i>
+          <span>Eventry</span>
         </Link>
-      ))}
-    </nav>
+        <nav className="nav" aria-label="Main">
+          {LINKS.map(({ href, label, Icon }) => (
+            <Link key={href} href={href} className="nav-link" aria-current={path === href ? 'page' : undefined}>
+              <Icon size={20} aria-hidden />
+              <span>{label}</span>
+            </Link>
+          ))}
+        </nav>
+        <div id="header-search" />
+        <Link href="/?add=1" className="btn primary nav-add" onClick={add} aria-label="Add event">
+          <Plus size={18} aria-hidden /> <span>Add event</span>
+        </Link>
+      </div>
+    </header>
   );
 }

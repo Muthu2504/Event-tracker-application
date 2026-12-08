@@ -1,40 +1,36 @@
 # Eventry Design System
 
-Version 0.1 (draft for review). Builds on sections 8 to 13 of the UX book.
+Version 0.2: the neutral redesign approved on 2026-12-08. Builds on sections 8 to 13 of the UX book.
 
-**Personality:** calm, focused, slightly editorial. A planner for designers, not an event marketplace.
+**Personality:** calm, neutral, quiet. Easy to scan, with colour kept for what needs attention.
 
 **Rules that apply everywhere**
 
-1. Use tokens only. No raw hex values, pixel sizes or durations in components.
-2. The registration deadline is the loudest thing on a card.
-3. Color never carries meaning alone: pair it with text and an icon.
-4. Accent color is for actions and selection, not decoration.
+1. Use tokens only. No raw hex values or durations in components.
+2. Colour appears only for urgency, selection and the main action. Everything else is neutral.
+3. Colour never carries meaning alone: pair it with text.
+4. Show the few things needed now; keep the rest one click away.
 
 ---
 
 ## 1. Typography
 
-| Role | Family | Fallback |
-| --- | --- | --- |
-| Display (page titles, event hero title) | Fraunces | Georgia, serif |
-| Everything else | Inter | system-ui, sans-serif |
+One family, **Inter** (fallback system-ui, sans-serif), for everything.
 
-Use `font-variant-numeric: tabular-nums` for countdowns, dates, fees and table columns.
+Use `font-variant-numeric: tabular-nums` for countdowns, dates and counts.
 
-| Style | Size / line height | Weight | Family | Use |
-| --- | --- | --- | --- | --- |
-| `display` | 32 / 40 | 600 | Display | Greeting, event detail title |
-| `h1` | 24 / 32 | 600 | Display | Page titles |
-| `h2` | 20 / 28 | 600 | Inter | Section headings, modal titles |
-| `title` | 16 / 24 | 600 | Inter | Card titles |
-| `body-lg` | 16 / 24 | 400 | Inter | Descriptions, mobile inputs |
-| `body` | 14 / 20 | 400 | Inter | Default UI text |
-| `label` | 14 / 20 | 500 | Inter | Buttons, form labels, tabs |
-| `caption` | 12 / 16 | 500 | Inter | Chips, metadata, helper text |
+| Style | Size / line height | Weight | Use |
+| --- | --- | --- | --- |
+| `h1` | 22 / 30 | 600 | Page titles |
+| `h2` | 19 / 26 | 600 | Detail title, month, dialog titles |
+| `title` | 16 / 24 | 600 | Section headings |
+| Item title | 15 / 20 | 500 | Rows in the list |
+| `body` | 14 / 20 | 400 | Default text, buttons use 500 |
+| Small | 13 / 18 | 400 | Row details, group labels at 12 and 500 |
+| `caption` | 12 / 16 | 400 | Chips (500), helper text |
 
-- Weights are 400, 500 and 600 only.
-- Sentence case everywhere. No all-caps labels.
+- Weights are 400, 500 and 600 only. 600 is for titles and dates.
+- Sentence case everywhere. The only capitals are the month on a date tile.
 - Reading width for long text: 65 characters at most.
 - Inputs use 16 px on mobile so iOS does not zoom on focus.
 
@@ -44,31 +40,23 @@ Use `font-variant-numeric: tabular-nums` for countdowns, dates, fees and table c
 
 Components use **semantic tokens** (section 8). The raw scales below only feed those tokens.
 
-### 2.1 Neutrals
-
-| Step | Hex | Step | Hex |
-| --- | --- | --- | --- |
-| 50 | `#F8F8FA` | 500 | `#6B6B7B` |
-| 100 | `#F0F0F4` | 600 | `#545463` |
-| 200 | `#E3E3E9` | 700 | `#3F3F4C` |
-| 300 | `#CDCDD6` | 800 | `#2A2A34` |
-| 400 | `#9E9EAC` | 900 | `#18181F` |
-
-### 2.2 Semantic tokens
+### 2.1 Semantic tokens
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `bg` | `#F8F8FA` | `#111116` | Page background |
-| `surface` | `#FFFFFF` | `#18181F` | Cards, panels, modals |
-| `surface-sunken` | `#F0F0F4` | `#22222B` | Neutral chips, hover rows, skeletons |
-| `border` | `#E3E3E9` | `#2F2F3A` | Dividers, card edges |
-| `border-strong` | `#85858F` | `#6E6E7E` | Input and checkbox edges |
-| `text` | `#18181F` | `#F0F0F4` | Primary text |
-| `text-muted` | `#545463` | `#B4B4C0` | Metadata, helper text |
-| `accent` | `#4F46E5` | `#A5B4FC` | Primary buttons, links, selection, focus |
-| `accent-hover` | `#4338CA` | `#C7D2FE` | Hover and pressed |
-| `accent-subtle` | `#EEF2FF` | `#23234A` | Selected nav item, "Interested" chip |
-| `on-accent` | `#FFFFFF` | `#18181F` | Text on accent |
+| `bg` | `#F5F5F7` | `#131317` | Page background |
+| `surface` | `#FFFFFF` | `#1B1B21` | Header, cards, panels, modals |
+| `surface-sunken` | `#F1F1F4` | `#25252D` | Date tiles, tab track, hover rows, skeletons |
+| `border` | `#E8E8EC` | `#2F2F38` | Dividers, card edges |
+| `border-strong` | `#85858F` | `#74747F` | Input and checkbox edges |
+| `text` | `#1F1F24` | `#EDEDF0` | Primary text |
+| `text-muted` | `#63636D` | `#ABABB6` | Details, helper text |
+| `accent` | `#3D5BD9` | `#9DB0FF` | Main button, links, selection, focus |
+| `accent-hover` | `#324BB8` | `#BECAFF` | Hover and pressed |
+| `accent-subtle` | `#EEF1FD` | `#262C4A` | Selected row, nav item and menu item |
+| `on-accent` | `#FFFFFF` | `#141620` | Text on accent |
+
+All text pairs meet 4.5:1 in both themes.
 
 ### 2.3 Feedback colors
 
@@ -81,19 +69,7 @@ Each has text, background and border.
 | `warning` | `#92400E` / `#FFF8EB` / `#FDE68A` | `#FCD34D` / `#2E2208` / `#5C4310` | 1 to 3 days, check this field |
 | `danger` | `#B91C1C` / `#FEF2F2` / `#FECACA` | `#FCA5A5` / `#331316` / `#6B242A` | Under 24 hours, errors, delete |
 
-### 2.4 Event type colors
-
-Used only for 8 px dots, cover fallbacks and calendar bars. Always shown with the type name or icon.
-
-| Type | Light | Dark |
-| --- | --- | --- |
-| Hackathon | `#7C3AED` | `#C4B5FD` |
-| Designathon | `#DB2777` | `#F9A8D4` |
-| Conference | `#2563EB` | `#93C5FD` |
-| Expo | `#0F766E` | `#5EEAD4` |
-| Workshop | `#A16207` | `#FDE047` |
-| Competition | `#C2410C` | `#FDBA74` |
-| Meetup | `#4D7C0F` | `#BEF264` |
+Event types are named in text and have no colours of their own.
 
 ---
 
@@ -130,14 +106,14 @@ Used only for 8 px dots, cover fallbacks and calendar bars. Always shown with th
 
 ### 3.3 Layout
 
-| Breakpoint | Grid | Navigation | Event cards |
+| Width | Navigation | Events | Details |
 | --- | --- | --- | --- |
-| Mobile, under 640 | 4 columns, 16 gutter | Bottom tabs and floating add button | 1 column |
-| Tablet, 640 to 1024 | 8 columns, 24 gutter | Collapsible sidebar | 2 columns |
-| Desktop, over 1024 | 12 columns, 24 gutter | Fixed sidebar | 3 columns |
+| Under 640 | Header (logo, search, add) and bottom bar | One column | Full screen |
+| 640 to 900 | Header with text links | One column | Panel from the right |
+| Over 900 | Header with text links | List beside details | Card, 380 px (400 over 1100) |
 
-- Sidebar 240 px (64 px collapsed). Content max width 1200 px.
-- Detail side panel 480 px. Modal 480 px, review modal 880 px.
+- Header 64 px. Content max width 1160 px.
+- The details card stays in view while the list scrolls, and its top lines up with the first list card.
 
 ### 3.4 Sizes
 
@@ -251,37 +227,31 @@ Height 24, padding 8, `radius-full`, `caption` text, 16 px icon. A chip that ope
 
 **Large deadline chip** (event cards and event detail): height 32, padding 12, 14 / 20 text at weight 600. Only the deadline uses this size. Compact rows keep the standard chip.
 
-### 6.4 Event card
+### 6.4 Grouped list
 
 ```
-┌──────────────────────────────┐
-│ cover image 3:1              │
-├──────────────────────────────┤
-│ ● Hackathon                ⋯ │  caption
-│ Event title, up to two lines │  title
-│ Organizer · Online           │  body, muted
-│ Mar 20 – 22                  │  body, muted
-│                              │
-│ [ ⌛ 2 days left ]            │  large deadline chip, own line
-│ [Free] [✓ Registered ▾]      │  caption chips
-│ [ Official page ↗ ]          │  small secondary button, 44 px touch area
-└──────────────────────────────┘
+This week                                  small muted label
+┌────────────────────────────────────────┐
+│ [DEC]  Event title        2 days left ↗ │
+│ [ 8 ]  Hackathon · Chennai              │
+└────────────────────────────────────────┘
 ```
 
-- `surface`, 1 px `border`, `radius-md`, 16 padding, 8 between lines.
-- No image: soft gradient in the type color with the type icon.
-- Hover: `shadow-1`. The whole card opens the detail panel. Menu and status chip work on their own.
-- Loading: skeleton with the same shape.
+- Groups, in order: Happening now, This week (7 days), Next two weeks (21 days), Later, No date yet, Past. Other sort orders show one ungrouped list.
+- Date tile 48 px: the date that matters next (registration close while open, else submission or start).
+- Right side: a coloured pill only when closing within 3 days; otherwise plain muted text. Registered, attended and skipped show the status word instead.
+- A quiet icon opens the official page, or offers to add the link.
+- The whole row selects the event. On phones the status moves under the title.
 
-### 6.5 Event row (compact list and table)
+### 6.5 Event details
 
-Height 56. Order: type dot, title and organizer, event date, deadline chip, fee, status, menu.
+Order: title with a "more" menu (Edit, Copy link, Delete), deadline box, **Mark registered** (main action) and **Official page**, facts, description, then Timeline, Reminders, and Notes and tags, each folded away. The deadline box turns red or amber only while there is still something to do.
 
 ### 6.6 Overlays and feedback
 
 | Component | Spec | Keyboard and screen reader |
 | --- | --- | --- |
-| Tabs | `label` text, 2 px accent underline, count badge | Arrow keys move between tabs |
+| Tabs | Segmented control on a `surface-sunken` track | Arrow keys move between tabs |
 | Modal | `radius-lg`, `shadow-3`, bottom sheet on mobile | Focus trapped, Esc closes, focus returns |
 | Side panel | 480 px, slides from right, full screen on mobile | Same as modal |
 | Toast | Bottom, `radius-md`, up to two actions, 10 seconds if it has Undo | `aria-live="polite"`, pauses on hover and focus |
@@ -290,7 +260,8 @@ Height 56. Order: type dot, title and organizer, event date, deadline chip, fee,
 | Empty state | Icon, one sentence, one action, centered | Action is a real button or field |
 | OTP input | Six 48 × 56 boxes, 8 gap, paste fills all | One labelled group, auto submits |
 | Timeline | 8 px dots on a 1 px line, passed steps checked | An ordered list |
-| Calendar grid | Flag for deadlines, bars for events | Arrow keys move by day |
+| Type menu | 220 px, count per type, check on the chosen one | Arrow keys move, Esc closes and returns focus |
+| Calendar | Monday first, red marks for deadlines, blue for starts; dots and a list under the grid on phones | Each mark is a named button |
 
 ---
 
@@ -306,19 +277,19 @@ This block is the source of truth for the app. Tailwind and components read thes
 
 ```css
 :root {
-  --font-display: "Fraunces", Georgia, serif;
+  --font-display: "Inter", system-ui, sans-serif;
   --font-sans: "Inter", system-ui, sans-serif;
 
-  --bg: #F8F8FA;
+  --bg: #F5F5F7;
   --surface: #FFFFFF;
-  --surface-sunken: #F0F0F4;
-  --border: #E3E3E9;
+  --surface-sunken: #F1F1F4;
+  --border: #E8E8EC;
   --border-strong: #85858F;
-  --text: #18181F;
-  --text-muted: #545463;
-  --accent: #4F46E5;
-  --accent-hover: #4338CA;
-  --accent-subtle: #EEF2FF;
+  --text: #1F1F24;
+  --text-muted: #63636D;
+  --accent: #3D5BD9;
+  --accent-hover: #324BB8;
+  --accent-subtle: #EEF1FD;
   --on-accent: #FFFFFF;
 
   --success: #166534;  --success-bg: #ECFDF3;  --success-border: #BBF7D0;
@@ -326,21 +297,14 @@ This block is the source of truth for the app. Tailwind and components read thes
   --warning: #92400E;  --warning-bg: #FFF8EB;  --warning-border: #FDE68A;
   --danger: #B91C1C;   --danger-bg: #FEF2F2;   --danger-border: #FECACA;
 
-  --type-hackathon: #7C3AED;
-  --type-designathon: #DB2777;
-  --type-conference: #2563EB;
-  --type-expo: #0F766E;
-  --type-workshop: #A16207;
-  --type-competition: #C2410C;
-  --type-meetup: #4D7C0F;
 
   --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
   --space-6: 24px; --space-8: 32px; --space-12: 48px;
 
-  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-full: 999px;
+  --radius-sm: 10px; --radius-md: 12px; --radius-lg: 16px; --radius-full: 999px;
 
-  --shadow-1: 0 2px 8px rgb(24 24 31 / 0.08);
-  --shadow-2: 0 8px 24px rgb(24 24 31 / 0.12);
+  --shadow-1: 0 1px 2px rgb(24 24 31 / 0.05);
+  --shadow-2: 0 8px 24px rgb(24 24 31 / 0.07);
   --shadow-3: 0 16px 48px rgb(24 24 31 / 0.18);
 
   --duration-fast: 150ms; --duration-base: 200ms; --duration-slow: 250ms;
@@ -348,29 +312,22 @@ This block is the source of truth for the app. Tailwind and components read thes
 }
 
 [data-theme="dark"] {
-  --bg: #111116;
-  --surface: #18181F;
-  --surface-sunken: #22222B;
-  --border: #2F2F3A;
-  --border-strong: #6E6E7E;
-  --text: #F0F0F4;
-  --text-muted: #B4B4C0;
-  --accent: #A5B4FC;
-  --accent-hover: #C7D2FE;
-  --accent-subtle: #23234A;
-  --on-accent: #18181F;
+  --bg: #131317;
+  --surface: #1B1B21;
+  --surface-sunken: #25252D;
+  --border: #2F2F38;
+  --border-strong: #74747F;
+  --text: #EDEDF0;
+  --text-muted: #ABABB6;
+  --accent: #9DB0FF;
+  --accent-hover: #BECAFF;
+  --accent-subtle: #262C4A;
+  --on-accent: #141620;
 
   --success: #86EFAC;  --success-bg: #0F2A1A;  --success-border: #1F5133;
   --info: #7DD3FC;     --info-bg: #0C2536;     --info-border: #164A66;
   --warning: #FCD34D;  --warning-bg: #2E2208;  --warning-border: #5C4310;
   --danger: #FCA5A5;   --danger-bg: #331316;   --danger-border: #6B242A;
 
-  --type-hackathon: #C4B5FD;
-  --type-designathon: #F9A8D4;
-  --type-conference: #93C5FD;
-  --type-expo: #5EEAD4;
-  --type-workshop: #FDE047;
-  --type-competition: #FDBA74;
-  --type-meetup: #BEF264;
 }
 ```

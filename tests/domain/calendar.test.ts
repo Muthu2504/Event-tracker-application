@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { addMonths, groupOf, keyDate, marksIn, monthDays } from '@/lib/domain/calendar';
+import { IST, makeEvent } from '../fixtures';
+
+const now = new Date('2027-03-12T04:30:00Z'); // Friday 10:00 in India
+
+describe('keyDate', () => {
+  it('is the registration close while open, then the start', () => {
+    const e = { registrationClose: '2027-03-20', eventStart: '2027-04-01' };
+    expect(keyDate(makeEvent(e), now)).toBe('2027-03-20');
+    expect(keyDate(makeEvent({ ...e, registrationClose: '2027-03-01' }), now)).toBe('2027-04-01');
+    expect(keyDate(makeEvent({}), now)).toBeNull();
+  });
+});
+
+describe('groupOf', () => {
+  const group = (over: Parameters<typeof makeEvent>[0]) => groupOf(makeEvent(over), IST, now);
+  it('groups by how soon the next date is', () => {
+    expect(group({ registrationClose: '2027-03-19' })).toBe('This week');
+    expect(group({ registrationClose: '2027-03-20' })).toBe('Next two weeks');
+    expect(group({ registrationClose: '2027-04-02' })).toBe('Next two weeks');
+    expect(group({ registrationClose: '2027-04-03' })).toBe('Later');
+    expect(group({})).toBe('No date yet');
+    expect(group({ registrationClose: '2027-03-01' })).toBe('No date yet'); // closed, nothing ahead
+    expect(group({ eventStart: '2027-03-11', eventEnd: '2027-03-13' })).toBe('Happening now');
+    expect(group({ eventStart: '2027-01-01' })).toBe('Past');
+  });
+});
+
+describe('calendar month', () => {
+  it('lays out whole weeks starting on Monday', () => {
+    const december = monthDays('2026-12');
+    expect(december.slice(0, 2)).toEqual([null, '2026-12-01']);
+    expect(december.length % 7).toBe(0);
+    expect(addMonths('2026-12', 1)).toBe('2027-01');
+    expect(addMonths('2027-01', -1)).toBe('2026-12');
+  });
+
+  it('marks deadlines and starts in the month, in date order', () => {
+    const marks = marksIn(
+      [makeEvent({ title: 'A', registrationClose: '2027-03-20T18:00', submissionDeadline: '2027-04-02', eventStart: '2027-03-05' })],
+      '2027-03',
+    );
+    expect(marks.map((m) => [m.date, m.kind, m.label])).toEqual([
+      ['2027-03-05', 'start', 'Event starts'],
+      ['2027-03-20', 'deadline', 'Registration closes'],
+    ]);
+  });
+});

@@ -26,6 +26,7 @@ const offline = () => Promise.reject(new Error('offline'));
 describe('Library when the connection drops', () => {
   it('puts the status back', async () => {
     await library([{ title: 'A' }], { setStatus: offline, listEvents: offline });
+    fireEvent.click(screen.getByRole('button', { name: 'A' }));
     const select = screen.getByLabelText('Status') as HTMLSelectElement;
     fireEvent.change(select, { target: { value: 'registered' } });
     await screen.findByText('Something went wrong. Try again.');
@@ -34,6 +35,7 @@ describe('Library when the connection drops', () => {
 
   it('puts a deleted event back', async () => {
     await library([{ title: 'A' }], { deleteEvent: offline, listEvents: offline });
+    fireEvent.click(screen.getByRole('button', { name: 'A' }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete A' }));
     await screen.findByText('Something went wrong. Try again.');
     expect(screen.getByRole('button', { name: 'A' })).toBeTruthy();
@@ -42,26 +44,15 @@ describe('Library when the connection drops', () => {
 
 describe('Library details', () => {
   it('filters from a sheet and resets', async () => {
-    await library([{ title: 'Hack', type: 'hackathon' }, { title: 'Talk', type: 'conference' }]);
+    await library([{ title: 'Paid one', feeType: 'paid' }, { title: 'Free one', feeType: 'free' }]);
     fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
     const sheet = screen.getByRole('dialog', { name: 'Filters' });
-    fireEvent.change(within(sheet).getByLabelText('Type'), { target: { value: 'hackathon' } });
-    expect(screen.queryByRole('button', { name: 'Talk' })).toBeNull();
+    fireEvent.change(within(sheet).getByLabelText('Cost'), { target: { value: 'free' } });
+    expect(screen.queryByRole('button', { name: 'Paid one' })).toBeNull();
     fireEvent.click(within(sheet).getByRole('button', { name: 'Reset' }));
-    expect(screen.getByRole('button', { name: 'Talk' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Paid one' })).toBeTruthy();
     fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog')).toBeNull();
-  });
-
-  it('lists Closing soon nearest first, and hides it when empty', async () => {
-    await library([{ title: 'Second', registrationClose: '2027-03-15' }, { title: 'First', registrationClose: '2027-03-13' }]);
-    const items = within(screen.getByRole('region', { name: 'Closing soon' })).getAllByRole('listitem');
-    expect(items.map((i) => within(i).getAllByRole('button')[0].textContent)).toEqual(['First', 'Second']);
-  });
-
-  it('has no Closing soon strip when nothing is closing', async () => {
-    await library([{ title: 'Later', registrationClose: '2027-05-01' }]);
-    expect(screen.queryByRole('region', { name: 'Closing soon' })).toBeNull();
   });
 
   it('collapses a long description, and Esc returns focus to the card', async () => {

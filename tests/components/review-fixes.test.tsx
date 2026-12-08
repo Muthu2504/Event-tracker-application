@@ -83,7 +83,7 @@ describe('a tab left open', () => {
       await h.actions.createEvent({ timezone: IST, title: 'From phone' }, { requestId: `${ID}9` });
       vi.setSystemTime(Date.now() + 3 * 86_400_000);
       await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
-      expect(screen.queryByRole('region', { name: 'Closing soon' })).toBeNull();
+      expect(screen.queryByRole('heading', { name: 'This week' })).toBeNull();
       expect(screen.getByRole('button', { name: 'From phone' })).toBeTruthy();
     } finally {
       vi.useRealTimers();
@@ -150,8 +150,10 @@ describe('add form', () => {
 describe('Undo', () => {
   it('stays after another change', async () => {
     await library([{ title: 'A' }, { title: 'B' }]);
+    openDetail('A');
     fireEvent.click(screen.getByRole('button', { name: 'Delete A' }));
     await screen.findByText('Event deleted.');
+    openDetail('B');
     await act(async () => { fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'interested' } }); });
     expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
   });

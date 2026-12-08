@@ -19,7 +19,7 @@ const DATE_FIELDS = [
 type Values = Record<string, string>;
 
 /** Fields always visible; a problem anywhere else opens "More details". */
-const MAIN_FIELDS = ['title', 'sourceUrl', 'registrationClose', 'type'];
+const MAIN_FIELDS = ['title', 'sourceUrl', 'registrationClose'];
 
 function initialValues(event: EventRecord | undefined, link: string, userTz: string): Values {
   const values: Values = {
@@ -146,13 +146,13 @@ export function EventForm({
         <DateField label="Registration closes" value={values.registrationClose} error={errors.registrationClose}
           onChange={(v) => set('registrationClose', v)} />
         {!values.registrationClose && (
-          <p className="callout"><TriangleAlert size={16} aria-hidden /><span>No deadline found. Add one to get reminders.</span></p>
+          <p className="hint">No deadline found. Add one to get reminders.</p>
         )}
-        {select('type', 'Type', [['', 'Choose a type'], ...EVENT_TYPES.map((t): [string, string] => [t, TYPE_LABEL[t]])])}
 
         <details className="more-details" open={more} onToggle={(e) => setMore(e.currentTarget.open)}>
           <summary>More details</summary>
           <div className="form">
+            {select('type', 'Type', [['', 'Choose a type'], ...EVENT_TYPES.map((t): [string, string] => [t, TYPE_LABEL[t]])])}
             {field('organizer', 'Organizer')}
             {area('description', 'Description')}
             <div className="two-up">

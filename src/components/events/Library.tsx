@@ -2,19 +2,21 @@
 
 import { CalendarPlus, Plus, SlidersHorizontal, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { queryEvents, tabCounts, type Query } from '@/lib/domain/query';
-import { toInstant } from '@/lib/domain/dates';
-import { EVENT_TYPES, MODES, STATUSES, type EventRecord, type ReminderKind, type Status } from '@/lib/domain/types';
-import { isClosingSoon } from '@/lib/domain/urgency';
+import { createPortal } from 'react-dom';
+import { DateTime } from 'luxon';
+import { GROUPS, groupOf, keyDate, marksIn } from '@/lib/domain/calendar';
+import { queryEvents, type Query } from '@/lib/domain/query';
+import { MODES, STATUSES, type EventRecord, type ReminderKind, type Status } from '@/lib/domain/types';
 import type { Result } from '@/lib/server/events';
 import { Dialog } from '@/components/ui/Dialog';
 import { Toast } from '@/components/ui/Toast';
 import type { EventActions } from './actions-type';
-import { DeadlineChip, OfficialPageButton } from './chips';
-import { EventCard } from './EventCard';
+import { CalendarView } from './CalendarView';
+import { EventRow } from './EventRow';
 import { EventDetail, type Draft } from './EventDetail';
 import { EventForm } from './EventForm';
-import { MODE_LABEL, STATUS_LABEL, TYPE_LABEL } from './labels';
+import { TypeMenu } from './TypeMenu';
+import { MODE_LABEL, STATUS_LABEL } from './labels';
 
 const TABS = [['upcoming', 'Upcoming'], ['ongoing', 'Ongoing'], ['past', 'Past'], ['all', 'All']] as const;
 const FILTER_KEYS = ['type', 'mode', 'cost', 'status', 'country', 'tag', 'from', 'to'] as const;
@@ -33,8 +35,22 @@ function readQuery(search: string): Query {
 type Notice = { message: string } | null;
 type FormState = { event?: EventRecord; link?: string } | null;
 
+/** Room for details beside the list. */
+function useWide() {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia?.('(min-width: 901px)');
+    if (!media) return;
+    const update = () => setWide(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  return wide;
+}
+
 export function Library({
-  events: serverEvents, userTz, now: serverNow, actions, warning, initialSearch = '',
+  events: serverEvents, userTz, now: serverNow, actions, warning, initialSearch = '', view = 'list',
 }: {
   events: EventRecord[];
   userTz: string;
@@ -42,6 +58,7 @@ export function Library({
   actions: EventActions;
   warning: { message: string; reminderIds: string[] } | null;
   initialSearch?: string;
+  view?: 'list' | 'calendar';
 }) {
   const [events, setEvents] = useState(serverEvents);
   const [query, setQuery] = useState(() => readQuery(initialSearch));
@@ -55,6 +72,11 @@ export function Library({
   const [banner, setBanner] = useState(warning);
   const [link, setLink] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
+  const wide = useWide();
+  const [month, setMonth] = useState(() => DateTime.fromISO(serverNow, { zone: userTz }).toFormat('yyyy-MM'));
+  // The header holds the search box; without a header it stays on the page.
+  const [searchSlot, setSearchSlot] = useState<Element | null>(null);
+  useEffect(() => setSearchSlot(document.getElementById('header-search')), []);
 
   useEffect(() => setEvents(serverEvents), [serverEvents]);
   useEffect(() => setBanner(warning), [warning]);
@@ -197,16 +219,29 @@ export function Library({
   const update = (patch: Partial<Query>) => setQuery((q) => ({ ...q, ...patch }));
   const clear = () => setQuery((q) => ({ ...DEFAULT_QUERY, tab: q.tab, sort: q.sort }));
 
-  const shown = queryEvents(events, query, now);
-  const counts = tabCounts(events, now);
-  const closing = events
-    .filter((e) => isClosingSoon(e, now))
-    .sort((a, b) =>
-      toInstant(a.registrationClose!, a.timezone, 'end').getTime() - toInstant(b.registrationClose!, b.timezone, 'end').getTime());
-  const open = events.find((e) => e.id === openId);
+  const calendar = view === 'calendar';
+  const today = DateTime.fromJSDate(now, { zone: userTz }).toFormat('yyyy-MM-dd');
+  const scope = calendar ? { ...query, tab: 'all' as const } : query;
+  const shown = queryEvents(events, scope, now);
+  const grouped = query.sort === 'deadline';
+  const sections = grouped
+    ? GROUPS.map((name) => ({
+        name,
+        events: shown
+          .filter((e) => groupOf(e, userTz, now) === name)
+          .sort((a, b) => (name === 'Past' ? 0 : (keyDate(a, now) ?? '').localeCompare(keyDate(b, now) ?? ''))),
+      })).filter((s) => s.events.length > 0)
+    : [{ name: 'Events', events: shown }];
+
+  // Wide screens always have something selected; phones open details on tap.
+  const marks = calendar ? marksIn(shown, month) : [];
+  const first = calendar ? (marks.find((m) => m.date >= today) ?? marks[0])?.eventId : sections[0]?.events[0]?.id;
+  const open = events.find((e) => e.id === openId) ?? (wide ? events.find((e) => e.id === first) : undefined);
   const countries = [...new Set(events.map((e) => e.country).filter(Boolean))] as string[];
   const tags = [...new Set(events.flatMap((e) => e.tags))];
-  const activeFilters = FILTER_KEYS.filter((k) => query[k]).length;
+  const activeFilters = FILTER_KEYS.filter((k) => k !== 'type' && query[k]).length;
+  const narrowed = activeFilters > 0 || !!query.type || !!query.search;
+  const typeCount = (type: Query['type']) => queryEvents(events, { ...scope, type }, now).length;
 
   const filter = (key: (typeof FILTER_KEYS)[number], label: string, options: [string, string][]) => (
     <label className="field">
@@ -227,7 +262,12 @@ export function Library({
     (e.currentTarget.parentElement!.children[next] as HTMLElement).focus();
   }
 
-  // Rendered inside the detail panel when it is open: a modal covers the page.
+  const search = (
+    <input ref={searchRef} className="search" type="search" aria-label="Search events" placeholder="Search events"
+      value={query.search} onChange={(e) => update({ search: e.target.value })} />
+  );
+
+  // Rendered inside the detail dialog when it is open: a modal covers the page.
   const notices = (
     <div className="toast-area" aria-live="polite">
       {toast && <Toast key={toast.message} message={toast.message} seconds={6} onClose={() => setToast(null)} />}
@@ -238,12 +278,22 @@ export function Library({
     </div>
   );
 
+  const modalDetail = !wide && !!open && !form;
+  const detail = open && !form && (
+    <EventDetail key={open.id} event={open} userTz={userTz} now={now} wide={wide} loadReminders={loadReminders}
+      onClose={() => setOpenId(null)} onEdit={onEdit} onStatus={onStatus} onDelete={onDelete} onReminder={onReminder}
+      onCopy={(url) => {
+        navigator.clipboard?.writeText(url).then(
+          () => setToast({ message: 'Link copied.' }),
+          () => setToast({ message: "Couldn't copy the link." }),
+        );
+      }}
+      draft={drafts[open.id]} onDraft={(draft) => setDrafts((all) => ({ ...all, [open.id]: draft }))}
+      onSaveNotes={(draft) => onSaveNotes(open.id, draft)} footer={notices} />
+  );
+
   return (
     <>
-      <header className="page-head">
-        <h1 className="h1">Library</h1>
-      </header>
-
       {banner && (
         <div className="callout banner" role="alert">
           <TriangleAlert size={20} aria-hidden />
@@ -255,6 +305,64 @@ export function Library({
             }}>Dismiss</button>
           )}
         </div>
+      )}
+
+      <header className="page-head">
+        <h1 className="h1">{calendar ? 'Calendar' : 'Your events'}</h1>
+        {events.length > 0 && (
+          <div className="controls">
+            {!searchSlot && search}
+            {!calendar && (
+              <div className="segmented" role="tablist" aria-label="When">
+                {TABS.map(([value, label], i) => (
+                  <button key={value} type="button" role="tab" aria-selected={query.tab === value}
+                    tabIndex={query.tab === value ? 0 : -1} onClick={() => update({ tab: value })} onKeyDown={(e) => moveTab(e, i)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <TypeMenu value={query.type} counts={typeCount} onChange={(type) => update({ type })} />
+            <button type="button" className="dropdown-button" aria-haspopup="dialog" onClick={() => setFiltersOpen(true)}>
+              <SlidersHorizontal size={16} aria-hidden />
+              <span className="filters-label">Filters</span>
+              {activeFilters > 0 && <span className="count">{activeFilters}</span>}
+            </button>
+          </div>
+        )}
+      </header>
+      {searchSlot && events.length > 0 && createPortal(search, searchSlot)}
+
+      {filtersOpen && (
+        <Dialog title="Filters" onClose={() => setFiltersOpen(false)}>
+          <div className="filters">
+            <label className="field">
+              <span>Sort by</span>
+              <select className="input" value={query.sort} onChange={(e) => update({ sort: e.target.value as Query['sort'] })}>
+                <option value="deadline">Deadline soonest</option>
+                <option value="date">Event date</option>
+                <option value="added">Recently added</option>
+                <option value="name">Name</option>
+              </select>
+            </label>
+            {filter('mode', 'Mode', MODES.map((m) => [m, MODE_LABEL[m]]))}
+            {filter('cost', 'Cost', [['free', 'Free'], ['paid', 'Paid']])}
+            {filter('status', 'Status', STATUSES.map((s) => [s, STATUS_LABEL[s]]))}
+            {filter('country', 'Country', countries.map((c) => [c, c]))}
+            {filter('tag', 'Tag', tags.map((t) => [t, t]))}
+            {(['from', 'to'] as const).map((key) => (
+              <label className="field" key={key}>
+                <span>{key === 'from' ? 'Starts from' : 'Starts until'}</span>
+                <input className="input" type="date" value={query[key] ?? ''}
+                  onChange={(e) => update({ [key]: e.target.value || undefined })} />
+              </label>
+            ))}
+          </div>
+          <div className="form-actions">
+            <button type="button" className="btn ghost" onClick={clear}>Reset</button>
+            <button type="button" className="btn primary" onClick={() => setFiltersOpen(false)}>Done</button>
+          </div>
+        </Dialog>
       )}
 
       {events.length === 0 ? (
@@ -269,98 +377,40 @@ export function Library({
           <button type="button" className="link" onClick={() => setForm({})}><Plus size={16} aria-hidden /> Add event without a link</button>
         </div>
       ) : (
-        <>
-          {closing.length > 0 && (
-            <section className="closing" aria-label="Closing soon">
-              <h2 className="h2">Closing soon</h2>
-              <ul>
-                {closing.map((e) => (
-                  <li key={e.id} className="closing-item">
-                    <DeadlineChip event={e} userTz={userTz} now={now} />
-                    <button type="button" className="card-title title" onClick={() => setOpenId(e.id)}>{e.title}</button>
-                    <OfficialPageButton url={e.sourceUrl} onAddLink={() => onEdit(e.id)} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          <div className="tabs" role="tablist" aria-label="When">
-            {TABS.map(([value, label], i) => (
-              <button key={value} type="button" role="tab" aria-selected={query.tab === value}
-                tabIndex={query.tab === value ? 0 : -1} onClick={() => update({ tab: value })} onKeyDown={(e) => moveTab(e, i)}>
-                {label}{' '}<span className="count">{counts[value]}</span>
-              </button>
-            ))}
+        <div className="split">
+          <div className="main-column">
+            {calendar ? (
+              <CalendarView events={shown} month={month} today={today} onMonth={setMonth} onOpen={setOpenId} />
+            ) : shown.length === 0 ? (
+              <div className="empty panel-box">
+                {narrowed ? (
+                  <>
+                    <p>No events match these filters.</p>
+                    <button type="button" className="btn secondary" onClick={clear}>Clear filters</button>
+                  </>
+                ) : (
+                  <p>{query.tab === 'past' ? "Events you've attended will live here." : 'Nothing here yet.'}</p>
+                )}
+              </div>
+            ) : (
+              sections.map((section) => (
+                <section key={section.name} className="group">
+                  <h2 className={grouped ? 'group-title' : 'sr-only'}>{section.name}</h2>
+                  <ul className="list" aria-label={section.name}>
+                    {section.events.map((e) => (
+                      <EventRow key={e.id} event={e} userTz={userTz} now={now} selected={wide && open?.id === e.id}
+                        onOpen={setOpenId} onEdit={onEdit} />
+                    ))}
+                  </ul>
+                </section>
+              ))
+            )}
           </div>
-
-          <div className="toolbar">
-            <input ref={searchRef} className="input search" type="search" aria-label="Search events" placeholder="Search ( / )"
-              value={query.search} onChange={(e) => update({ search: e.target.value })} />
-            <select className="input" aria-label="Sort by" value={query.sort}
-              onChange={(e) => update({ sort: e.target.value as Query['sort'] })}>
-              <option value="deadline">Deadline soonest</option>
-              <option value="date">Event date</option>
-              <option value="added">Recently added</option>
-              <option value="name">Name</option>
-            </select>
-            <button type="button" className="btn secondary" aria-haspopup="dialog" onClick={() => setFiltersOpen(true)}>
-              <SlidersHorizontal size={16} aria-hidden /> Filters{activeFilters > 0 && ` (${activeFilters})`}
-            </button>
-          </div>
-
-          {filtersOpen && (
-            <Dialog title="Filters" onClose={() => setFiltersOpen(false)}>
-            <div className="filters">
-              {filter('type', 'Type', EVENT_TYPES.map((t) => [t, TYPE_LABEL[t]]))}
-              {filter('mode', 'Mode', MODES.map((m) => [m, MODE_LABEL[m]]))}
-              {filter('cost', 'Cost', [['free', 'Free'], ['paid', 'Paid']])}
-              {filter('status', 'Status', STATUSES.map((s) => [s, STATUS_LABEL[s]]))}
-              {filter('country', 'Country', countries.map((c) => [c, c]))}
-              {filter('tag', 'Tag', tags.map((t) => [t, t]))}
-              {(['from', 'to'] as const).map((key) => (
-                <label className="field" key={key}>
-                  <span>{key === 'from' ? 'Starts from' : 'Starts until'}</span>
-                  <input className="input" type="date" value={query[key] ?? ''}
-                    onChange={(e) => update({ [key]: e.target.value || undefined })} />
-                </label>
-              ))}
-            </div>
-            <div className="form-actions">
-              <button type="button" className="btn ghost" onClick={clear}>Reset</button>
-              <button type="button" className="btn primary" onClick={() => setFiltersOpen(false)}>Done</button>
-            </div>
-            </Dialog>
-          )}
-
-          {shown.length === 0 ? (
-            <div className="empty panel-box">
-              {activeFilters > 0 || query.search ? (
-                <>
-                  <p>No events match these filters.</p>
-                  <button type="button" className="btn secondary" onClick={clear}>Clear filters</button>
-                </>
-              ) : (
-                <p>{query.tab === 'past' ? "Events you've attended will live here." : 'Nothing here yet.'}</p>
-              )}
-            </div>
-          ) : (
-            <div className="cards">
-              {shown.map((e) => (
-                <EventCard key={e.id} event={e} userTz={userTz} now={now}
-                  onOpen={setOpenId} onEdit={onEdit} onStatus={onStatus} onDelete={onDelete} />
-              ))}
-            </div>
-          )}
-        </>
+          {wide && detail}
+        </div>
       )}
 
-      {open && !form && (
-        <EventDetail key={open.id} event={open} userTz={userTz} now={now} loadReminders={loadReminders}
-          onClose={() => setOpenId(null)} onEdit={onEdit} onStatus={onStatus} onDelete={onDelete} onReminder={onReminder}
-          draft={drafts[open.id]} onDraft={(draft) => setDrafts((all) => ({ ...all, [open.id]: draft }))}
-          onSaveNotes={(draft) => onSaveNotes(open.id, draft)} footer={notices} />
-      )}
+      {!wide && detail}
 
       {form && (
         <EventForm event={form.event} initialLink={form.link} userTz={userTz}
@@ -385,7 +435,7 @@ export function Library({
           }} />
       )}
 
-      {!(open && !form) && notices}
+      {!modalDetail && notices}
     </>
   );
 }

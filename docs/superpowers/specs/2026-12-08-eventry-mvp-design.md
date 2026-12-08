@@ -58,22 +58,25 @@ For getting details in: automatic reading with Claude (about $0.15 per 100 links
 | Screen | Contents |
 | --- | --- |
 | Login | Email, then six-digit code |
-| Library (landing page) | "Closing soon" strip (registration closes within 7 days, status Saved or Interested), tabs with counts, search, filters, sort, event cards |
+| Events (landing page) | Events grouped by how soon they are, tabs, search, type menu, filters and sort; details beside the list on wide screens |
+| Calendar | A month of deadlines and event starts |
 | Add and edit | One form in a modal (bottom sheet on mobile) |
 | Event detail | Side panel on desktop, full screen on mobile |
 | Settings | Timezone, reminder defaults, calendar feed link, sign out |
 | Email action page | Confirms "Mark as registered" or "Snooze" |
 
-Navigation: Library and Settings, plus a persistent "Add event" button. `N` opens the add form and `/` focuses search.
+Navigation: Events, Calendar and Settings, plus a persistent "Add event" button. `N` opens the add form and `/` focuses search.
 
 **Official page button** (requested by the user): every event card, including those in "Closing soon", and the event detail have an "Official page" button that opens the event link in a new tab (`rel="noopener noreferrer"`), so the user can check deadlines and other details at the source. On a card it does not also open the detail panel. In the detail it is the primary action. Without a link, show "Add link", which opens the edit form (builder's call: the link stays optional).
 
 The event detail shows every saved fact: all dates and deadlines, fee, mode, location, organizer, description, tags and notes.
 
+**Design update, 2026-12-08** (approved by the user): urgency groups replace the "Closing soon" strip and tab counts; rows carry a quiet official-page icon in place of the button; in the details, "Mark registered" is the main action and "Official page" sits beside it. See `DESIGN-SYSTEM.md` section 6.
+
 ### 6.2 The add form
 
-- **Always visible:** Title (required), Event link, Registration closes (date, optional time), Type.
-- **Under "More details":** Organizer, description, mode, location, country, fee (free or amount and currency), event start and end, registration opens, submission deadline, result date, timezone, cover image URL, tags, notes.
+- **Always visible:** Title (required), Event link, Registration closes (date, optional time).
+- **Under "More details":** Type, organizer, description, mode, location, country, fee (free or amount and currency), event start and end, registration opens, submission deadline, result date, timezone, cover image URL, tags, notes.
 - Only Title is required. Without a registration deadline, show "No deadline found. Add one to get reminders."
 - The event link must start with http or https. Links are never fetched by the server.
 - If the same link (ignoring `utm_*` parameters) is already saved, say so and offer Open or Save anyway.
