@@ -633,7 +633,9 @@ describe('calendar by day', () => {
     fireEvent.click(day(/Monday, March 15/));
     fireEvent.click(within(panel()).getByRole('button', { name: /^Bravo/ }));
     expect(within(panel()).getByRole('heading', { name: 'Bravo' })).toBeTruthy();
-    fireEvent.click(within(panel()).getByRole('button', { name: 'Mon, Mar 15' }));
+    const back = within(panel()).getByRole('button', { name: 'Back to list' });
+    expect(back.className).toBe('btn secondary back'); // a real button, not a breadcrumb
+    fireEvent.click(back);
     expect(listed()).toHaveLength(4);
   });
 
@@ -681,5 +683,44 @@ describe('calm highlighting', () => {
     expect(tinted()).toBe(0);
     pick('This year');
     expect(tinted()).toBe(0);
+  });
+});
+
+describe('back from an event', () => {
+  const screenOf = (min: string[]) => vi.stubGlobal('matchMedia', (query: string) =>
+    ({ matches: min.some((m) => query.includes(m)), addEventListener() {}, removeEventListener() {} }));
+  const openAlpha = async () => {
+    await library([{ title: 'Alpha', eventStart: '2027-03-12' }], 'calendar');
+    fireEvent.click(screen.getByRole('button', { name: /^Alpha/ }));
+  };
+
+  it('shares one row with the more menu, so no space is left beside either', async () => {
+    screenOf(['640', '901']);
+    await openAlpha();
+    const top = screen.getByRole('button', { name: 'Back to list' }).parentElement!;
+    expect(top.className).toBe('detail-top');
+    expect(top.querySelector('summary[aria-label="More actions"]')).toBeTruthy();
+    expect(document.querySelector('.detail-head summary')).toBeNull();
+  });
+
+  it('is in the tablet dialog too, and returns to the day', async () => {
+    screenOf(['640']);
+    await openAlpha();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Back to list' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('is left to the close button on a phone, with the menu by the title', async () => {
+    screenOf([]);
+    await openAlpha();
+    expect(screen.queryByRole('button', { name: 'Back to list' })).toBeNull();
+    expect(document.querySelector('.detail-head summary')).toBeTruthy();
+  });
+
+  it('is not offered on the event list, which stays in view', async () => {
+    wideScreen();
+    await library();
+    expect(screen.queryByRole('button', { name: 'Back to list' })).toBeNull();
+    expect(document.querySelector('.detail-head summary')).toBeTruthy();
   });
 });

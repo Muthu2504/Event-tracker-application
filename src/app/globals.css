@@ -209,7 +209,10 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 /* The scrollbar shows only while the card is in use; its gutter is part of the right padding. */
 .side-detail:hover { scrollbar-color: var(--border-strong) transparent; }
 .side-detail { padding-right: var(--space-3); }
-.detail { display: grid; gap: var(--space-4); }
+/* Room between blocks; what belongs together sits closer. */
+.detail { display: grid; gap: var(--space-6); }
+.detail-head + .facts { margin-top: calc(-1 * var(--space-2)); }
+.detail > .callout-date + .detail-actions { margin-top: calc(-1 * var(--space-3)); }
 .detail-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
 .detail-image { width: 100%; aspect-ratio: 3 / 1; object-fit: cover; border-radius: var(--radius-md); }
 .callout-date { display: grid; gap: 2px; padding: 10px 14px; border-radius: var(--radius-md); background: var(--surface-sunken); }
@@ -230,7 +233,7 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .detail-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .detail-actions > * { flex: 1; }
 .detail-actions > .no-link { flex-basis: 100%; color: var(--text-muted); font-size: 13px; text-align: center; }
-.facts { display: grid; gap: var(--space-2); }
+.facts { display: grid; gap: var(--space-3); }
 .facts:empty { display: none; }
 .facts .fact { display: flex; align-items: flex-start; gap: var(--space-3); }
 .facts dt { display: flex; align-items: center; height: 1lh; color: var(--text-muted); }
@@ -242,7 +245,7 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .about.clamped { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* Event sections: tabs, then one calm panel. A fixed floor keeps the card from jumping. */
-.sections { display: grid; gap: var(--space-4); margin-top: var(--space-2); scroll-margin: var(--space-4); }
+.sections { display: grid; gap: var(--space-4); scroll-margin: var(--space-4); }
 .sections .segmented button { flex: 1; min-height: 32px; }
 .section-panel { display: grid; gap: var(--space-3); min-height: 188px; align-content: start; }
 .section-panel label { font-weight: 500; }
@@ -314,7 +317,10 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .going-word { color: var(--success); font-weight: 500; }
 .day-empty { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-6) 0; text-align: center; }
 .day-empty .btn { height: auto; min-height: 40px; padding-block: var(--space-2); white-space: normal; }
-.detail .back { justify-self: start; gap: 2px; margin-bottom: calc(-1 * var(--space-2)); }
+.detail-top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.detail-top .back { padding-left: var(--space-3); }
+.dialog .detail-top .menu { margin-top: 0; }
+.detail-top + .detail-head { margin-top: calc(-1 * var(--space-1)); }
 
 /* Filters, settings, sign-in */
 .filters { display: grid; gap: var(--space-4); }

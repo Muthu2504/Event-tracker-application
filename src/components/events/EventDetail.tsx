@@ -40,7 +40,7 @@ function reveal(tab: HTMLElement) {
 
 export function EventDetail({
   event, userTz, now, wide, onClose, onEdit, onStatus, onDelete, onCopy, onReminder, onSaveNotes, loadReminders,
-  draft, onDraft, footer, back,
+  draft, onDraft, footer, onBack,
 }: {
   event: EventRecord;
   userTz: string;
@@ -58,8 +58,8 @@ export function EventDetail({
   draft?: Draft;
   onDraft: (draft: Draft) => void;
   footer: React.ReactNode;
-  /** The list the side panel came from. */
-  back?: { label: string; run: () => void };
+  /** Returns to the list this was opened from, where that list is not beside it. */
+  onBack?: () => void;
 }) {
   const [reminders, setReminders] = useState<ReminderRow[]>([]);
   const { notes, tags } = draft ?? { notes: event.notes ?? '', tags: event.tags.join(', ') };
@@ -151,39 +151,49 @@ export function EventDetail({
     run();
   };
 
+  const more = (
+    <details className="menu">
+      <summary aria-label="More actions" data-tip="More actions"><Ellipsis size={20} aria-hidden /></summary>
+      <div className="menu-list">
+        <button type="button" onClick={pick(() => onEdit(event.id))}>Edit</button>
+        {event.sourceUrl && <button type="button" onClick={pick(() => onCopy(event.sourceUrl!))}>Copy link</button>}
+        {event.status === 'saved' && !started && (
+          <button type="button" onClick={pick(() => setStatus('interested'))}>Mark interested</button>
+        )}
+        {started && event.status !== 'attended' && (
+          <button type="button" onClick={pick(() => setStatus('attended'))}>Mark attended</button>
+        )}
+        {event.status !== 'skipped' && (
+          <button type="button" onClick={pick(() => setStatus('skipped'))}>Skip this event</button>
+        )}
+        {event.status !== 'saved' && event.status !== 'registered' && (
+          <button type="button" onClick={pick(() => setStatus('saved'))}>Back to saved</button>
+        )}
+        <button type="button" className="danger-text" aria-label={`Delete ${event.title}`}
+          onClick={pick(() => onDelete(event.id))}>
+          Delete
+        </button>
+      </div>
+    </details>
+  );
+
   const body = (
     <div className="detail">
-      {wide && back && (
-        <button type="button" className="link back" onClick={back.run}><ChevronLeft size={16} aria-hidden />{back.label}</button>
+      {/* Back and the menu share one row, so the title below has the full width. */}
+      {onBack && (
+        <div className="detail-top">
+          <button type="button" className="btn secondary back" onClick={onBack}>
+            <ChevronLeft size={16} aria-hidden /> Back to list
+          </button>
+          {more}
+        </div>
       )}
       <div className="detail-head">
         <div className="wrap-anywhere">
           {wide && <h2 className="h2">{event.title}</h2>}
           <p className="muted">{subtitle}</p>
         </div>
-        <details className="menu">
-          <summary aria-label="More actions" data-tip="More actions"><Ellipsis size={20} aria-hidden /></summary>
-          <div className="menu-list">
-            <button type="button" onClick={pick(() => onEdit(event.id))}>Edit</button>
-            {event.sourceUrl && <button type="button" onClick={pick(() => onCopy(event.sourceUrl!))}>Copy link</button>}
-            {event.status === 'saved' && !started && (
-              <button type="button" onClick={pick(() => setStatus('interested'))}>Mark interested</button>
-            )}
-            {started && event.status !== 'attended' && (
-              <button type="button" onClick={pick(() => setStatus('attended'))}>Mark attended</button>
-            )}
-            {event.status !== 'skipped' && (
-              <button type="button" onClick={pick(() => setStatus('skipped'))}>Skip this event</button>
-            )}
-            {event.status !== 'saved' && event.status !== 'registered' && (
-              <button type="button" onClick={pick(() => setStatus('saved'))}>Back to saved</button>
-            )}
-            <button type="button" className="danger-text" aria-label={`Delete ${event.title}`}
-              onClick={pick(() => onDelete(event.id))}>
-              Delete
-            </button>
-          </div>
-        </details>
+        {!onBack && more}
       </div>
 
       <dl className="facts">

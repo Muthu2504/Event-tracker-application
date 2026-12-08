@@ -11,7 +11,7 @@ import type { Result } from '@/lib/server/events';
 import { Dialog } from '@/components/ui/Dialog';
 import { Toast } from '@/components/ui/Toast';
 import type { EventActions } from './actions-type';
-import { CalendarView, DayList, daySpan, spanTitle, type Span } from './CalendarView';
+import { CalendarView, DayList, daySpan, type Span } from './CalendarView';
 import { EventRow } from './EventRow';
 import { EventDetail, type Draft } from './EventDetail';
 import { EventForm } from './EventForm';
@@ -36,18 +36,17 @@ function readQuery(search: string): Query {
 type Notice = { message: string } | null;
 type FormState = { event?: EventRecord; link?: string } | null;
 
-/** Room for details beside the list. */
-function useWide() {
-  const [wide, setWide] = useState(false);
+function useMedia(query: string) {
+  const [matches, setMatches] = useState(false);
   useEffect(() => {
-    const media = window.matchMedia?.('(min-width: 901px)');
+    const media = window.matchMedia?.(query);
     if (!media) return;
-    const update = () => setWide(media.matches);
+    const update = () => setMatches(media.matches);
     update();
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
-  }, []);
-  return wide;
+  }, [query]);
+  return matches;
 }
 
 export function Library({
@@ -79,7 +78,8 @@ export function Library({
   const [banner, setBanner] = useState(warning);
   const [link, setLink] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
-  const wide = useWide();
+  const wide = useMedia('(min-width: 901px)'); // room for details beside the list
+  const roomy = useMedia('(min-width: 640px)'); // tablet and up
   const [month, setMonth] = useState(() => DateTime.fromISO(serverNow, { zone: userTz }).toFormat('yyyy-MM'));
   const [span, setSpan] = useState<Span>(() => daySpan(DateTime.fromISO(serverNow, { zone: userTz }).toFormat('yyyy-MM-dd')));
   // The header holds the search box; without a header it stays on the page.
@@ -305,7 +305,7 @@ export function Library({
       }}
       draft={drafts[open.id]} onDraft={(draft) => setDrafts((all) => ({ ...all, [open.id]: draft }))}
       onSaveNotes={(draft) => onSaveNotes(open.id, draft)} footer={notices}
-      back={calendar ? { label: spanTitle(span, today), run: () => setOpenId(null) } : undefined} />
+      onBack={calendar && roomy ? () => setOpenId(null) : undefined} />
   );
 
   return (
