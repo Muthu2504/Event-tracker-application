@@ -5,7 +5,7 @@
 export function Logo() {
   return (
     <span className="brandmark">
-      <svg width="32" height="32" viewBox="3.5 3.5 25 25" aria-hidden="true">
+      <svg width="28" height="22" viewBox="3.5 6 25 20" aria-hidden="true">
         <defs>
           <linearGradient id="ticket" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#FFB020" />

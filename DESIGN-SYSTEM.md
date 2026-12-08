@@ -18,9 +18,9 @@ Version 0.2: the neutral redesign approved on 2026-12-08. Builds on sections 8 t
 
 ## Logo
 
-**Mark:** a ticket tilted -14 degrees with a white tick, no tile behind it, filled with a ticket-stub gradient `#FFB020` → `#F2683C` → `#D1344B` (top left to bottom right): events you are going to, and you have them covered. The gradient belongs to the logo only; do not use it for buttons or text. The browser tab uses the same drawing (`src/app/icon.svg`).
+**Mark:** a ticket tilted -14 degrees with a white tick, no tile behind it, filled with a ticket-stub gradient `#FFB020` → `#F2683C` → `#D1344B` (top left to bottom right): events you are going to, and you have them covered. The gradient belongs to the logo only; do not use it for buttons or text. The browser tab uses the same drawing (`src/app/icon.svg`). Beside the name the ticket is 28 by 22px, about one and a half times the capital height, so neither outweighs the other.
 
-**Name:** "Pinned" in Plus Jakarta Sans 700, 19px, tracking -0.025em, one colour (`text`). This font is for the name only. On phones the header shows the mark alone.
+**Name:** "Pinned" in Plus Jakarta Sans 700, 22px, tracking -0.025em, one colour (`text`). This font is for the name only. On phones the header shows the mark alone.
 
 ## 1. Typography
 
@@ -60,10 +60,10 @@ Components use **semantic tokens** (section 8). The raw scales below only feed t
 | `border-strong` | `#85858F` | `#74747F` | Input and checkbox edges |
 | `text` | `#1F1F24` | `#EDEDF0` | Primary text |
 | `text-muted` | `#63636D` | `#ABABB6` | Details, helper text |
-| `accent` | `#3D5BD9` | `#9DB0FF` | Main button, links, selection, focus |
-| `accent-hover` | `#324BB8` | `#BECAFF` | Hover and pressed |
-| `accent-subtle` | `#EEF1FD` | `#262C4A` | Selected row, nav item and menu item |
-| `on-accent` | `#FFFFFF` | `#141620` | Text on accent |
+| `accent` | `#6B3FA0` | `#C9A8F5` | Main button, links, selection, focus |
+| `accent-hover` | `#593287` | `#DCC6FA` | Hover and pressed |
+| `accent-subtle` | `#F4EEFA` | `#32254A` | Selected row, nav item and menu item |
+| `on-accent` | `#FFFFFF` | `#1A1226` | Text on accent |
 
 All text pairs meet 4.5:1 in both themes.
 
@@ -323,9 +323,9 @@ This block is the source of truth for the app. Tailwind and components read thes
   --hover: #EFEFF2;
   --text: #1F1F24;
   --text-muted: #63636D;
-  --accent: #3D5BD9;
-  --accent-hover: #324BB8;
-  --accent-subtle: #EEF1FD;
+  --accent: #6B3FA0;
+  --accent-hover: #593287;
+  --accent-subtle: #F4EEFA;
   --on-accent: #FFFFFF;
 
   --success: #166534;  --success-bg: #ECFDF3;  --success-border: #BBF7D0;
@@ -357,10 +357,10 @@ This block is the source of truth for the app. Tailwind and components read thes
   --hover: #2A2A33;
   --text: #EDEDF0;
   --text-muted: #ABABB6;
-  --accent: #9DB0FF;
-  --accent-hover: #BECAFF;
-  --accent-subtle: #262C4A;
-  --on-accent: #141620;
+  --accent: #C9A8F5;
+  --accent-hover: #DCC6FA;
+  --accent-subtle: #32254A;
+  --on-accent: #1A1226;
 
   --success: #86EFAC;  --success-bg: #0F2A1A;  --success-border: #1F5133;
   --info: #7DD3FC;     --info-bg: #0C2536;     --info-border: #164A66;
