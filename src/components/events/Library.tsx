@@ -15,6 +15,7 @@ import { CalendarView } from './CalendarView';
 import { EventRow } from './EventRow';
 import { EventDetail, type Draft } from './EventDetail';
 import { EventForm } from './EventForm';
+import { useMemory } from './LibraryMemory';
 import { TypeMenu } from './TypeMenu';
 import { MODE_LABEL, STATUS_LABEL } from './labels';
 
@@ -61,14 +62,20 @@ export function Library({
   view?: 'list' | 'calendar';
 }) {
   const [events, setEvents] = useState(serverEvents);
-  const [query, setQuery] = useState(() => readQuery(initialSearch));
+  const memory = useMemory();
+  // A link with its own filters wins; otherwise carry on where the last visit left off.
+  const [query, setQuery] = useState(() => {
+    const params = new URLSearchParams(initialSearch);
+    const asked = ['tab', 'search', 'sort', ...FILTER_KEYS].some((key) => params.has(key));
+    return (!asked && memory?.query) || readQuery(initialSearch);
+  });
   const [now, setNow] = useState(() => new Date(serverNow));
   const [openId, setOpenId] = useState(() => new URLSearchParams(initialSearch).get('event'));
   const [form, setForm] = useState<FormState>(() => (new URLSearchParams(initialSearch).has('add') ? {} : null));
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [toast, setToast] = useState<Notice>(null);
-  const [undo, setUndo] = useState<{ id: string } | null>(null);
-  const [drafts, setDrafts] = useState<Record<string, Draft>>({}); // unsaved notes and tags
+  const [undo, setUndo] = useState<{ id: string } | null>(() => memory?.undo ?? null);
+  const [drafts, setDrafts] = useState<Record<string, Draft>>(() => memory?.drafts ?? {}); // unsaved notes and tags
   const [banner, setBanner] = useState(warning);
   const [link, setLink] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
@@ -77,6 +84,10 @@ export function Library({
   // The header holds the search box; without a header it stays on the page.
   const [searchSlot, setSearchSlot] = useState<Element | null>(null);
   useEffect(() => setSearchSlot(document.getElementById('header-search')), []);
+
+  useEffect(() => {
+    if (memory) Object.assign(memory, { query, drafts, undo });
+  }, [memory, query, drafts, undo]);
 
   useEffect(() => setEvents(serverEvents), [serverEvents]);
   useEffect(() => setBanner(warning), [warning]);
@@ -195,7 +206,7 @@ export function Library({
   const onEdit = (id: string) => {
     const event = events.find((e) => e.id === id);
     if (!event) return;
-    setOpenId(null);
+    setOpenId(wide ? id : null); // the panel stays on it; a dialog makes way for the form
     const draft = drafts[id];
     setForm({ event: draft ? { ...event, notes: draft.notes, tags: draft.tags.split(',') } : event });
   };
@@ -279,7 +290,7 @@ export function Library({
   );
 
   const modalDetail = !wide && !!open && !form;
-  const detail = open && !form && (
+  const detail = open && (wide || !form) && (
     <EventDetail key={open.id} event={open} userTz={userTz} now={now} wide={wide} loadReminders={loadReminders}
       onClose={() => setOpenId(null)} onEdit={onEdit} onStatus={onStatus} onDelete={onDelete} onReminder={onReminder}
       onCopy={(url) => {
@@ -310,7 +321,7 @@ export function Library({
       <header className="page-head">
         <h1 className="h1">{calendar ? 'Calendar' : 'Your events'}</h1>
         {events.length > 0 && (
-          <div className="controls">
+          <div className={`controls${calendar ? ' end' : ''}`}>
             {!searchSlot && search}
             {!calendar && (
               <div className="segmented" role="tablist" aria-label="When">

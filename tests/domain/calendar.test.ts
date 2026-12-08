@@ -14,6 +14,18 @@ describe('keyDate', () => {
 });
 
 describe('groupOf', () => {
+  it("counts days on the user's calendar, not the event's", () => {
+    // 10:00 on Dec 9 in India; Dec 8 is not over yet in Los Angeles.
+    const e = makeEvent({ timezone: 'America/Los_Angeles', registrationClose: '2026-12-08' });
+    expect(groupOf(e, IST, new Date('2026-12-09T04:30:00Z'))).toBe('This week');
+  });
+
+  it('puts a submission due before the start first', () => {
+    const e = makeEvent({ registrationClose: '2027-03-01', submissionDeadline: '2027-03-13', eventStart: '2027-04-01' });
+    expect(keyDate(e, now)).toBe('2027-03-13');
+    expect(groupOf(e, IST, now)).toBe('This week');
+  });
+
   const group = (over: Parameters<typeof makeEvent>[0]) => groupOf(makeEvent(over), IST, now);
   it('groups by how soon the next date is', () => {
     expect(group({ registrationClose: '2027-03-19' })).toBe('This week');

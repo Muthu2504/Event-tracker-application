@@ -71,6 +71,7 @@ export function EventDetail({
     ['Event dates', dateRange(event)],
     ['Fee', feeLabel(event)],
     ['Mode', event.mode && MODE_LABEL[event.mode]],
+    ['Location', event.mode === 'online' ? event.location : null], // otherwise it is in the subtitle
     ['Country', event.country],
     ['Timezone', timeline.length ? event.timezone : null],
   ];
@@ -90,7 +91,9 @@ export function EventDetail({
 
   /** Runs a menu item and closes the menu. */
   const pick = (run: () => void) => (e: React.MouseEvent) => {
-    e.currentTarget.closest('details')!.open = false;
+    const menu = e.currentTarget.closest('details')!;
+    menu.querySelector('summary')!.focus(); // so focus has somewhere to return to
+    menu.open = false;
     run();
   };
 

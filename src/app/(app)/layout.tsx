@@ -1,5 +1,6 @@
 import { Nav } from '@/components/Nav';
 import { FirstRun } from '@/components/FirstRun';
+import { LibraryMemory } from '@/components/events/LibraryMemory';
 import { isPractice } from '@/lib/server/practice';
 import { currentStore } from '@/lib/server/supabase';
 import { loadSettings } from './settings/actions';
@@ -17,7 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <p className="practice">Practice mode: sample events saved on this computer. No emails are sent.</p>
         )}
         {!settings && <FirstRun loadSettings={loadSettings} />}
-        {children}
+        <LibraryMemory>{children}</LibraryMemory>
       </main>
     </div>
   );

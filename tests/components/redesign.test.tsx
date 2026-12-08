@@ -3,6 +3,7 @@ import './setup';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Library } from '@/components/events/Library';
+import { LibraryMemory } from '@/components/events/LibraryMemory';
 import { IST } from '../fixtures';
 import { harness, NOW } from './harness';
 
@@ -135,5 +136,51 @@ describe('add form', () => {
     for (const label of ['Title', 'Event link', 'Registration closes']) {
       expect(within(form).getByLabelText(label).closest('details')).toBeNull();
     }
+  });
+});
+
+describe('review findings', () => {
+  const heading = () => within(screen.getByRole('complementary')).getByRole('heading').textContent;
+
+  it('stays on the edited event, with the panel still there', async () => {
+    wideScreen();
+    await library();
+    fireEvent.click(screen.getByRole('button', { name: 'Later one' }));
+    const edit = within(screen.getByRole('complementary')).getByRole('button', { name: 'Edit', hidden: true });
+    fireEvent.click(edit);
+    expect(heading()).toBe('Later one');
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Edit event' })).getByRole('button', { name: 'Cancel' }));
+    expect(heading()).toBe('Later one');
+  });
+
+  it('keeps notes, filters and Undo when moving between Events and Calendar', async () => {
+    wideScreen();
+    const h = harness();
+    await h.actions.createEvent({ timezone: IST, title: 'Keep', type: 'hackathon', registrationClose: '2027-03-14' }, { requestId: `${ID}1` });
+    await h.actions.createEvent({ timezone: IST, title: 'Bin', type: 'hackathon', registrationClose: '2027-03-15' }, { requestId: `${ID}2` });
+    const list = await h.store.listEvents();
+    const page = (view: 'list' | 'calendar') => (
+      <LibraryMemory>
+        <Library key={view} view={view} events={list} userTz={IST} now={NOW} actions={h.actions} warning={null} />
+      </LibraryMemory>
+    );
+    const { rerender } = render(page('list'));
+    fireEvent.click(screen.getByRole('button', { name: 'All types' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /Hackathon/ }));
+    fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'half written' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Bin' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Delete Bin', hidden: true })); });
+    rerender(page('calendar'));
+    expect(screen.getByRole('button', { name: 'Hackathon' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
+    rerender(page('list'));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
+    expect((screen.getByLabelText('Notes') as HTMLTextAreaElement).value).toBe('half written');
+  });
+
+  it('still shows the location of an online event', async () => {
+    wideScreen();
+    await library([{ title: 'Remote', mode: 'online', location: 'Zoom lobby', registrationClose: '2027-03-14' }]);
+    expect(within(screen.getByRole('complementary')).getByText('Zoom lobby')).toBeTruthy();
   });
 });

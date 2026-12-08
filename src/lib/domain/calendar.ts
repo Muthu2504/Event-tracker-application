@@ -9,8 +9,8 @@ export type Group = (typeof GROUPS)[number];
 export function keyDate(e: EventRecord, now: Date): LocalDateTime | null {
   const open = (v: LocalDateTime | null) => !!v && toInstant(v, e.timezone, 'end') >= now;
   if (open(e.registrationClose)) return e.registrationClose;
-  if (open(e.submissionDeadline) && !open(e.eventStart)) return e.submissionDeadline;
-  return e.eventStart ?? e.registrationClose ?? e.submissionDeadline;
+  const ahead = [e.submissionDeadline, e.eventStart].filter(open) as LocalDateTime[];
+  return ahead.sort()[0] ?? e.eventStart ?? e.registrationClose ?? e.submissionDeadline;
 }
 
 export function groupOf(e: EventRecord, userTz: string, now: Date): Group {
@@ -19,8 +19,9 @@ export function groupOf(e: EventRecord, userTz: string, now: Date): Group {
   if (tab === 'past') return 'Past';
   const key = keyDate(e, now);
   if (!key) return 'No date yet';
-  const today = DateTime.fromJSDate(now, { zone: userTz }).toFormat('yyyy-MM-dd');
-  const days = DateTime.fromISO(key.slice(0, 10)).diff(DateTime.fromISO(today), 'days').days;
+  // The same calendar-day count the countdown uses: both ends in the user's timezone.
+  const dayOf = (d: Date) => DateTime.fromJSDate(d, { zone: userTz }).startOf('day');
+  const days = Math.round(dayOf(toInstant(key, e.timezone, 'end')).diff(dayOf(now), 'days').days);
   if (days < 0) return 'No date yet';
   return days <= 7 ? 'This week' : days <= 21 ? 'Next two weeks' : 'Later';
 }
