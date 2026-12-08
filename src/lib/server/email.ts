@@ -53,20 +53,20 @@ export function buildReminderEmail(
 
   const button = ([label, href]: [string, string], primary: boolean) =>
     `<a href="${escapeHtml(href)}" style="display:inline-block;margin:0 8px 8px 0;padding:12px 16px;border-radius:8px;` +
-    `text-decoration:none;font-weight:600;border:1px solid #4F46E5;` +
-    `${primary ? 'background:#4F46E5;color:#FFFFFF' : 'color:#4F46E5'}">${label}</a>`;
+    `text-decoration:none;font-weight:600;border:1px solid #1F2A56;` +
+    `${primary ? 'background:#1F2A56;color:#FFFFFF' : 'color:#1F2A56'}">${label}</a>`;
 
   const image = e.imageUrl
     ? `<img src="${escapeHtml(e.imageUrl)}" alt="" width="480" style="max-width:100%;border-radius:12px">`
     : '';
 
-  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#F8F8FA;color:#18181F;font-family:Arial,sans-serif">
-<div style="max-width:480px;margin:0 auto;background:#FFFFFF;border:1px solid #E3E3E9;border-radius:12px;padding:24px">
+  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#F5F6FA;color:#171C33;font-family:Arial,sans-serif">
+<div style="max-width:480px;margin:0 auto;background:#FFFFFF;border:1px solid #E3E6F0;border-radius:12px;padding:24px">
 ${image}<h1 style="font-size:20px;line-height:28px;overflow-wrap:anywhere">${escapeHtml(title)}</h1>
 <p style="font-size:16px"><strong>${escapeHtml(date)}</strong></p>
-${facts ? `<p style="color:#545463">${escapeHtml(facts)}</p>` : ''}
+${facts ? `<p style="color:#555B76">${escapeHtml(facts)}</p>` : ''}
 <p>${buttons.map((b, i) => button(b, i === 0)).join('')}</p>
-<p style="font-size:12px"><a href="${escapeHtml(links.settings)}" style="color:#545463">Manage reminders</a></p>
+<p style="font-size:12px"><a href="${escapeHtml(links.settings)}" style="color:#555B76">Manage reminders</a></p>
 </div></body></html>`;
 
   const text = [title, date, facts, ...buttons.map(([label, href]) => `${label}: ${href}`), `Manage reminders: ${links.settings}`]

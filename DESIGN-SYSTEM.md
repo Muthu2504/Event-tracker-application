@@ -51,21 +51,40 @@ Components use **semantic tokens** (section 8). The raw scales below only feed t
 
 ### 2.1 Semantic tokens
 
+The brand colour is **midnight navy**. Backgrounds, borders and text carry a little of it, so the whole app reads as one family and the warm logo stands out against it.
+
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `bg` | `#F5F5F7` | `#131317` | Page background |
-| `surface` | `#FFFFFF` | `#1B1B21` | Header, cards, panels, modals |
-| `surface-sunken` | `#F1F1F4` | `#25252D` | Date tiles, tab track, hover rows, skeletons |
-| `border` | `#E8E8EC` | `#2F2F38` | Dividers, card edges |
-| `border-strong` | `#85858F` | `#74747F` | Input and checkbox edges |
-| `text` | `#1F1F24` | `#EDEDF0` | Primary text |
-| `text-muted` | `#63636D` | `#ABABB6` | Details, helper text |
-| `accent` | `#6B3FA0` | `#C9A8F5` | Main button, links, selection, focus |
-| `accent-hover` | `#593287` | `#DCC6FA` | Hover and pressed |
-| `accent-subtle` | `#F4EEFA` | `#32254A` | Selected row, nav item and menu item |
-| `on-accent` | `#FFFFFF` | `#1A1226` | Text on accent |
+| `bg` | `#F5F6FA` | `#0F111A` | Page background |
+| `surface` | `#FFFFFF` | `#171A27` | Header, cards, panels, modals |
+| `surface-sunken` | `#EFF1F7` | `#202435` | Date tiles, tab track, skeletons |
+| `border` | `#E3E6F0` | `#2B3045` | Dividers, card edges |
+| `field-border` | `#C3C8DA` | `#454B68` | Input and secondary button edges |
+| `border-strong` | `#7C829C` | `#737A99` | Hovered field edge, checkbox edges |
+| `hover` | `#ECEEF7` | `#262B3F` | Hover fill on rows, menus and quiet buttons |
+| `text` | `#171C33` | `#ECEEF6` | Titles and body text |
+| `text-muted` | `#555B76` | `#A9AFC8` | Details, helper text |
+| `accent` | `#1F2A56` | `#AAB9F2` | Main button, links, selection, focus, secondary button text |
+| `accent-hover` | `#2F3D75` | `#C4CEF7` | Main button on hover |
+| `accent-pressed` | `#151D3F` | `#93A4E8` | Main button while pressed |
+| `accent-subtle` | `#E7EAF7` | `#262F55` | Selected row, nav item, menu item; secondary button hover |
+| `on-accent` | `#FFFFFF` | `#10152D` | Text on accent |
 
-All text pairs meet 4.5:1 in both themes.
+All text pairs meet 4.5:1 in both themes, in every state.
+
+### 2.2 Which colour where
+
+| Element | Rest | Hover | Pressed or selected |
+| --- | --- | --- | --- |
+| Primary button | `accent` fill, `on-accent` text | `accent-hover` | `accent-pressed` |
+| Secondary button, menu button | `surface`, `field-border` edge, `accent` text | `accent-subtle`, `accent`-tinted edge | slightly deeper tint; open menus stay tinted |
+| Ghost button, row, menu item | no fill, `text` | `hover` | `accent-subtle` with `accent` text |
+| Link | `accent`, thin underline | thicker underline | |
+| Tabs and joined choices | `text-muted` | `hover`, `text` | `surface` with `accent` text |
+| Titles and body | `text` | | |
+| Details and help | `text-muted` | | |
+
+Links are always underlined: navy is close to the text colour, so colour alone would not mark them. Red means a deadline and green means registered; neither is used for anything else. The logo gradient stays on the logo.
 
 ### 2.3 Feedback colors
 
@@ -74,7 +93,7 @@ Each has text, background and border.
 | Tone | Light (text / bg / border) | Dark (text / bg / border) | Meaning |
 | --- | --- | --- | --- |
 | `success` | `#166534` / `#ECFDF3` / `#BBF7D0` | `#86EFAC` / `#0F2A1A` / `#1F5133` | Registered, saved |
-| `info` | `#075985` / `#EFF8FF` / `#BAE6FD` | `#7DD3FC` / `#0C2536` / `#164A66` | 4 to 14 days left |
+| `info` | `#2D3F8F` / `#EEF1FC` / `#CCD4F2` | `#B6C3F7` / `#1B2342` / `#36437C` | 4 to 14 days left |
 | `warning` | `#92400E` / `#FFF8EB` / `#FDE68A` | `#FCD34D` / `#2E2208` / `#5C4310` | 1 to 3 days, check this field |
 | `danger` | `#B91C1C` / `#FEF2F2` / `#FECACA` | `#FCA5A5` / `#331316` / `#6B242A` | Under 24 hours, errors, delete |
 
@@ -223,7 +242,7 @@ Each dot has a text alternative ("Found", "Guessed", "Missing").
 | Variant | Style | Use |
 | --- | --- | --- |
 | Primary | `accent` fill, `on-accent` text | One per view: Save event, Register |
-| Secondary | `surface` fill, `border-strong` edge | Add to calendar, Cancel |
+| Secondary | `surface` fill, `field-border` edge, `accent` text | Add to calendar, Cancel |
 | Ghost | No fill, `text` | Toolbar and overflow actions |
 | Destructive | `danger` text color as fill, `surface` text | Delete |
 
@@ -314,22 +333,23 @@ This block is the source of truth for the app. Tailwind and components read thes
   --font-display: "Inter", system-ui, sans-serif;
   --font-sans: "Inter", system-ui, sans-serif;
 
-  --bg: #F5F5F7;
+  --bg: #F5F6FA;
   --surface: #FFFFFF;
-  --surface-sunken: #F1F1F4;
-  --border: #E8E8EC;
-  --border-strong: #85858F;
-  --field-border: #C6C6CF;
-  --hover: #EFEFF2;
-  --text: #1F1F24;
-  --text-muted: #63636D;
-  --accent: #6B3FA0;
-  --accent-hover: #593287;
-  --accent-subtle: #F4EEFA;
+  --surface-sunken: #EFF1F7;
+  --border: #E3E6F0;
+  --border-strong: #7C829C;
+  --field-border: #C3C8DA;
+  --hover: #ECEEF7;
+  --text: #171C33;
+  --text-muted: #555B76;
+  --accent: #1F2A56;
+  --accent-hover: #2F3D75;
+  --accent-pressed: #151D3F;
+  --accent-subtle: #E7EAF7;
   --on-accent: #FFFFFF;
 
   --success: #166534;  --success-bg: #ECFDF3;  --success-border: #BBF7D0;
-  --info: #075985;     --info-bg: #EFF8FF;     --info-border: #BAE6FD;
+  --info: #2D3F8F;     --info-bg: #EEF1FC;     --info-border: #CCD4F2;
   --warning: #92400E;  --warning-bg: #FFF8EB;  --warning-border: #FDE68A;
   --danger: #B91C1C;   --danger-bg: #FEF2F2;   --danger-border: #FECACA;
 
@@ -339,31 +359,32 @@ This block is the source of truth for the app. Tailwind and components read thes
 
   --radius-sm: 12px; --radius-md: 16px; --radius-lg: 16px; --radius-full: 999px;
 
-  --shadow-1: 0 1px 2px rgb(24 24 31 / 0.05);
-  --shadow-2: 0 8px 24px rgb(24 24 31 / 0.07);
-  --shadow-3: 0 16px 48px rgb(24 24 31 / 0.18);
+  --shadow-1: 0 1px 2px rgb(23 28 51 / 0.05);
+  --shadow-2: 0 8px 24px rgb(23 28 51 / 0.07);
+  --shadow-3: 0 16px 48px rgb(23 28 51 / 0.18);
 
   --duration-fast: 150ms; --duration-base: 200ms; --duration-slow: 250ms;
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
 }
 
 [data-theme="dark"] {
-  --bg: #131317;
-  --surface: #1B1B21;
-  --surface-sunken: #25252D;
-  --border: #2F2F38;
-  --border-strong: #74747F;
-  --field-border: #484854;
-  --hover: #2A2A33;
-  --text: #EDEDF0;
-  --text-muted: #ABABB6;
-  --accent: #C9A8F5;
-  --accent-hover: #DCC6FA;
-  --accent-subtle: #32254A;
-  --on-accent: #1A1226;
+  --bg: #0F111A;
+  --surface: #171A27;
+  --surface-sunken: #202435;
+  --border: #2B3045;
+  --border-strong: #737A99;
+  --field-border: #454B68;
+  --hover: #262B3F;
+  --text: #ECEEF6;
+  --text-muted: #A9AFC8;
+  --accent: #AAB9F2;
+  --accent-hover: #C4CEF7;
+  --accent-pressed: #93A4E8;
+  --accent-subtle: #262F55;
+  --on-accent: #10152D;
 
   --success: #86EFAC;  --success-bg: #0F2A1A;  --success-border: #1F5133;
-  --info: #7DD3FC;     --info-bg: #0C2536;     --info-border: #164A66;
+  --info: #B6C3F7;     --info-bg: #1B2342;     --info-border: #36437C;
   --warning: #FCD34D;  --warning-bg: #2E2208;  --warning-border: #5C4310;
   --danger: #FCA5A5;   --danger-bg: #331316;   --danger-border: #6B242A;
 

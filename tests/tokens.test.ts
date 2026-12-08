@@ -19,14 +19,29 @@ const contrast = (a: string, b: string) => {
   return (high + 0.05) / (low + 0.05);
 };
 
-it('uses plum as the main colour, readable in both themes', () => {
-  const [light, dark] = read('src/app/tokens.css').split('[data-theme="dark"]').map(
+const themes = () =>
+  read('src/app/tokens.css').split('[data-theme="dark"]').map(
     (part) => Object.fromEntries([...part.matchAll(/--([\w-]+):\s*(#[0-9A-Fa-f]{6})/g)].map((m) => [m[1], m[2]])),
   );
-  expect(light.accent).toBe('#6B3FA0');
-  for (const t of [light, dark]) {
-    for (const [fg, bg] of [['on-accent', 'accent'], ['on-accent', 'accent-hover'], ['accent', 'surface'], ['accent', 'bg'], ['accent', 'accent-subtle'], ['text', 'accent-subtle']]) {
-      expect(contrast(t[fg], t[bg]), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
-    }
+
+it('uses midnight navy as the main colour', () => {
+  expect(themes()[0].accent).toBe('#1F2A56');
+});
+
+it('keeps text and buttons readable in every state, in both themes', () => {
+  for (const t of themes()) {
+    const pairs = [
+      ...['bg', 'surface', 'surface-sunken', 'hover', 'accent-subtle'].flatMap((bg) => [['text', bg], ['text-muted', bg], ['accent', bg]]),
+      ...['accent', 'accent-hover', 'accent-pressed'].map((bg) => ['on-accent', bg]),
+      ...['success', 'info', 'warning', 'danger'].flatMap((tone) => [[tone, `${tone}-bg`], [tone, 'surface']]),
+    ];
+    for (const [fg, bg] of pairs) expect(contrast(t[fg], t[bg]), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t['border-strong'], t.surface)).toBeGreaterThanOrEqual(3);
   }
+});
+
+it('sends email in the same colours', () => {
+  const email = read('src/lib/server/email.ts');
+  expect(email).toContain(themes()[0].accent);
+  expect(email).not.toContain('#4F46E5');
 });
