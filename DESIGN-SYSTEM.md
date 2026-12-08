@@ -18,7 +18,7 @@ Version 0.2: the neutral redesign approved on 2026-12-08. Builds on sections 8 t
 
 ## Logo
 
-**Mark:** a ticket tilted -14 degrees with a tick cut out of it, `on-accent` on an accent tile (radius 9 of 32): events you are going to, and you have them covered. It shows what the app does, not its name. No second colour or extra parts. The browser tab uses the same drawing (`src/app/icon.svg`).
+**Mark:** a ticket tilted -14 degrees with a white tick, no tile behind it, filled with a ticket-stub gradient `#FFB020` → `#F2683C` → `#D1344B` (top left to bottom right): events you are going to, and you have them covered. The gradient belongs to the logo only; do not use it for buttons or text. The browser tab uses the same drawing (`src/app/icon.svg`).
 
 **Name:** "Pinned" in Plus Jakarta Sans 700, 19px, tracking -0.025em, one colour (`text`). This font is for the name only. On phones the header shows the mark alone.
 

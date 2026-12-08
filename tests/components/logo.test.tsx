@@ -12,10 +12,18 @@ describe('Logo', () => {
     expect(document.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('is one tilted ticket with a tick on the tile', () => {
+  it('is one tilted ticket with a tick, warm gradient and no tile', () => {
     render(<Logo />);
-    expect([...document.querySelector('svg')!.children].map((c) => c.tagName)).toEqual(['rect', 'g']);
+    expect([...document.querySelector('svg')!.children].map((c) => c.tagName)).toEqual(['defs', 'g']);
     expect(document.querySelector('svg g')!.getAttribute('transform')).toBe('rotate(-14 16 16)');
+  });
+
+  it('paints the tab icon with the same colours', () => {
+    render(<Logo />);
+    const icon = readFileSync('src/app/icon.svg', 'utf8');
+    const stops = [...document.querySelectorAll('stop')].map((s) => s.getAttribute('stop-color')!);
+    expect(stops.length).toBe(3);
+    for (const colour of stops) expect(icon).toContain(colour);
   });
 
   it('gives the browser tab the same mark, reachable before sign-in', () => {
