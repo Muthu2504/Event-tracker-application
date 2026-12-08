@@ -34,5 +34,5 @@ export async function proxy(request: NextRequest) {
 
 // Sign-in, email links, the timer and the calendar feed do their own checks.
 export const config = {
-  matcher: ['/((?!login|a/|api/|_next/|favicon.ico).*)'],
+  matcher: ['/((?!login|a/|api/|_next/|favicon.ico|icon.svg).*)'],
 };

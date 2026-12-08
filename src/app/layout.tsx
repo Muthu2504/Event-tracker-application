@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { Tooltips } from '@/components/ui/Tooltips';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
+// The name only; everything else stays in Inter.
+const brand = Plus_Jakarta_Sans({ subsets: ['latin'], weight: '700', variable: '--font-brand' });
 
 export const metadata: Metadata = {
   title: 'Eventry',
@@ -15,7 +17,7 @@ const themeScript = `document.documentElement.dataset.theme=matchMedia('(prefers
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${brand.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

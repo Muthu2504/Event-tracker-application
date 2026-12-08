@@ -1,3 +1,4 @@
+import { Logo } from '@/components/Logo';
 import { ConfirmAction } from '@/components/ConfirmAction';
 import { describeAction } from '@/lib/server/email-actions';
 import { signingSecret } from '@/lib/server/practice';
@@ -15,7 +16,7 @@ export default async function EmailActionPage({ params }: { params: Promise<{ to
   return (
     <main className="centered">
       <div className="panel-box login">
-        <p className="brand">Eventry</p>
+        <p className="brand"><Logo /></p>
         {action ? (
           <>
             <h1 className="h2 wrap-anywhere">{action.title}</h1>

@@ -1,4 +1,5 @@
 'use client';
+import { Logo } from './Logo';
 
 import { CalendarDays, List, Plus, SlidersHorizontal } from 'lucide-react';
 import Link from 'next/link';
@@ -24,8 +25,7 @@ export function Nav() {
     <header className="topbar">
       <div className="topbar-inner">
         <Link href="/" className="logo">
-          <i aria-hidden>E</i>
-          <span>Eventry</span>
+          <Logo />
         </Link>
         <nav className="nav" aria-label="Main">
           {LINKS.map(({ href, label, Icon }) => (
