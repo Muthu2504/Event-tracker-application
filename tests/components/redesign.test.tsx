@@ -119,14 +119,6 @@ describe('calm details', () => {
     expect(panel().querySelector('.tone-warning, .tone-danger')).toBeNull();
   });
 
-  it('preselects what comes next on the calendar, not what already happened', async () => {
-    wideScreen();
-    await library([
-      { title: 'Already on', eventStart: '2027-03-02', eventEnd: '2027-03-30' },
-      { title: 'Next up', registrationClose: '2027-03-20' },
-    ], 'calendar');
-    expect(within(screen.getByRole('complementary')).getByRole('heading', { name: 'Next up' })).toBeTruthy();
-  });
 });
 
 describe('add form', () => {
@@ -596,5 +588,98 @@ describe('matches on another tab', () => {
     expect(screen.getByText('There is 1 match on the All tab.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Show in All' }));
     expect(screen.getByRole('button', { name: 'Old jam' })).toBeTruthy();
+  });
+});
+
+describe('calendar by day', () => {
+  // NOW is Friday 12 March 2027.
+  const busy = [
+    { title: 'Alpha', registrationClose: '2027-03-15' },
+    { title: 'Bravo', registrationClose: '2027-03-15' },
+    { title: 'Charlie', eventStart: '2027-03-15' },
+    { title: 'Delta', eventStart: '2027-03-15', status: 'registered' },
+    { title: 'Early', eventStart: '2027-02-20' },
+  ];
+  const panel = () => screen.getByRole('complementary');
+  const day = (name: RegExp) => screen.getByRole('button', { name });
+  const pickRange = (name: string) => {
+    fireEvent.click(screen.getByRole('button', { name: /^Date range/ }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name }));
+  };
+  const listed = () => [...panel().querySelectorAll('.day-list b')].map((b) => b.textContent);
+
+  it('starts on today, marked, and offers what comes next', async () => {
+    wideScreen();
+    await library(busy, 'calendar');
+    expect(day(/Friday, March 12, today/).getAttribute('aria-pressed')).toBe('true');
+    expect(within(panel()).getByRole('heading', { name: 'Today · Fri, Mar 12' })).toBeTruthy();
+    expect(within(panel()).getByText('Nothing on this day.')).toBeTruthy();
+    fireEvent.click(within(panel()).getByRole('button', { name: /^Next: / }));
+    expect(day(/Monday, March 15/).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('shows two on a busy day, then how many more, and lists them all when picked', async () => {
+    wideScreen();
+    await library(busy, 'calendar');
+    const cell = day(/Monday, March 15, 4 entries/).closest('.cell')!;
+    expect(cell.querySelectorAll('.mark')).toHaveLength(2);
+    fireEvent.click(within(cell as HTMLElement).getByRole('button', { name: '+2 more on March 15' }));
+    expect(listed().sort()).toEqual(['Alpha', 'Bravo', 'Charlie', 'Delta']);
+  });
+
+  it('opens an event from the list and comes back to the same day', async () => {
+    wideScreen();
+    await library(busy, 'calendar');
+    fireEvent.click(day(/Monday, March 15/));
+    fireEvent.click(within(panel()).getByRole('button', { name: /^Bravo/ }));
+    expect(within(panel()).getByRole('heading', { name: 'Bravo' })).toBeTruthy();
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Mon, Mar 15' }));
+    expect(listed()).toHaveLength(4);
+  });
+
+  it('offers every ready-made range', async () => {
+    await library(busy, 'calendar');
+    fireEvent.click(screen.getByRole('button', { name: /^Date range/ }));
+    expect(screen.getAllByRole('menuitemradio').map((i) => i.textContent!.trim())).toEqual([
+      'Today', 'Yesterday', 'Tomorrow', 'This week', 'Last week', 'This month', 'Last month', 'This year', 'Last year', 'Custom range',
+    ]);
+  });
+
+  it('jumps to a range and lists what is in it', async () => {
+    wideScreen();
+    await library(busy, 'calendar');
+    pickRange('Last month');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('February 2027');
+    expect(listed()).toEqual(['Early']);
+    pickRange('This year');
+    expect(listed()).toHaveLength(5);
+  });
+
+  it('takes a custom range from two dates', async () => {
+    wideScreen();
+    await library(busy, 'calendar');
+    pickRange('Custom range');
+    fireEvent.change(screen.getByRole('textbox', { name: 'From' }), { target: { value: '1 Feb 2027' } });
+    fireEvent.blur(screen.getByRole('textbox', { name: 'From' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'To' }), { target: { value: '28 Feb 2027' } });
+    fireEvent.blur(screen.getByRole('textbox', { name: 'To' }));
+    expect(listed()).toEqual(['Early']);
+  });
+});
+
+describe('calm highlighting', () => {
+  it('tints a week, but not a whole month or year', async () => {
+    await library([{ title: 'A', eventStart: '2027-03-15' }], 'calendar');
+    const pick = (name: string) => {
+      fireEvent.click(screen.getByRole('button', { name: /^Date range/ }));
+      fireEvent.click(screen.getByRole('menuitemradio', { name }));
+    };
+    const tinted = () => document.querySelectorAll('.cell.picked').length;
+    pick('This week');
+    expect(tinted()).toBe(7);
+    pick('This month');
+    expect(tinted()).toBe(0);
+    pick('This year');
+    expect(tinted()).toBe(0);
   });
 });

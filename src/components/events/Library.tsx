@@ -4,14 +4,14 @@ import { CalendarDays, CalendarPlus, Plus, SearchX, SlidersHorizontal, TriangleA
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { DateTime } from 'luxon';
-import { GROUPS, groupOf, keyDate, marksIn } from '@/lib/domain/calendar';
+import { GROUPS, groupOf, keyDate } from '@/lib/domain/calendar';
 import { queryEvents, type Query } from '@/lib/domain/query';
 import { type EventRecord, type ReminderKind, type Status } from '@/lib/domain/types';
 import type { Result } from '@/lib/server/events';
 import { Dialog } from '@/components/ui/Dialog';
 import { Toast } from '@/components/ui/Toast';
 import type { EventActions } from './actions-type';
-import { CalendarView } from './CalendarView';
+import { CalendarView, DayList, daySpan, spanTitle, type Span } from './CalendarView';
 import { EventRow } from './EventRow';
 import { EventDetail, type Draft } from './EventDetail';
 import { EventForm } from './EventForm';
@@ -81,6 +81,7 @@ export function Library({
   const searchRef = useRef<HTMLInputElement>(null);
   const wide = useWide();
   const [month, setMonth] = useState(() => DateTime.fromISO(serverNow, { zone: userTz }).toFormat('yyyy-MM'));
+  const [span, setSpan] = useState<Span>(() => daySpan(DateTime.fromISO(serverNow, { zone: userTz }).toFormat('yyyy-MM-dd')));
   // The header holds the search box; without a header it stays on the page.
   const [searchSlot, setSearchSlot] = useState<Element | null>(null);
   useEffect(() => setSearchSlot(document.getElementById('header-search')), []);
@@ -247,10 +248,16 @@ export function Library({
       })).filter((s) => s.events.length > 0)
     : [{ name: 'Events', events: shown }];
 
-  // Wide screens always have something selected; phones open details on tap.
-  const marks = calendar ? marksIn(shown, month) : [];
-  const first = calendar ? (marks.find((m) => m.date >= today) ?? marks[0])?.eventId : sections[0]?.events[0]?.id;
-  const open = events.find((e) => e.id === openId) ?? (wide ? events.find((e) => e.id === first) : undefined);
+  // Beside the list something is always selected; phones open details on tap.
+  // The calendar's side panel lists the chosen days until you open one of them.
+  const first = sections[0]?.events[0]?.id;
+  const open = events.find((e) => e.id === openId) ?? (wide && !calendar ? events.find((e) => e.id === first) : undefined);
+  // Picking other days puts an open event away, back to that day's list.
+  const lookAt = (next: Span) => {
+    setSpan(next);
+    setOpenId(null);
+  };
+  const dayList = <DayList events={shown} span={span} today={today} onSpan={(next) => { lookAt(next); setMonth(next.from.slice(0, 7)); }} onOpen={setOpenId} />;
   const countries = [...new Set(events.map((e) => e.country).filter(Boolean))] as string[];
   const tags = [...new Set(events.flatMap((e) => e.tags))];
   const activeFilters = SHEET_KEYS.filter((k) => query[k]).length;
@@ -297,7 +304,8 @@ export function Library({
         );
       }}
       draft={drafts[open.id]} onDraft={(draft) => setDrafts((all) => ({ ...all, [open.id]: draft }))}
-      onSaveNotes={(draft) => onSaveNotes(open.id, draft)} footer={notices} />
+      onSaveNotes={(draft) => onSaveNotes(open.id, draft)} footer={notices}
+      back={calendar ? { label: spanTitle(span, today), run: () => setOpenId(null) } : undefined} />
   );
 
   return (
@@ -362,7 +370,10 @@ export function Library({
         <div className="split">
           <div className="main-column">
             {calendar ? (
-              <CalendarView events={shown} month={month} today={today} onMonth={setMonth} onOpen={setOpenId} />
+              <>
+                <CalendarView events={shown} month={month} today={today} span={span} onMonth={setMonth} onSpan={lookAt} onOpen={setOpenId} />
+                {!wide && dayList}
+              </>
             ) : shown.length === 0 ? (
               <div className="empty panel-box">
                 {narrowed ? (
@@ -406,7 +417,7 @@ export function Library({
               ))
             )}
           </div>
-          {wide && detail}
+          {wide && (calendar && !open ? <aside className="side-detail" aria-label="On these dates">{dayList}</aside> : detail)}
         </div>
       )}
 

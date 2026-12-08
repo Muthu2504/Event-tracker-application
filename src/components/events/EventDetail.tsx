@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUpRight, CalendarDays, Check, Ellipsis, Globe, MapPin, Monitor, Ticket, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Check, ChevronLeft, Ellipsis, Globe, MapPin, Monitor, Ticket, type LucideIcon } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useEffect, useState, useId } from 'react';
 import { toInstant } from '@/lib/domain/dates';
@@ -40,7 +40,7 @@ function reveal(tab: HTMLElement) {
 
 export function EventDetail({
   event, userTz, now, wide, onClose, onEdit, onStatus, onDelete, onCopy, onReminder, onSaveNotes, loadReminders,
-  draft, onDraft, footer,
+  draft, onDraft, footer, back,
 }: {
   event: EventRecord;
   userTz: string;
@@ -58,6 +58,8 @@ export function EventDetail({
   draft?: Draft;
   onDraft: (draft: Draft) => void;
   footer: React.ReactNode;
+  /** The list the side panel came from. */
+  back?: { label: string; run: () => void };
 }) {
   const [reminders, setReminders] = useState<ReminderRow[]>([]);
   const { notes, tags } = draft ?? { notes: event.notes ?? '', tags: event.tags.join(', ') };
@@ -151,6 +153,9 @@ export function EventDetail({
 
   const body = (
     <div className="detail">
+      {wide && back && (
+        <button type="button" className="link back" onClick={back.run}><ChevronLeft size={16} aria-hidden />{back.label}</button>
+      )}
       <div className="detail-head">
         <div className="wrap-anywhere">
           {wide && <h2 className="h2">{event.title}</h2>}

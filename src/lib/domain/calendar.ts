@@ -52,13 +52,43 @@ const MARKED = [
   ['eventStart', 'start', 'Event starts'],
 ] as const;
 
-export function marksIn(events: EventRecord[], month: string): Mark[] {
+/** Deadlines and starts from one day to another, both included ('YYYY-MM-DD'). */
+export function marksBetween(events: EventRecord[], from: string, to: string): Mark[] {
   return events
     .flatMap((e) =>
       MARKED.flatMap(([field, kind, label]) => {
         const date = e[field]?.slice(0, 10);
-        return date?.startsWith(month) ? [{ date, eventId: e.id, title: e.title, kind, label }] : [];
+        return date && date >= from && date <= to ? [{ date, eventId: e.id, title: e.title, kind, label }] : [];
       }),
     )
     .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export const marksIn = (events: EventRecord[], month: string) => marksBetween(events, `${month}-01`, `${month}-31`);
+
+export const PRESETS = [
+  ['today', 'Today'], ['yesterday', 'Yesterday'], ['tomorrow', 'Tomorrow'],
+  ['this-week', 'This week'], ['last-week', 'Last week'],
+  ['this-month', 'This month'], ['last-month', 'Last month'],
+  ['this-year', 'This year'], ['last-year', 'Last year'],
+] as const;
+export type Preset = (typeof PRESETS)[number][0];
+
+/** The days a ready-made range covers, counted from today. Weeks start on Monday. */
+export function rangeOf(preset: Preset, today: string): { from: string; to: string } {
+  const now = DateTime.fromISO(today);
+  const iso = (d: DateTime) => d.toFormat('yyyy-MM-dd');
+  const whole = (d: DateTime, unit: 'day' | 'week' | 'month' | 'year') =>
+    ({ from: iso(d.startOf(unit)), to: iso(d.endOf(unit)) });
+  switch (preset) {
+    case 'today': return whole(now, 'day');
+    case 'yesterday': return whole(now.minus({ days: 1 }), 'day');
+    case 'tomorrow': return whole(now.plus({ days: 1 }), 'day');
+    case 'this-week': return whole(now, 'week');
+    case 'last-week': return whole(now.minus({ weeks: 1 }), 'week');
+    case 'this-month': return whole(now, 'month');
+    case 'last-month': return whole(now.minus({ months: 1 }), 'month');
+    case 'this-year': return whole(now, 'year');
+    case 'last-year': return whole(now.minus({ years: 1 }), 'year');
+  }
 }

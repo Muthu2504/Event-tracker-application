@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addMonths, groupOf, keyDate, marksIn, monthDays } from '@/lib/domain/calendar';
+import { addMonths, groupOf, keyDate, marksBetween, marksIn, monthDays, rangeOf } from '@/lib/domain/calendar';
 import { IST, makeEvent } from '../fixtures';
 
 const now = new Date('2027-03-12T04:30:00Z'); // Friday 10:00 in India
@@ -57,5 +57,27 @@ describe('calendar month', () => {
       ['2027-03-05', 'start', 'Event starts'],
       ['2027-03-20', 'deadline', 'Registration closes'],
     ]);
+  });
+});
+
+describe('ready-made ranges', () => {
+  const today = '2027-03-12'; // a Friday
+  it.each([
+    ['today', '2027-03-12', '2027-03-12'],
+    ['yesterday', '2027-03-11', '2027-03-11'],
+    ['tomorrow', '2027-03-13', '2027-03-13'],
+    ['this-week', '2027-03-08', '2027-03-14'],
+    ['last-week', '2027-03-01', '2027-03-07'],
+    ['this-month', '2027-03-01', '2027-03-31'],
+    ['last-month', '2027-02-01', '2027-02-28'],
+    ['this-year', '2027-01-01', '2027-12-31'],
+    ['last-year', '2026-01-01', '2026-12-31'],
+  ] as const)('%s runs from %s to %s', (preset, from, to) => {
+    expect(rangeOf(preset, today)).toEqual({ from, to });
+  });
+
+  it('marks only what falls inside a range, both ends included', () => {
+    const event = makeEvent({ registrationClose: '2027-03-08T23:00', eventStart: '2027-03-14', submissionDeadline: '2027-03-15' });
+    expect(marksBetween([event], '2027-03-08', '2027-03-14').map((m) => m.date)).toEqual(['2027-03-08', '2027-03-14']);
   });
 });

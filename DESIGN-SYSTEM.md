@@ -287,7 +287,9 @@ Order: title with a "more" menu (Edit, Copy link, Delete), facts, deadline box, 
 | Timeline | 8 px dots on a 1 px line, passed steps checked | An ordered list |
 | Type menu | 220 px, count per type, check on the chosen one | Arrow keys move, Esc closes and returns focus |
 | Filters | A chip per choice with "Any" first; Country and Tag only when used; sorting set apart; the main button says how many events will show | Each row is a labelled group of radios |
-| Calendar | Monday first, red marks for deadlines, blue for starts; dots and a list under the grid on phones | Each mark is a named button |
+| Calendar | Monday first, days as soft tiles. Today: filled number and the word. Picked day or short range: soft accent, one day also ringed; a whole month or year is not tinted. Two marks a day, then "+N more" | Each day and mark is a named button |
+
+**Calendar page.** A date range menu (today, yesterday, tomorrow, this and last week, month and year, custom) sits left; previous, Today and next sit right. Everything on the picked days is listed in full beside the grid (below it on narrower screens), with a coloured edge for deadline or start. Opening one shows its details with a link back to those days. An empty day offers the next dated event. On phones the cells show dots, and tapping a day lists it.
 
 ---
 
