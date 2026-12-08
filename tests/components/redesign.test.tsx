@@ -295,3 +295,19 @@ describe('registered at a glance', () => {
     expect(screen.getAllByRole('button', { name: 'Registration closes: Going (registered)' }).length).toBeGreaterThan(0);
   });
 });
+
+describe('button weight', () => {
+  const panel = () => screen.getByRole('complementary');
+  const official = () => within(panel()).getByRole('link', { name: /Official page/ });
+
+  it('gives one main button: register first, the official page once registered', async () => {
+    wideScreen();
+    await library([{ title: 'A', sourceUrl: 'https://example.com', registrationClose: '2027-03-14' }]);
+    expect(official().className).toContain('secondary');
+    await act(async () => { fireEvent.click(within(panel()).getByRole('button', { name: 'Mark registered' })); });
+    expect(official().className).toContain('primary');
+    const undo = within(panel()).getByRole('button', { name: 'Undo registration' });
+    expect(undo.className).toBe('link quiet'); // a small correction, not a second button
+    expect(undo.closest('.callout-date')).toBeTruthy();
+  });
+});

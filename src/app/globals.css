@@ -61,6 +61,9 @@ body { background: var(--bg); color: var(--text); font-family: var(--font-sans);
 .btn.ghost:disabled:hover { background: none; }
 .link { color: var(--accent); font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: var(--space-1); }
 .link:disabled { color: var(--text-muted); cursor: default; }
+.link.quiet { color: var(--text-muted); font-weight: 400; text-decoration: underline; text-underline-offset: 2px; }
+.link.quiet:hover { color: var(--text); }
+.callout-top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
 
 .field { display: grid; gap: var(--space-2); align-content: start; font-weight: 500; }
 .field, .input { min-width: 0; }
@@ -193,7 +196,7 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .callout-date b { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 19px; line-height: 26px; }
 .callout-date.tone-done { background: var(--success-bg); }
 .callout-date.tone-done b { color: var(--success); }
-.callout-date .link { justify-self: start; min-height: 26px; }
+.callout-date > .link { justify-self: start; min-height: 26px; }
 .callout-note { min-height: 24px; display: flex; align-items: center; color: var(--text-muted); font-size: 13px; }
 .callout-date .chip { padding: 0; background: none; }
 .dialog .menu { margin-top: calc(-1 * var(--space-2)); }
@@ -290,6 +293,8 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
   .btn, .btn.sm, .input, .search, .dropdown-button { min-height: 44px; }
   .dropdown-menu button, .menu-list button, .choices span { min-height: 44px; }
   .menu summary { width: 44px; height: 44px; }
+  /* A larger tap area without making the box taller. */
+  .callout-top .link { padding: 12px 8px; margin: -12px -8px; }
 }
 
 /* 16px on phones, so focusing a field does not zoom the page. */

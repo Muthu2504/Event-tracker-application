@@ -250,7 +250,7 @@ This week                                  small muted label
 
 ### 6.5 Event details
 
-Order: title with a "more" menu (Edit, Copy link, Delete), deadline box, **Mark registered** (or Undo registration) beside **Official page**, facts, description, then Timeline, Reminders, and Notes and tags, each folded away. The deadline box turns red or amber only while there is still something to do. Once registered, attended or skipped it states the status instead (soft green when going), so the status is said once. It keeps the same height in every status. Interested, Skip and Attended live in the "more" menu.
+Order: title with a "more" menu (Edit, Copy link, Delete), deadline box, **Mark registered** beside **Official page**, facts, description, then Timeline, Reminders, and Notes and tags, each folded away. The deadline box turns red or amber only while there is still something to do. Once registered, attended or skipped it states the status instead (soft green when going), so the status is said once. It keeps the same height in every status. Interested, Skip and Attended live in the "more" menu. **One main button at a time:** Mark registered while that is the next step; once registered or attended, Official page. Undo is a small quiet link in the box, never a button of equal weight.
 
 ### 6.6 Overlays and feedback
 

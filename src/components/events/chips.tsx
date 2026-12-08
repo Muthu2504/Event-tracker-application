@@ -26,10 +26,11 @@ export function DeadlineChip({
 }
 
 export function OfficialPageButton({
-  url, onAddLink,
+  url, onAddLink, main = false,
 }: {
   url: string | null;
   onAddLink: () => void;
+  main?: boolean;
 }) {
   if (!url) {
     return (
@@ -39,7 +40,7 @@ export function OfficialPageButton({
     );
   }
   return (
-    <a className="btn secondary" href={url} target="_blank" rel="noopener noreferrer">
+    <a className={`btn ${main ? 'primary' : 'secondary'}`} href={url} target="_blank" rel="noopener noreferrer">
       Official page <ExternalLink size={16} aria-hidden />
     </a>
   );

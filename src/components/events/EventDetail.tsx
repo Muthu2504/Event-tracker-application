@@ -147,9 +147,16 @@ export function EventDetail({
       )}
 
       <div className={`callout-date tone-${tone}`}>
-        <span className="muted">
-          {standing ? 'Your status' : event.registrationClose ? 'Registration closes' : event.eventStart ? 'Event starts' : 'Deadline'}
-        </span>
+        <div className="callout-top">
+          <span className="muted">
+            {standing ? 'Your status' : event.registrationClose ? 'Registration closes' : event.eventStart ? 'Event starts' : 'Deadline'}
+          </span>
+          {event.status === 'registered' && (
+            <button type="button" className="link quiet" aria-label="Undo registration" onClick={() => setStatus('saved')}>
+              Undo
+            </button>
+          )}
+        </div>
         {standing ? (
           <b>{isGoing(event.status) && <Check size={20} aria-hidden />}{standing[0]}</b>
         ) : key ? <b>{formatLocal(key)}</b> : (
@@ -162,12 +169,11 @@ export function EventDetail({
       </div>
 
       <div className="detail-actions">
-        {event.status === 'registered' ? (
-          <button type="button" className="btn secondary" onClick={() => setStatus('saved')}>Undo registration</button>
-        ) : event.status !== 'attended' && (
+        {!isGoing(event.status) && (
           <button type="button" className="btn primary" onClick={() => setStatus('registered')}>Mark registered</button>
         )}
-        <OfficialPageButton url={event.sourceUrl} onAddLink={() => onEdit(event.id)} />
+        {/* One main button: once there is nothing to register, it is the official page. */}
+        <OfficialPageButton url={event.sourceUrl} onAddLink={() => onEdit(event.id)} main={isGoing(event.status)} />
       </div>
 
       <dl className="facts">
