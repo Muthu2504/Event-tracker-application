@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { DateTime } from 'luxon';
 import { GROUPS, groupOf, keyDate, marksIn } from '@/lib/domain/calendar';
 import { queryEvents, type Query } from '@/lib/domain/query';
-import { MODES, STATUSES, type EventRecord, type ReminderKind, type Status } from '@/lib/domain/types';
+import { type EventRecord, type ReminderKind, type Status } from '@/lib/domain/types';
 import type { Result } from '@/lib/server/events';
 import { Dialog } from '@/components/ui/Dialog';
 import { Toast } from '@/components/ui/Toast';
@@ -15,9 +15,9 @@ import { CalendarView } from './CalendarView';
 import { EventRow } from './EventRow';
 import { EventDetail, type Draft } from './EventDetail';
 import { EventForm } from './EventForm';
+import { FilterSheet, SHEET_KEYS } from './FilterSheet';
 import { useMemory } from './LibraryMemory';
 import { TypeMenu } from './TypeMenu';
-import { MODE_LABEL, STATUS_LABEL } from './labels';
 
 const TABS = [['upcoming', 'Upcoming'], ['ongoing', 'Ongoing'], ['past', 'Past'], ['all', 'All']] as const;
 const FILTER_KEYS = ['type', 'mode', 'cost', 'status', 'country', 'tag', 'from', 'to'] as const;
@@ -251,19 +251,9 @@ export function Library({
   const open = events.find((e) => e.id === openId) ?? (wide ? events.find((e) => e.id === first) : undefined);
   const countries = [...new Set(events.map((e) => e.country).filter(Boolean))] as string[];
   const tags = [...new Set(events.flatMap((e) => e.tags))];
-  const activeFilters = FILTER_KEYS.filter((k) => k !== 'type' && query[k]).length;
+  const activeFilters = SHEET_KEYS.filter((k) => query[k]).length;
   const narrowed = activeFilters > 0 || !!query.type || !!query.search;
   const typeCount = (type: Query['type']) => queryEvents(events, { ...scope, type }, now).length;
-
-  const filter = (key: (typeof FILTER_KEYS)[number], label: string, options: [string, string][]) => (
-    <label className="field">
-      <span>{label}</span>
-      <select className="input" value={query[key] ?? ''} onChange={(e) => update({ [key]: e.target.value || undefined })}>
-        <option value="">Any</option>
-        {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
-      </select>
-    </label>
-  );
 
   function moveTab(e: React.KeyboardEvent, index: number) {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
@@ -346,35 +336,8 @@ export function Library({
       {searchSlot && events.length > 0 && createPortal(search, searchSlot)}
 
       {filtersOpen && (
-        <Dialog title="Filters" onClose={() => setFiltersOpen(false)}>
-          <div className="filters">
-            <label className="field">
-              <span>Sort by</span>
-              <select className="input" value={query.sort} onChange={(e) => update({ sort: e.target.value as Query['sort'] })}>
-                <option value="deadline">Deadline soonest</option>
-                <option value="date">Event date</option>
-                <option value="added">Recently added</option>
-                <option value="name">Name</option>
-              </select>
-            </label>
-            {filter('mode', 'Mode', MODES.map((m) => [m, MODE_LABEL[m]]))}
-            {filter('cost', 'Cost', [['free', 'Free'], ['paid', 'Paid']])}
-            {filter('status', 'Status', STATUSES.map((s) => [s, STATUS_LABEL[s]]))}
-            {filter('country', 'Country', countries.map((c) => [c, c]))}
-            {filter('tag', 'Tag', tags.map((t) => [t, t]))}
-            {(['from', 'to'] as const).map((key) => (
-              <label className="field" key={key}>
-                <span>{key === 'from' ? 'Starts from' : 'Starts until'}</span>
-                <input className="input" type="date" value={query[key] ?? ''}
-                  onChange={(e) => update({ [key]: e.target.value || undefined })} />
-              </label>
-            ))}
-          </div>
-          <div className="form-actions">
-            <button type="button" className="btn ghost" onClick={clear}>Reset</button>
-            <button type="button" className="btn primary" onClick={() => setFiltersOpen(false)}>Done</button>
-          </div>
-        </Dialog>
+        <FilterSheet query={query} countries={countries} tags={tags} sortable={!calendar} results={shown.length}
+          onChange={update} onClose={() => setFiltersOpen(false)} />
       )}
 
       {events.length === 0 ? (

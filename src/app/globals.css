@@ -45,7 +45,7 @@ body { background: var(--bg); color: var(--text); font-family: var(--font-sans);
 
 .row { display: flex; align-items: center; gap: var(--space-2); }
 .row.wrap { flex-wrap: wrap; }
-.between { justify-content: space-between; }
+.between, .form-actions.between { justify-content: space-between; }
 
 /* Buttons and fields */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: 40px; padding: 0 var(--space-4); border: 1px solid transparent; border-radius: var(--radius-sm); font-weight: 500; cursor: pointer; text-decoration: none; white-space: nowrap; transition: background var(--duration-fast) var(--ease-out); }
@@ -58,6 +58,7 @@ body { background: var(--bg); color: var(--text); font-family: var(--font-sans);
 .btn.secondary:hover, .btn.ghost:hover { background: var(--surface-sunken); }
 .btn.destructive { background: var(--danger); color: var(--surface); }
 .btn:disabled { opacity: .5; cursor: default; }
+.btn.ghost:disabled:hover { background: none; }
 .link { color: var(--accent); font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: var(--space-1); }
 .link:disabled { color: var(--text-muted); cursor: default; }
 
@@ -90,7 +91,7 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .tone-warning { background: var(--warning-bg); color: var(--warning); }
 .tone-danger { background: var(--danger-bg); color: var(--danger); }
 .due { font-size: 13px; color: var(--text-muted); white-space: nowrap; }
-.due.status-registered, .due.status-attended { color: var(--success); }
+.due.status-registered, .due.status-attended { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 12px 0 9px; border-radius: var(--radius-full); background: var(--success); color: var(--surface); font-weight: 500; }
 .status-picker { border: 0; min-width: 0; }
 .status-picker legend { color: var(--text-muted); font-size: 12px; margin-bottom: 6px; }
 .status-picker > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 3px; background: var(--surface-sunken); border: 1px solid var(--border); border-radius: var(--radius-sm); }
@@ -100,7 +101,7 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .status-picker span { display: grid; place-items: center; min-height: 34px; border-radius: 8px; color: var(--text-muted); font-size: 13px; pointer-events: none; transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
 .status-picker label:hover span { color: var(--text); }
 .status-picker input:checked + span { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / 0.14); }
-.status-picker .status-registered input:checked + span, .status-picker .status-attended input:checked + span { background: var(--success-bg); color: var(--success); }
+.status-picker .status-registered input:checked + span, .status-picker .status-attended input:checked + span { background: var(--success); color: var(--surface); font-weight: 500; }
 .status-picker input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* Top bar. On phones the links move to a bottom bar. */
@@ -170,17 +171,23 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .item-link:hover { background: var(--surface); color: var(--accent); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
+/* Registered or attended: the date tile turns green as well. */
+.item.is-going .day { background: var(--success-bg); box-shadow: inset 0 0 0 1px var(--success-border); }
+.item.is-going .day small, .item.is-going .day b { color: var(--success); }
+
 /* Event details: beside the list when wide, a full screen dialog otherwise. */
 .side-detail { position: sticky; top: 88px; max-height: calc(100dvh - 112px); overflow-y: auto; scrollbar-width: thin; scrollbar-gutter: stable; scrollbar-color: transparent transparent; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-6); box-shadow: var(--shadow-2); }
 /* The scrollbar shows only while the card is in use; its gutter is part of the right padding. */
-.side-detail:hover, .side-detail:focus-within { scrollbar-color: var(--border-strong) transparent; }
+.side-detail:hover { scrollbar-color: var(--border-strong) transparent; }
 .side-detail { padding-right: var(--space-3); }
 .detail { display: grid; gap: var(--space-4); }
 .detail-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
 .detail-image { width: 100%; aspect-ratio: 3 / 1; object-fit: cover; border-radius: var(--radius-md); }
-.callout-date { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface-sunken); }
+.callout-date { display: grid; gap: var(--space-1); border: 1px solid transparent; padding: 11px 15px; border-radius: var(--radius-md); background: var(--surface-sunken); }
 .callout-date.tone-warning { background: var(--warning-bg); }
 .callout-date.tone-danger { background: var(--danger-bg); }
+.callout-date.tone-done { background: var(--success-bg); border-color: var(--success-border); }
+.callout-date.tone-done .callout-note { gap: var(--space-2); color: var(--success); font-size: 15px; font-weight: 600; }
 .callout-date, .callout-date.tone-neutral, .callout-date.tone-info, .callout-date.tone-closed, .callout-date.tone-none { color: var(--text); font-weight: 400; }
 .callout-date { transition: background var(--duration-base) var(--ease-out); }
 .callout-date b { font-weight: 600; font-size: 19px; line-height: 26px; }
@@ -223,14 +230,29 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .cell-day { width: 100%; font-size: 12px; color: var(--text-muted); padding: 2px 4px; }
 .cell-day.today { width: auto; min-width: 22px; margin-right: 100%; text-align: center; background: var(--accent); color: var(--on-accent); border-radius: var(--radius-full); }
 .mark { pointer-events: none; padding: 0 2px; }
+.mark.going { color: var(--success); }
+.mark.going svg { flex: none; width: 12px; height: 12px; stroke-width: 3; }
 .mark span { display: none; }
 .agenda { margin-top: var(--space-4); display: grid; gap: var(--space-2); }
+.agenda-check { flex: none; color: var(--success); }
 .agenda button { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 52px; text-align: left; padding: var(--space-2) var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; }
 .agenda b { display: block; font-weight: 500; overflow-wrap: anywhere; }
 .agenda small { color: var(--text-muted); font-size: 12px; }
 
 /* Filters, settings, sign-in */
-.filters { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: end; }
+.filters { display: grid; gap: var(--space-4); }
+.choices, .date-range { border: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.choices legend, .date-range legend { float: left; width: 100%; font-weight: 500; margin-bottom: var(--space-2); }
+.choices, .date-range { gap: 6px; }
+.choices label { position: relative; cursor: pointer; }
+.choices input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.choices span { display: flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-full); pointer-events: none; }
+.choices label:hover span { background: var(--surface-sunken); }
+.choices input:checked + span { background: var(--accent-subtle); border-color: var(--accent); color: var(--accent); font-weight: 500; }
+.choices input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.date-range label { flex: 1 1 140px; display: flex; align-items: center; gap: var(--space-2); color: var(--text-muted); }
+.sort-block { border-top: 1px solid var(--border); padding-top: var(--space-4); }
+.dialog h2:focus { outline: none; }
 .settings { display: grid; gap: var(--space-6); max-width: 560px; }
 .centered { min-height: 100vh; display: grid; place-items: center; padding: var(--space-4); }
 .login { width: 100%; max-width: 420px; display: grid; gap: var(--space-4); }
@@ -262,7 +284,7 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 
 @media (pointer: coarse) {
   .btn, .btn.sm, .input, .search, .dropdown-button { min-height: 44px; }
-  .dropdown-menu button, .menu-list button { min-height: 44px; }
+  .dropdown-menu button, .menu-list button, .choices span { min-height: 44px; }
   .status-picker span { min-height: 40px; }
   .menu summary { width: 44px; height: 44px; }
 }
@@ -295,6 +317,12 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
   .mark.deadline { background: var(--danger-bg); }
   .mark span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .agenda { display: none; }
+  /* Label beside its choices, so the whole window is in view. */
+  .filters { gap: var(--space-3); }
+  .choices, .date-range { position: relative; padding-left: 104px; min-height: 32px; }
+  .choices legend, .date-range legend { float: none; position: absolute; left: 0; top: 0; width: 96px; margin: 0; line-height: 32px; }
+  .date-range legend { line-height: 40px; }
+  .mark.going { background: var(--success-bg); color: var(--success); font-weight: 500; }
   .dialog.modal { width: 560px; margin: auto; border-radius: var(--radius-lg); }
   .dialog.panel { width: 480px; }
   .dialog-head { padding: var(--space-6) var(--space-6) var(--space-3); }

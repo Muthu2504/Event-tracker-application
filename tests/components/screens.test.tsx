@@ -46,11 +46,11 @@ describe('Library details', () => {
     await library([{ title: 'Paid one', feeType: 'paid' }, { title: 'Free one', feeType: 'free' }]);
     fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
     const sheet = screen.getByRole('dialog', { name: 'Filters' });
-    fireEvent.change(within(sheet).getByLabelText('Cost'), { target: { value: 'free' } });
+    fireEvent.click(within(within(sheet).getByRole('group', { name: 'Cost' })).getByRole('radio', { name: 'Free' }));
     expect(screen.queryByRole('button', { name: 'Paid one' })).toBeNull();
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Reset' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Clear all' }));
     expect(screen.getByRole('button', { name: 'Paid one' })).toBeTruthy();
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Show 2 events' }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 

@@ -37,7 +37,7 @@ describe('grouped list', () => {
   it('drops the groups for another sort', async () => {
     await library();
     fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
-    fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'name' } });
+    fireEvent.click(within(screen.getByRole('group', { name: 'Sort by' })).getByRole('radio', { name: 'Name' }));
     expect(screen.queryByRole('heading', { name: 'This week' })).toBeNull();
   });
 });
@@ -210,10 +210,74 @@ describe('status switch', () => {
     wideScreen();
     await library();
     fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
-    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'saved' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('radio', { name: 'Saved' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Show / }));
     const panel = screen.getByRole('complementary');
     await act(async () => { fireEvent.click(within(panel).getByRole('radio', { name: 'Registered' })); });
     expect(within(screen.getByRole('complementary')).getByRole('heading').textContent).toBe('Soon');
+  });
+});
+
+describe('filter sheet', () => {
+  const open = () => {
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+    return screen.getByRole('dialog', { name: 'Filters' });
+  };
+
+  it('says how many events you will see', async () => {
+    await library([{ title: 'Net', mode: 'online' }, { title: 'Hall', mode: 'offline' }]);
+    const sheet = open();
+    expect(within(sheet).getByRole('button', { name: 'Show 2 events' })).toBeTruthy();
+    fireEvent.click(within(within(sheet).getByRole('group', { name: 'Mode' })).getByRole('radio', { name: 'Online' }));
+    expect(within(sheet).getByRole('button', { name: 'Show 1 event' })).toBeTruthy();
+    fireEvent.click(within(within(sheet).getByRole('group', { name: 'Mode' })).getByRole('radio', { name: 'Hybrid' }));
+    expect(within(sheet).getByRole('button', { name: 'No events match' })).toBeTruthy();
+  });
+
+  it('asks about country and tag only when events have them', async () => {
+    await library([{ title: 'Plain' }]);
+    expect(within(open()).queryByRole('group', { name: 'Country' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Tag' })).toBeNull();
+  });
+
+  it('clears its own filters and keeps the type and search', async () => {
+    await library();
+    fireEvent.change(screen.getByLabelText('Search events'), { target: { value: 'Soon' } });
+    const sheet = open();
+    const clear = within(sheet).getByRole('button', { name: 'Clear all' }) as HTMLButtonElement;
+    expect(clear.disabled).toBe(true);
+    fireEvent.click(within(within(sheet).getByRole('group', { name: 'Cost' })).getByRole('radio', { name: 'Free' }));
+    fireEvent.click(clear);
+    expect((screen.getByLabelText('Search events') as HTMLInputElement).value).toBe('Soon');
+    expect(within(sheet).getByRole('button', { name: 'Show 1 event' })).toBeTruthy();
+  });
+
+  it('has no sorting on the calendar', async () => {
+    await library(events, 'calendar');
+    expect(within(open()).queryByRole('group', { name: 'Sort by' })).toBeNull();
+  });
+});
+
+describe('registered at a glance', () => {
+  const inputs = [
+    { title: 'Going', registrationClose: '2027-03-14', status: 'registered' },
+    { title: 'Thinking', registrationClose: '2027-03-15' },
+  ];
+
+  it('marks the whole row and the deadline box, not just a word', async () => {
+    wideScreen();
+    await library(inputs);
+    const row = (title: string) => screen.getByRole('button', { name: title }).closest('li')!;
+    expect(row('Going').classList.contains('is-going')).toBe(true);
+    expect(row('Going').querySelector('.due svg')).toBeTruthy();
+    expect(row('Thinking').classList.contains('is-going')).toBe(false);
+    const box = screen.getByRole('complementary').querySelector('.callout-date')!;
+    expect(box.classList.contains('tone-done')).toBe(true);
+    expect(box.querySelector('.callout-note svg')).toBeTruthy();
+  });
+
+  it('marks it on the calendar too', async () => {
+    await library(inputs, 'calendar');
+    expect(screen.getAllByRole('button', { name: 'Registration closes: Going (registered)' }).length).toBeGreaterThan(0);
   });
 });

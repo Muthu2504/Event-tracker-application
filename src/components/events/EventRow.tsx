@@ -1,11 +1,11 @@
 'use client';
 
-import { ArrowUpRight, Link2 } from 'lucide-react';
+import { ArrowUpRight, CircleCheck, Link2 } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { keyDate } from '@/lib/domain/calendar';
 import type { EventRecord } from '@/lib/domain/types';
 import { DeadlineChip } from './chips';
-import { MODE_LABEL, STATUS_LABEL, TYPE_LABEL } from './labels';
+import { isGoing, MODE_LABEL, STATUS_LABEL, TYPE_LABEL } from './labels';
 
 export const whereOf = (e: EventRecord) =>
   e.mode === 'online' || !e.location ? e.mode && MODE_LABEL[e.mode] : e.location;
@@ -26,7 +26,7 @@ export function EventRow({
   const where = whereOf(event);
 
   return (
-    <li className={`item${selected ? ' selected' : ''}`}>
+    <li className={`item${selected ? ' selected' : ''}${isGoing(event.status) ? ' is-going' : ''}`}>
       <span className="day" aria-hidden={!date}>
         <small>{date ? date.toFormat('LLL') : ''}</small>
         <b>{date ? date.day : '–'}</b>
@@ -40,7 +40,10 @@ export function EventRow({
       </span>
       <span className="item-due">
         {done ? (
-          <span className={`due status-${event.status}`}>{STATUS_LABEL[event.status]}</span>
+          <span className={`due status-${event.status}`}>
+            {isGoing(event.status) && <CircleCheck size={16} aria-hidden />}
+            {STATUS_LABEL[event.status]}
+          </span>
         ) : (
           event.registrationClose && <DeadlineChip event={event} userTz={userTz} now={now} />
         )}

@@ -21,7 +21,8 @@ export function Dialog({
     const opener = document.activeElement as HTMLElement | null;
     const dialog = ref.current!;
     if (!dialog.open) dialog.showModal();
-    dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+    // Without a field to start in, start at the title rather than ringing the close button.
+    (dialog.querySelector<HTMLElement>('[data-autofocus]') ?? dialog.querySelector<HTMLElement>('h2'))?.focus();
     return () => {
       dialog.close();
       opener?.focus();
@@ -45,7 +46,7 @@ export function Dialog({
       }}
     >
       <div className="dialog-head">
-        <h2 id={heading} className="h2 wrap-anywhere">{title}</h2>
+        <h2 id={heading} className="h2 wrap-anywhere" tabIndex={-1}>{title}</h2>
         <button type="button" className="btn ghost icon" onClick={onClose} aria-label="Close">
           <X size={20} aria-hidden />
         </button>

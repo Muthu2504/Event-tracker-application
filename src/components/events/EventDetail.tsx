@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Ellipsis } from 'lucide-react';
+import { Check, CircleCheck, Ellipsis } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useEffect, useState } from 'react';
 import { toInstant } from '@/lib/domain/dates';
@@ -10,7 +10,7 @@ import type { ReminderRow } from '@/lib/server/store';
 import { Dialog } from '@/components/ui/Dialog';
 import { DeadlineChip, OfficialPageButton, StatusPicker } from './chips';
 import { whereOf } from './EventRow';
-import { dateRange, feeLabel, formatLocal, KIND_LABEL, MODE_LABEL, TYPE_LABEL } from './labels';
+import { dateRange, feeLabel, formatLocal, isGoing, KIND_LABEL, MODE_LABEL, TYPE_LABEL } from './labels';
 
 const MILESTONES = [
   ['registrationOpen', 'Registration opens', 'start'],
@@ -82,7 +82,7 @@ export function EventDetail({
   const key = event.registrationClose ?? event.eventStart;
   // Nothing left to chase once registered, attended or skipped.
   const settled = ['registered', 'attended', 'skipped'].includes(event.status);
-  const tone = settled ? 'none' : urgencyOf(event.registrationClose, event.timezone, userTz, now).tone;
+  const tone = isGoing(event.status) ? 'done' : settled ? 'none' : urgencyOf(event.registrationClose, event.timezone, userTz, now).tone;
   const done = { registered: "You're registered", attended: 'You attended', skipped: 'You skipped this' } as Record<string, string>;
   const started = !!event.eventStart && toInstant(event.eventStart, event.timezone, 'start') <= now;
   const description = event.description;
@@ -132,6 +132,7 @@ export function EventDetail({
         )}
         {/* Always one line here, so a status change does not move the page. */}
         <div className="callout-note">
+          {isGoing(event.status) && <CircleCheck size={20} aria-hidden />}
           {settled
             ? done[event.status]
             : event.registrationClose && <DeadlineChip event={event} userTz={userTz} now={now} />}

@@ -239,7 +239,8 @@ This week                                  small muted label
 
 - Groups, in order: Happening now, This week (7 days), Next two weeks (21 days), Later, No date yet, Past. Other sort orders show one ungrouped list.
 - Date tile 48 px: the date that matters next (registration close while open, else submission or start).
-- Right side: a coloured pill only when closing within 3 days; otherwise plain muted text. Registered, attended and skipped show the status word instead.
+- Right side: a coloured pill only when closing within 3 days; otherwise plain muted text. Skipped shows its word.
+- **Registered and attended must be seen without reading:** a solid green pill with a check, a green date tile, a green deadline box in the details, and a green check on the calendar.
 - A quiet icon opens the official page, or offers to add the link.
 - The whole row selects the event. On phones the status moves under the title.
 
@@ -261,6 +262,7 @@ Order: title with a "more" menu (Edit, Copy link, Delete), deadline box, **statu
 | OTP input | Six 48 × 56 boxes, 8 gap, paste fills all | One labelled group, auto submits |
 | Timeline | 8 px dots on a 1 px line, passed steps checked | An ordered list |
 | Type menu | 220 px, count per type, check on the chosen one | Arrow keys move, Esc closes and returns focus |
+| Filters | A chip per choice with "Any" first; Country and Tag only when used; sorting set apart; the main button says how many events will show | Each row is a labelled group of radios |
 | Calendar | Monday first, red marks for deadlines, blue for starts; dots and a list under the grid on phones | Each mark is a named button |
 
 ---

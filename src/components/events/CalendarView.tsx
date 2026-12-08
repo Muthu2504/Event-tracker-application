@@ -1,9 +1,10 @@
 'use client';
 
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { addMonths, marksIn, monthDays } from '@/lib/domain/calendar';
 import type { EventRecord } from '@/lib/domain/types';
+import { isGoing } from './labels';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -17,6 +18,7 @@ export function CalendarView({
   onOpen: (id: string) => void;
 }) {
   const marks = marksIn(events, month);
+  const going = new Set(events.filter((e) => isGoing(e.status)).map((e) => e.id));
   const day = (iso: string) => DateTime.fromISO(iso).setLocale('en-US');
 
   return (
@@ -31,7 +33,7 @@ export function CalendarView({
           <ChevronRight size={18} aria-hidden />
         </button>
         <span className="legend">
-          <i className="mark-dot deadline" /> Deadline <i className="mark-dot start" /> Event starts
+          <i className="mark-dot deadline" /> Deadline <i className="mark-dot start" /> Event starts <Check size={12} className="agenda-check" aria-hidden /> Registered
         </span>
       </div>
 
@@ -41,9 +43,10 @@ export function CalendarView({
           <div key={iso ?? `blank-${i}`} className="cell">
             {iso && <span className={`cell-day${iso === today ? ' today' : ''}`}>{Number(iso.slice(8))}</span>}
             {marks.filter((m) => m.date === iso).map((m) => (
-              <button key={`${m.eventId}-${m.label}`} type="button" className={`mark ${m.kind}`}
-                aria-label={`${m.label}: ${m.title}`} title={`${m.label}: ${m.title}`} onClick={() => onOpen(m.eventId)}>
-                <i className={`mark-dot ${m.kind}`} />
+              <button key={`${m.eventId}-${m.label}`} type="button" className={`mark ${going.has(m.eventId) ? 'going' : m.kind}`}
+                aria-label={`${m.label}: ${m.title}${going.has(m.eventId) ? ' (registered)' : ''}`}
+                title={`${m.label}: ${m.title}`} onClick={() => onOpen(m.eventId)}>
+                {going.has(m.eventId) ? <Check size={12} aria-hidden /> : <i className={`mark-dot ${m.kind}`} />}
                 <span>{m.title}</span>
               </button>
             ))}
@@ -56,7 +59,7 @@ export function CalendarView({
         {marks.map((m) => (
           <li key={`${m.eventId}-${m.label}`}>
             <button type="button" onClick={() => onOpen(m.eventId)}>
-              <i className={`mark-dot ${m.kind}`} />
+              {going.has(m.eventId) ? <Check size={16} className="agenda-check" aria-label="Registered" /> : <i className={`mark-dot ${m.kind}`} />}
               <span>
                 <b>{m.title}</b>
                 <small>{day(m.date).toFormat('LLL d')} · {m.label}</small>

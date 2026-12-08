@@ -35,3 +35,6 @@ export function dateRange(e: EventRecord): string | null {
   if (end.hasSame(start, 'day')) return first;
   return `${first} – ${end.toFormat(end.hasSame(start, 'month') ? 'd' : 'LLL d')}`;
 }
+
+/** Registered or already attended: shown as "you're in" wherever the event appears. */
+export const isGoing = (status: string) => status === 'registered' || status === 'attended';
