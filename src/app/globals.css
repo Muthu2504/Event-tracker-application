@@ -149,7 +149,7 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 
 /* Page */
 .segmented button:hover:not([aria-selected="true"]), .nav-link:hover:not([aria-current="page"]), .agenda button:hover { background: var(--hover); color: var(--text); }
-.btn, .dropdown-button, .segmented button, .nav-link, .item, .input, .choices span { transition: background var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
+.btn, .dropdown-button, .segmented button, .nav-link, .item, .input, .choices span { transition: transform var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
 .content { max-width: 1160px; margin: 0 auto; padding: var(--space-6) var(--space-4) 96px; }
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-6); }
 .controls { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
@@ -234,16 +234,20 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 /* Event sections: tabs, then one calm panel. A fixed floor keeps the card from jumping. */
 .sections { display: grid; gap: var(--space-4); margin-top: var(--space-2); scroll-margin: var(--space-4); }
 .sections .segmented button { flex: 1; min-height: 32px; }
-.section-panel { display: grid; gap: var(--space-3); min-height: 182px; align-content: start; }
+.section-panel { display: grid; gap: var(--space-3); min-height: 188px; align-content: start; }
 .section-panel label { font-weight: 500; }
 /* "More details": a round chevron and a gentle open. */
 :root { interpolate-size: allow-keywords; }
-.timeline li { position: relative; display: grid; padding: 0 0 var(--space-4) var(--space-6); }
+.timeline li { position: relative; display: grid; padding: 0 0 var(--space-3) var(--space-6); }
 .timeline strong { font-weight: 500; }
 .timeline li::before { content: ""; position: absolute; left: 0; top: 6px; width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--accent); background: var(--surface); }
 .timeline li.done::before { background: var(--accent); }
+.timeline li.next::before { border-width: 2px; box-shadow: 0 0 0 4px var(--accent-subtle); }
+.timeline .away { color: var(--accent); font-weight: 500; }
+/* Dates in the details are read on the move, so a size up from other captions. */
+.section-panel .caption { font-size: 13px; line-height: 18px; }
 .timeline li:not(:last-child)::after { content: ""; position: absolute; left: 4px; top: 16px; bottom: -4px; width: 1px; background: var(--border); }
-.reminder { margin-bottom: var(--space-3); }
+.timeline li:last-child { padding-bottom: 0; }
 .reminder ul { padding-left: 26px; }
 .menu { position: relative; flex: none; }
 .menu summary { list-style: none; cursor: pointer; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-sm); color: var(--text-muted); }
@@ -330,6 +334,11 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 /* Notices inside the detail dialog sit at its foot instead of floating over the page. */
 .dialog > .toast-area { position: static; padding: 0 var(--space-4); }
 .dialog > .toast-area:not(:empty) { padding-block: var(--space-3); }
+
+/* A small give under the finger or pointer. */
+@media (prefers-reduced-motion: no-preference) {
+  .btn:active:not(:disabled), .dropdown-button:active, .segmented button:active, .choices input:active + span { transform: scale(0.97); }
+}
 
 @media (pointer: coarse) {
   .btn, .btn.sm, .input, .search, .dropdown-button { min-height: 44px; }

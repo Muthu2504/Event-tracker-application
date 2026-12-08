@@ -1,7 +1,7 @@
 import { feeLabel } from '@/components/events/labels';
 // @vitest-environment jsdom
 import './setup';
-import { act, fireEvent, render, screen, within , waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within , waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Library } from '@/components/events/Library';
 import { LibraryMemory } from '@/components/events/LibraryMemory';
@@ -83,7 +83,7 @@ describe('wide screen', () => {
     await act(async () => { fireEvent.click(within(panel).getByRole('button', { name: 'Mark registered' })); });
     const soon = async () => (await h.store.listEvents()).find((e) => e.title === 'Soon')!;
     expect((await soon()).status).toBe('registered');
-    await act(async () => { fireEvent.click(within(panel).getByRole('button', { name: 'Undo registration' })); });
+    await act(async () => { fireEvent.click(within(panel).getByRole('button', { name: 'Not registered?' })); });
     expect((await soon()).status).toBe('saved');
   });
 });
@@ -196,7 +196,7 @@ describe('status in the details', () => {
   it('says registered once, with what is still to do', async () => {
     wideScreen();
     await library([{ title: 'Going', status: 'registered', registrationClose: '2027-03-14', submissionDeadline: '2027-03-20' }]);
-    expect(within(panel()).getAllByText(/\bregistered\b/i)).toHaveLength(1);
+    expect(within(panel()).getAllByText(/^Registered$/)).toHaveLength(1);
     expect(within(panel()).queryByRole('group', { name: 'Your status' })).toBeNull();
     expect(within(panel()).getByText('Submission due Mar 20, 2027')).toBeTruthy();
     expect(within(panel()).queryByRole('button', { name: 'Mark registered' })).toBeNull();
@@ -308,7 +308,7 @@ describe('button weight', () => {
     expect(official().className).toContain('secondary');
     await act(async () => { fireEvent.click(within(panel()).getByRole('button', { name: 'Mark registered' })); });
     expect(official().className).toContain('primary');
-    const undo = within(panel()).getByRole('button', { name: 'Undo registration' });
+    const undo = within(panel()).getByRole('button', { name: 'Not registered?' });
     expect(undo.className).toBe('link quiet'); // a small correction, not a second button
     expect(undo.closest('.callout-date')).toBeTruthy();
   });
@@ -469,5 +469,41 @@ describe('calm filters', () => {
     const range = within(open()).getByRole('group', { name: 'Event starts' });
     expect(within(range).getByRole('textbox', { name: 'From' }).getAttribute('placeholder')).toBe('From');
     expect(within(range).getByRole('textbox', { name: 'To' }).getAttribute('placeholder')).toBe('To');
+  });
+});
+
+describe('where you are in the timeline', () => {
+  const panel = () => screen.getByRole('complementary');
+  const steps = () => within(within(panel()).getByRole('list', { name: 'Timeline' })).getAllByRole('listitem');
+
+  it('marks what has passed and what comes next, with how far off it is', async () => {
+    wideScreen();
+    await library([{ title: 'A', registrationOpen: '2027-03-01', registrationClose: '2027-03-14', eventStart: '2027-03-30' }]);
+    expect(steps().map((li) => li.className)).toEqual(['done', 'next', '']);
+    expect(steps()[1].getAttribute('aria-current')).toBe('step');
+    expect(steps()[1].textContent).toContain('In 2 days');
+    expect(steps()[2].textContent).not.toMatch(/In d+ days/);
+  });
+
+  it('does not call registering your next step once you are registered', async () => {
+    wideScreen();
+    await library([{ title: 'A', status: 'registered', registrationClose: '2027-03-14', eventStart: '2027-03-30' }]);
+    expect(steps().map((li) => li.className)).toEqual(['', 'next']);
+  });
+
+  it('says Today and Tomorrow in words', async () => {
+    wideScreen();
+    await library([{ title: 'A', registrationClose: '2027-03-12' }]);
+    expect(steps()[0].textContent).toContain('Today');
+    cleanup();
+    await library([{ title: 'B', registrationClose: '2027-03-13' }]);
+    expect(steps()[0].textContent).toContain('Tomorrow');
+  });
+
+  it('words the registered box as news, not as a fault', async () => {
+    wideScreen();
+    await library([{ title: 'A', status: 'registered', registrationClose: '2027-03-14' }]);
+    expect(within(panel()).getByText('No more registration reminders')).toBeTruthy();
+    expect(within(panel()).queryByRole('button', { name: /Undo/ })).toBeNull();
   });
 });

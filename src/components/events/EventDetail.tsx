@@ -109,13 +109,21 @@ export function EventDetail({
     `${event.type ? TYPE_LABEL[event.type] : 'Event'}${event.organizer ? ` by ${event.organizer}` : ''}`,
     event.status === 'interested' ? 'Interested' : null,
   ].filter(Boolean).join(' · ');
+  // Once you are in, registration dates are history in all but name.
+  const next = timeline.find((step) => step.at > now && !(isGoing(event.status) && step.label.startsWith('Registration')));
+  /** How far off the next step is, counted in your own calendar days. */
+  const away = (at: Date) => {
+    const day = (d: Date) => DateTime.fromJSDate(d, { zone: userTz }).startOf('day');
+    const days = Math.round(day(at).diff(day(now), 'days').days);
+    return days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`;
+  };
   const key = event.registrationClose ?? event.eventStart;
   const started = !!event.eventStart && toInstant(event.eventStart, event.timezone, 'start') <= now;
   const due = event.submissionDeadline;
   const submissionAhead = !!due && toInstant(due, event.timezone, 'end') > now;
   // Once there is nothing left to chase, the box states where you stand instead of the deadline.
   const standing = {
-    registered: ['Registered', submissionAhead ? `Submission due ${formatLocal(due)}` : 'Registration reminders are off'],
+    registered: ['Registered', submissionAhead ? `Submission due ${formatLocal(due)}` : 'No more registration reminders'],
     attended: ['Attended', 'Reminders are off'],
     skipped: ['Skipped', 'No reminders will be sent'],
   }[event.status as 'registered'];
@@ -191,8 +199,8 @@ export function EventDetail({
             <div className="callout-top">
               <b>{isGoing(event.status) && <Check size={20} aria-hidden />}{standing[0]}</b>
               {event.status === 'registered' && (
-                <button type="button" className="link quiet" aria-label="Undo registration" onClick={() => setStatus('saved')}>
-                  Undo
+                <button type="button" className="link quiet" onClick={() => setStatus('saved')}>
+                  Not registered?
                 </button>
               )}
             </div>
@@ -254,10 +262,12 @@ export function EventDetail({
                   {timeline.map((step) => {
                     const done = step.at <= now;
                     return (
-                      <li key={step.label} className={done ? 'done' : ''}>
+                      <li key={step.label} className={done ? 'done' : step === next ? 'next' : ''}
+                        aria-current={step === next ? 'step' : undefined}>
                         <strong>{step.label}</strong>
                         <span className="caption muted num">
                           {formatLocal(step.value)}
+                          {step === next && <> · <span className="away">{away(step.at)}</span></>}
                           {done && <> <Check size={12} aria-label="passed" /></>}
                         </span>
                       </li>
