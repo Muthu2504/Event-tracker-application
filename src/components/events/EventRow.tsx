@@ -1,12 +1,11 @@
 'use client';
 
-import { Check, X } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { urgencyOf } from '@/lib/domain/urgency';
 import { keyDate } from '@/lib/domain/calendar';
 import type { EventRecord } from '@/lib/domain/types';
 import { DeadlineChip } from './chips';
-import { isGoing, MODE_LABEL, STATUS_LABEL, TYPE_LABEL } from './labels';
+import { MODE_LABEL, STATUS_LABEL, TYPE_LABEL } from './labels';
 
 export const whereOf = (e: EventRecord) =>
   e.mode === 'online' || !e.location ? e.mode && MODE_LABEL[e.mode] : e.location;
@@ -42,11 +41,8 @@ export function EventRow({
       </span>
       <span className="item-due">
         {done ? (
-          // A mark here; the word only where there is no details panel beside the list.
-          <span className={`due status-${event.status}`} role="img" aria-label={STATUS_LABEL[event.status]}>
-            {isGoing(event.status) ? <Check size={14} aria-hidden /> : <X size={14} aria-hidden />}
-            <span className="due-word">{STATUS_LABEL[event.status]}</span>
-          </span>
+          // A word, not a badge: a filled tick reads as something selected.
+          <span className={`due status-${event.status}`}>{STATUS_LABEL[event.status]}</span>
         ) : (
           event.registrationClose && !far && <DeadlineChip event={event} userTz={userTz} now={now} />
         )}

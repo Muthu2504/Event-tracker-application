@@ -281,11 +281,11 @@ describe('registered at a glance', () => {
     { title: 'Thinking', registrationClose: '2027-03-15' },
   ];
 
-  it('checks the row, and turns the details box into the status', async () => {
+  it('names it on the row, and turns the details box into the status', async () => {
     wideScreen();
     await library(inputs);
     const row = (title: string) => screen.getByRole('button', { name: title }).closest('li')!;
-    expect(row('Going').querySelector('.due svg')).toBeTruthy();
+    expect(row('Going').querySelector('.due')!.textContent).toBe('Registered');
     expect(row('Thinking').querySelector('.due')).toBeNull();
     const box = screen.getByRole('complementary').querySelector('.callout-date')!;
     expect(box.className).toBe('callout-date tone-done'); // the box is the status

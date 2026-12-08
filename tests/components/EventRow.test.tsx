@@ -36,9 +36,12 @@ describe('EventRow', () => {
     expect(screen.getByLabelText('Registration closes in 2 days').textContent).toContain('2 days left');
   });
 
-  it('shows a registered check instead of a countdown', () => {
+  it('says Registered in words instead of a countdown, with no badge or icon', () => {
     setup({ registrationClose: '2027-03-14', status: 'registered' });
-    expect(screen.getByRole('img', { name: 'Registered' })).toBeTruthy();
+    const word = screen.getByText('Registered');
+    expect(word.className).toBe('due status-registered');
+    expect(word.querySelector('svg')).toBeNull();
+    expect(screen.queryByRole('img')).toBeNull();
     expect(screen.queryByText('2 days left')).toBeNull();
   });
 });

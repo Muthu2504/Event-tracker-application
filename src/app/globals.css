@@ -130,7 +130,7 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .tone-danger { background: var(--danger-bg); color: var(--danger); }
 .due { font-size: 13px; color: var(--text-muted); white-space: nowrap; }
 /* The same soft pill as an urgent deadline, in green. */
-.due.status-registered, .due.status-attended { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 0 10px 0 8px; border-radius: var(--radius-full); background: var(--success-bg); color: var(--success); font: 500 12px/16px var(--font-sans); }
+.due.status-registered, .due.status-attended { color: var(--success); font-weight: 500; }
 /* Top bar. On phones the links move to a bottom bar. */
 .skip { position: absolute; left: -9999px; }
 .skip:focus { left: var(--space-2); top: var(--space-2); z-index: 50; background: var(--surface); padding: var(--space-2); }
@@ -196,7 +196,6 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .item-title:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; }
 .item-meta { color: var(--text-muted); font-size: 13px; overflow-wrap: anywhere; }
 .item-due { grid-area: due; justify-self: start; }
-.due-word { white-space: nowrap; }
 .item-due:empty { display: none; }
 .item-due .chip.tone-neutral, .item-due .chip.tone-info, .item-due .chip.tone-closed { padding: 0; font-size: 13px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -399,10 +398,6 @@ button:disabled, input:disabled, label:has(> input:disabled) { cursor: default; 
 }
 
 /* Beside the details panel the row only hints; the panel says it in words. */
-@media (min-width: 901px) {
-  .due.status-registered, .due.status-attended, .due.status-skipped { width: 24px; height: 24px; min-height: 0; padding: 0; justify-content: center; display: inline-flex; align-items: center; border-radius: var(--radius-full); }
-  .due-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-}
 @media (min-width: 901px) {
   .split { grid-template-columns: minmax(0, 1fr) 380px; }
   /* Line the details card up with the first list card, below its group label. */

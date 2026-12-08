@@ -262,9 +262,9 @@ This week                                  small muted label
 
 - Groups, in order: Happening now, This week (7 days), Next two weeks (up to 14 days), Later, No date yet, Past. Other sort orders show one ungrouped list.
 - Date tile 48 px: the date that matters next (registration close while open, else submission or start).
-- Right side: a coloured pill when closing within 3 days ("Today", "2 days left"), plain text up to 14 days, and nothing beyond that because the date tile says it. Beside the details panel, registered and skipped are a small mark; on narrower screens the mark carries its word.
+- Right side: a coloured pill when closing within 3 days ("Today", "2 days left"), plain text up to 14 days, and nothing beyond that because the date tile says it. Registered, attended and skipped are the plain word there on every screen: soft green when going, grey for skipped. No badge, circle or icon, which would read as something selected.
 - The state or countdown sits at the right edge. A row has one action, opening the details; the official page and "Add link" are the button there, not a second icon on the row.
-- **Registered and attended** get one quiet signal in each place: a soft green mark in the list, the deadline box turned into the status in the details, a soft green mark on the calendar. No solid fills or tinted date tiles.
+- **Registered and attended** get one quiet signal in each place: the word in soft green in the list, the deadline box turned into the status in the details, a soft green mark on the calendar. No solid fills or tinted date tiles.
 - The whole row selects the event. On phones the status moves under the title.
 
 ### 6.5 Event details
