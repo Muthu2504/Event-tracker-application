@@ -11,12 +11,12 @@ export function urgencyOf(
   eventTz: string,
   userTz: string,
   now: Date,
-): { tone: Tone; label: string; srLabel: string } {
-  if (!close) return { tone: 'none', label: 'Add deadline', srLabel: 'No registration deadline. Add one' };
+): { tone: Tone; label: string; short: string; srLabel: string } {
+  if (!close) return { tone: 'none', label: 'Add deadline', short: 'Add deadline', srLabel: 'No registration deadline. Add one' };
 
   const instant = toInstant(close, eventTz, 'end');
   const left = instant.getTime() - now.getTime();
-  if (left <= 0) return { tone: 'closed', label: 'Closed', srLabel: 'Registration is closed' };
+  if (left <= 0) return { tone: 'closed', label: 'Closed', short: 'Closed', srLabel: 'Registration is closed' };
 
   const closes = DateTime.fromJSDate(instant, { zone: userTz }).setLocale('en-US');
   const today = DateTime.fromJSDate(now, { zone: userTz }).startOf('day');
@@ -25,13 +25,14 @@ export function urgencyOf(
   if (left < DAY) {
     const day = days === 0 ? 'today' : 'tomorrow';
     const time = closes.toFormat(closes.minute === 0 ? 'h a' : 'h:mm a');
-    return { tone: 'danger', label: `Closes ${day}, ${time}`, srLabel: `Registration closes ${day} at ${time}` };
+    return { tone: 'danger', label: `Closes ${day}, ${time}`, short: days === 0 ? 'Today' : 'Tomorrow', srLabel: `Registration closes ${day} at ${time}` };
   }
 
   const unit = days === 1 ? 'day' : 'days';
   const srLabel = `Registration closes in ${days} ${unit}`;
-  if (days > 14) return { tone: 'neutral', label: `Closes ${closes.toFormat('LLL d')}`, srLabel };
-  return { tone: days <= 3 ? 'warning' : 'info', label: `${days} ${unit} left`, srLabel };
+  const short = `${days} ${unit} left`;
+  if (days > 14) return { tone: 'neutral', label: `Closes ${closes.toFormat('LLL d')}`, short, srLabel };
+  return { tone: days <= 3 ? 'warning' : 'info', label: short, short, srLabel };
 }
 
 export function isClosingSoon(e: EventRecord, now: Date): boolean {

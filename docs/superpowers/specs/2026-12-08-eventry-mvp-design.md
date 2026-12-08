@@ -77,7 +77,7 @@ The event detail shows every saved fact: all dates and deadlines, fee, mode, loc
 
 - **Always visible:** Title (required), Event link, Registration closes (date, optional time).
 - **Under "More details":** Type, organizer, description, mode, location, country, fee (free or amount and currency), event start and end, registration opens, submission deadline, result date, timezone, cover image URL, tags, notes.
-- Only Title is required. Without a registration deadline, show "No deadline found. Add one to get reminders."
+- Only Title is required. Without a registration deadline, show "Add a deadline to get reminders."
 - The event link must start with http or https. Links are never fetched by the server.
 - If the same link (ignoring `utm_*` parameters) is already saved, say so and offer Open or Save anyway.
 - After saving, a toast states when the reminders will be sent.

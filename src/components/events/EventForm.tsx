@@ -4,7 +4,10 @@ import { TriangleAlert } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { EVENT_TYPES, MODES, type EventRecord, type LocalDateTime } from '@/lib/domain/types';
 import type { Result } from '@/lib/server/events';
+import { Choices } from '@/components/ui/Choices';
+import { DateInput } from '@/components/ui/DateInput';
 import { Dialog } from '@/components/ui/Dialog';
+import { TimeInput } from '@/components/ui/TimeInput';
 import { MODE_LABEL, TYPE_LABEL } from './labels';
 import { zoneOptions } from './zones';
 
@@ -51,10 +54,9 @@ function DateField({
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <div className="date-pair">
-        <input id={id} type="date" className="input" value={date} aria-invalid={!!error}
-          onChange={(e) => onChange(join(e.target.value, time))} />
-        <input type="time" className="input" value={time} aria-label={`${label} time (optional)`} disabled={!date}
-          onChange={(e) => onChange(join(date, e.target.value))} />
+        <DateInput id={id} label={label} value={date} invalid={!!error} onChange={(d) => onChange(join(d, time))} />
+        <TimeInput value={time} aria-label={`${label} time (optional)`} placeholder="Time" disabled={!date}
+          onChange={(t) => onChange(join(date, t))} />
       </div>
       {error && <p className="error-text">{error}</p>}
     </div>
@@ -130,6 +132,12 @@ export function EventForm({
       {errors[key] && <p className="error-text">{errors[key]}</p>}
     </div>
   );
+  const choices = (key: string, label: string, options: string[][]) => (
+    <div>
+      <Choices label={label} value={values[key]} options={[['', 'Not set'], ...options]} onChange={(v) => set(key, v)} />
+      {errors[key] && <p className="error-text">{errors[key]}</p>}
+    </div>
+  );
   const area = (key: string, label: string) => (
     <div className="field">
       <label htmlFor={`${prefix}${key}`}>{label}</label>
@@ -146,30 +154,46 @@ export function EventForm({
         <DateField label="Registration closes" value={values.registrationClose} error={errors.registrationClose}
           onChange={(v) => set('registrationClose', v)} />
         {!values.registrationClose && (
-          <p className="hint">No deadline found. Add one to get reminders.</p>
+          <p className="hint">Add a deadline to get reminders.</p>
         )}
 
         <details className="more-details" open={more} onToggle={(e) => setMore(e.currentTarget.open)}>
           <summary>More details</summary>
           <div className="form">
-            {select('type', 'Type', [['', 'Choose a type'], ...EVENT_TYPES.map((t): [string, string] => [t, TYPE_LABEL[t]])])}
-            {field('organizer', 'Organizer')}
-            {area('description', 'Description')}
-            <div className="two-up">
-              {select('mode', 'Mode', [['', 'Not set'], ...MODES.map((m): [string, string] => [m, MODE_LABEL[m]])])}
-              {field('location', 'Location')}
-              {field('country', 'Country')}
-              {select('feeType', 'Fee', [['', 'Not set'], ['free', 'Free'], ['paid', 'Paid']])}
-              {values.feeType === 'paid' && field('feeAmount', 'Amount', { inputMode: 'decimal' })}
-              {values.feeType === 'paid' && field('currency', 'Currency')}
-            </div>
-            {DATE_FIELDS.map(([key, label]) => (
-              <DateField key={key} label={label} value={values[key]} error={errors[key]} onChange={(v) => set(key, v)} />
-            ))}
-            {select('timezone', 'Timezone of these dates', zoneOptions(values.timezone).map((z): [string, string] => [z, z]))}
-            {field('imageUrl', 'Cover image link', { type: 'url' })}
-            {field('tags', 'Tags, separated by commas')}
-            {area('notes', 'Notes')}
+            <section>
+              <h3>About</h3>
+              {choices('type', 'Type', EVENT_TYPES.map((t) => [t, TYPE_LABEL[t]]))}
+              {field('organizer', 'Organizer')}
+              {area('description', 'Description')}
+            </section>
+            <section>
+              <h3>Where and cost</h3>
+              {choices('mode', 'Mode', MODES.map((m) => [m, MODE_LABEL[m]]))}
+              <div className="two-up">
+                {field('location', 'Location')}
+                {field('country', 'Country')}
+              </div>
+              {choices('feeType', 'Fee', [['free', 'Free'], ['paid', 'Paid']])}
+              {values.feeType === 'paid' && (
+                <div className="two-up">
+                  {field('feeAmount', 'Amount', { inputMode: 'decimal' })}
+                  {field('currency', 'Currency')}
+                </div>
+              )}
+            </section>
+            <section>
+              <h3>Other dates</h3>
+              {DATE_FIELDS.map(([key, label]) => (
+                <DateField key={key} label={label} value={values[key]} error={errors[key]} onChange={(v) => set(key, v)} />
+              ))}
+              {select('timezone', 'Timezone of these dates', zoneOptions(values.timezone).map((z): [string, string] => [z, z]))}
+            </section>
+            <section>
+              <h3>Extras</h3>
+              {field('imageUrl', 'Cover image link', { type: 'url' })}
+              {field('tags', 'Tags, separated by commas')}
+              {area('notes', 'Notes')}
+            </section>
           </div>
         </details>
 

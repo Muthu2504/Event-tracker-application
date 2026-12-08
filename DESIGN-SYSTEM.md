@@ -10,6 +10,8 @@ Version 0.2: the neutral redesign approved on 2026-12-08. Builds on sections 8 t
 2. Colour appears only for urgency, selection and the main action. Everything else is neutral.
 3. Colour never carries meaning alone: pair it with text.
 4. Show the few things needed now; keep the rest one click away.
+5. **Say it once.** A fact appears in one place on a screen. Do not restate a date next to itself, repeat a status the panel already shows, or pop up what is already visible.
+6. **No browser-drawn controls** for choosing: use Choices, the date and time inputs, and the styled dropdown.
 
 ---
 
@@ -218,12 +220,15 @@ Each dot has a text alternative ("Found", "Guessed", "Missing").
 
 States: default, hover, pressed, focus, disabled (50% opacity), loading (spinner replaces the icon, width stays the same).
 
-### 6.2 Input, select, date picker
+### 6.2 Inputs and choosing
 
-- `surface` fill, 1 px `border-strong`, `radius-sm`, height 40 (48 on mobile).
+- `surface` fill, 1 px `field-border`, `radius-sm`, height 40 (44 on touch).
 - Label above, helper or error below. Placeholders never replace labels.
-- Error: `danger` border, icon and message.
-- Date picker accepts typing and shows the timezone.
+- **Choices** (a few options): all in view as chips, "Not set" or "Any" first.
+- **Dropdown** (long lists only, such as timezone): the app's menu style.
+- **Date:** type it ("20 Mar 2027", "20/3/2027") or pick from the app's calendar. Arrows move by day and week, Page Up and Down by month, Esc closes.
+- **Time:** typed ("6 PM", "18:30").
+- Long forms are split into short named sections, with the actions always in view.
 
 ### 6.3 Chip
 
@@ -243,8 +248,9 @@ This week                                  small muted label
 
 - Groups, in order: Happening now, This week (7 days), Next two weeks (21 days), Later, No date yet, Past. Other sort orders show one ungrouped list.
 - Date tile 48 px: the date that matters next (registration close while open, else submission or start).
-- Right side: a coloured pill only when closing within 3 days; otherwise plain muted text. Skipped shows its word.
-- **Registered and attended** get one quiet signal in each place: a soft green pill with a check in the list, the deadline box turned into the status in the details, a soft green mark on the calendar. No solid fills or tinted date tiles.
+- Right side: a coloured pill when closing within 3 days ("Today", "2 days left"), plain text up to 14 days, and nothing beyond that because the date tile says it. Beside the details panel, registered and skipped are a small mark; on narrower screens the mark carries its word.
+- The official-page icon appears on hover or focus on desktop, and is always visible on touch.
+- **Registered and attended** get one quiet signal in each place: a soft green mark in the list, the deadline box turned into the status in the details, a soft green mark on the calendar. No solid fills or tinted date tiles.
 - A quiet icon opens the official page, or offers to add the link.
 - The whole row selects the event. On phones the status moves under the title.
 

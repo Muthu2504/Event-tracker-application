@@ -19,6 +19,15 @@ describe('urgencyOf', () => {
     expect(urgencyOf(close, IST, IST, now)).toMatchObject({ tone, label });
   });
 
+  it('has a short form that does not repeat the date or time', () => {
+    const short = (close: string) => urgencyOf(close, IST, IST, now).short;
+    expect(short('2027-03-12T18:00')).toBe('Today');
+    expect(short('2027-03-13T09:00')).toBe('Tomorrow');
+    expect(short('2027-03-14')).toBe('2 days left');
+    expect(short('2027-03-28')).toBe('16 days left');
+    expect(short('2027-03-11')).toBe('Closed');
+  });
+
   it('gives screen readers a full sentence', () => {
     expect(urgencyOf('2027-03-14', IST, IST, now).srLabel).toBe('Registration closes in 2 days');
   });

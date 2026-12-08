@@ -182,10 +182,7 @@ export function Library({
   const onStatus = (id: string, status: Status) => {
     setOpenId(id); // stay on it, even if a filter now hides its row
     optimistic(id, { status });
-    void change(
-      () => actions.setStatus(id, status),
-      () => (status === 'registered' ? { message: "Nice. We'll stop the deadline reminders." } : null),
-    );
+    void change(() => actions.setStatus(id, status));
   };
   const onReminder = (id: string, kind: ReminderKind, on: boolean) => {
     const current = events.find((e) => e.id === id)!.disabledReminders.filter((k) => k !== kind);
@@ -310,7 +307,7 @@ export function Library({
       )}
 
       <header className="page-head">
-        <h1 className="h1">{calendar ? 'Calendar' : 'Your events'}</h1>
+        <h1 className="h1">{calendar ? DateTime.fromISO(`${month}-01`).setLocale('en-US').toFormat('LLLL yyyy') : 'Your events'}</h1>
         {events.length > 0 && (
           <div className={`controls${calendar ? ' end' : ''}`}>
             {!searchSlot && search}

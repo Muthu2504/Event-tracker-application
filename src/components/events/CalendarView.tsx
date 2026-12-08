@@ -24,7 +24,6 @@ export function CalendarView({
   return (
     <div className="calendar">
       <div className="month-bar">
-        <h2 className="h2">{day(`${month}-01`).toFormat('LLLL yyyy')}</h2>
         <button type="button" className="btn secondary icon" aria-label="Previous month" onClick={() => onMonth(addMonths(month, -1))}>
           <ChevronLeft size={18} aria-hidden />
         </button>

@@ -15,12 +15,12 @@ export function DeadlineChip({
   now: Date;
   size?: 'sm' | 'lg';
 }) {
-  const { tone, label, srLabel } = urgencyOf(event.registrationClose, event.timezone, userTz, now);
+  const { tone, short, srLabel } = urgencyOf(event.registrationClose, event.timezone, userTz, now);
   const Icon = TONE_ICON[tone];
   return (
     <span className={`chip tone-${tone}${size === 'lg' ? ' large' : ''}`} role="img" aria-label={srLabel}>
       <Icon size={16} aria-hidden />
-      {label}
+      {short}
     </span>
   );
 }

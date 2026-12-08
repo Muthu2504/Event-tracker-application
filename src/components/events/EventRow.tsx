@@ -1,7 +1,8 @@
 'use client';
 
-import { ArrowUpRight, Check, Link2 } from 'lucide-react';
+import { ArrowUpRight, Check, Link2, X } from 'lucide-react';
 import { DateTime } from 'luxon';
+import { urgencyOf } from '@/lib/domain/urgency';
 import { keyDate } from '@/lib/domain/calendar';
 import type { EventRecord } from '@/lib/domain/types';
 import { DeadlineChip } from './chips';
@@ -24,6 +25,8 @@ export function EventRow({
   const date = key ? DateTime.fromISO(key.slice(0, 10)).setLocale('en-US') : null;
   const done = ['registered', 'attended', 'skipped'].includes(event.status);
   const where = whereOf(event);
+  // Far-off deadlines need no words: the date tile already shows the day.
+  const far = urgencyOf(event.registrationClose, event.timezone, userTz, now).tone === 'neutral';
 
   return (
     <li className={`item${selected ? ' selected' : ''}`}>
@@ -40,12 +43,13 @@ export function EventRow({
       </span>
       <span className="item-due">
         {done ? (
-          <span className={`due status-${event.status}`}>
-            {isGoing(event.status) && <Check size={14} aria-hidden />}
-            {STATUS_LABEL[event.status]}
+          // A mark here; the word only where there is no details panel beside the list.
+          <span className={`due status-${event.status}`} role="img" aria-label={STATUS_LABEL[event.status]} title={STATUS_LABEL[event.status]}>
+            {isGoing(event.status) ? <Check size={14} aria-hidden /> : <X size={14} aria-hidden />}
+            <span className="due-word">{STATUS_LABEL[event.status]}</span>
           </span>
         ) : (
-          event.registrationClose && <DeadlineChip event={event} userTz={userTz} now={now} />
+          event.registrationClose && !far && <DeadlineChip event={event} userTz={userTz} now={now} />
         )}
       </span>
       {event.sourceUrl ? (

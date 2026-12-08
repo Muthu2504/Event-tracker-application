@@ -1,5 +1,6 @@
 'use client';
 
+import { TimeInput } from '@/components/ui/TimeInput';
 import { useEffect, useState } from 'react';
 import { REMINDER_KINDS, type ReminderKind } from '@/lib/domain/types';
 import { KIND_LABEL } from './events/labels';
@@ -63,7 +64,7 @@ export function SettingsForm({
         </div>
         <div className="field">
           <label htmlFor="time">Send at</label>
-          <input id="time" type="time" className="input" required value={time} onChange={(e) => setTime(e.target.value)} />
+          <TimeInput id="time" required value={time} onChange={setTime} />
         </div>
         {REMINDER_KINDS.map((kind) => (
           <div className="field" key={kind}>

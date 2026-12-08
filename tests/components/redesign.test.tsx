@@ -133,7 +133,7 @@ describe('add form', () => {
     await library();
     fireEvent(window, new Event('eventry:add'));
     const form = screen.getByRole('dialog', { name: 'Add event' });
-    expect(within(form).getByLabelText('Type').closest('details')).toBeTruthy();
+    expect(within(form).getByRole('group', { name: 'Type', hidden: true }).closest('details')).toBeTruthy();
     for (const label of ['Title', 'Event link', 'Registration closes']) {
       expect(within(form).getByLabelText(label).closest('details')).toBeNull();
     }
@@ -309,5 +309,34 @@ describe('button weight', () => {
     const undo = within(panel()).getByRole('button', { name: 'Undo registration' });
     expect(undo.className).toBe('link quiet'); // a small correction, not a second button
     expect(undo.closest('.callout-date')).toBeTruthy();
+  });
+});
+
+describe('say it once', () => {
+  const panel = () => screen.getByRole('complementary');
+
+  it('leaves the date to the date tile when the deadline is far off', async () => {
+    await library([{ title: 'Far', registrationClose: '2027-04-20' }]);
+    expect(screen.getByRole('button', { name: 'Far' }).closest('li')!.querySelector('.item-due')!.textContent).toBe('');
+  });
+
+  it('puts mode and country in one line, and the timezone only when it differs', async () => {
+    wideScreen();
+    await library([{ title: 'A', mode: 'offline', location: 'Chennai', country: 'India', registrationClose: '2027-03-14' }]);
+    expect(within(panel()).getByText(/Chennai, India/)).toBeTruthy();
+    for (const label of ['Mode', 'Country', 'Timezone']) expect(within(panel()).queryByText(label)).toBeNull();
+  });
+
+  it('does not pop up what the status box already says', async () => {
+    wideScreen();
+    await library();
+    await act(async () => { fireEvent.click(within(panel()).getByRole('button', { name: 'Mark registered' })); });
+    expect(screen.queryByText(/stop the deadline reminders/)).toBeNull();
+  });
+
+  it('titles the calendar with the month only', async () => {
+    await library(events, 'calendar');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('March 2027');
+    expect(screen.queryByRole('heading', { name: 'Calendar' })).toBeNull();
   });
 });

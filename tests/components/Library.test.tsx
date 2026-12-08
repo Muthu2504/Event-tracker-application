@@ -36,7 +36,7 @@ describe('adding', () => {
   it('saves an event and says when reminders will arrive', async () => {
     const h = await setup();
     fireEvent.keyDown(window, { key: 'n' });
-    expect(within(dialog(/Add event/)).getByText('No deadline found. Add one to get reminders.')).toBeTruthy();
+    expect(within(dialog(/Add event/)).getByText('Add a deadline to get reminders.')).toBeTruthy();
     type('Title', 'Build Weekend');
     type('Registration closes', '2027-03-20');
     fireEvent.click(within(dialog(/Add event/)).getByRole('button', { name: 'Save event' }));

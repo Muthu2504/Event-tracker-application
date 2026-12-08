@@ -9,7 +9,6 @@ import { urgencyOf } from '@/lib/domain/urgency';
 import type { ReminderRow } from '@/lib/server/store';
 import { Dialog } from '@/components/ui/Dialog';
 import { DeadlineChip, OfficialPageButton } from './chips';
-import { whereOf } from './EventRow';
 import { dateRange, feeLabel, formatLocal, isGoing, KIND_LABEL, MODE_LABEL, TYPE_LABEL } from './labels';
 
 const MILESTONES = [
@@ -67,17 +66,22 @@ export function EventDetail({
     return value ? [{ label, value, at: toInstant(value, event.timezone, edge) }] : [];
   }).sort((a, b) => a.at.getTime() - b.at.getTime());
 
+  // Each fact appears once: mode and place are in the line under the title.
   const facts: [string, string | null][] = [
     ['Event dates', dateRange(event)],
     ['Fee', feeLabel(event)],
-    ['Mode', event.mode && MODE_LABEL[event.mode]],
-    ['Location', event.mode === 'online' ? event.location : null], // otherwise it is in the subtitle
-    ['Country', event.country],
-    ['Timezone', timeline.length ? event.timezone : null],
+    ['Location', event.mode === 'online' ? event.location : null],
+    ['Timezone', timeline.length && event.timezone !== userTz ? event.timezone : null],
   ];
+  const place = event.mode === 'online'
+    ? ['Online', event.country].filter(Boolean).join(', ')
+    : [
+        [event.location, event.country && !event.location?.includes(event.country) ? event.country : null].filter(Boolean).join(', '),
+        event.mode === 'hybrid' || !event.location ? event.mode && MODE_LABEL[event.mode] : null,
+      ].filter(Boolean).join(' · ');
   const subtitle = [
     `${event.type ? TYPE_LABEL[event.type] : 'Event'}${event.organizer ? ` by ${event.organizer}` : ''}`,
-    whereOf(event),
+    place,
     event.status === 'interested' ? 'Interested' : null,
   ].filter(Boolean).join(' · ');
   const key = event.registrationClose ?? event.eventStart;
@@ -146,26 +150,33 @@ export function EventDetail({
           onError={() => setBroken(event.imageUrl)} />
       )}
 
+      {/* Two lines in every status, so changing it moves nothing. */}
       <div className={`callout-date tone-${tone}`}>
-        <div className="callout-top">
-          <span className="muted">
-            {standing ? 'Your status' : event.registrationClose ? 'Registration closes' : event.eventStart ? 'Event starts' : 'Deadline'}
-          </span>
-          {event.status === 'registered' && (
-            <button type="button" className="link quiet" aria-label="Undo registration" onClick={() => setStatus('saved')}>
-              Undo
-            </button>
-          )}
-        </div>
         {standing ? (
-          <b>{isGoing(event.status) && <Check size={20} aria-hidden />}{standing[0]}</b>
-        ) : key ? <b>{formatLocal(key)}</b> : (
-          <button type="button" className="link" onClick={() => onEdit(event.id)}>Add a deadline</button>
+          <>
+            <div className="callout-top">
+              <b>{isGoing(event.status) && <Check size={20} aria-hidden />}{standing[0]}</b>
+              {event.status === 'registered' && (
+                <button type="button" className="link quiet" aria-label="Undo registration" onClick={() => setStatus('saved')}>
+                  Undo
+                </button>
+              )}
+            </div>
+            <span className="muted">{standing[1]}</span>
+          </>
+        ) : (
+          <>
+            <div className="callout-top">
+              <span className="muted">
+                {event.registrationClose ? 'Registration closes' : event.eventStart ? 'Event starts' : 'Deadline'}
+              </span>
+              {event.registrationClose && <DeadlineChip event={event} userTz={userTz} now={now} />}
+            </div>
+            {key ? <b>{formatLocal(key)}</b> : (
+              <button type="button" className="link" onClick={() => onEdit(event.id)}>Add a deadline</button>
+            )}
+          </>
         )}
-        {/* Always one line here, so a status change does not move the page. */}
-        <div className="callout-note">
-          {standing ? standing[1] : event.registrationClose && <DeadlineChip event={event} userTz={userTz} now={now} />}
-        </div>
       </div>
 
       <div className="detail-actions">

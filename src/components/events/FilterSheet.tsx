@@ -1,6 +1,8 @@
 'use client';
 
 import { useId } from 'react';
+import { Choices } from '@/components/ui/Choices';
+import { DateInput } from '@/components/ui/DateInput';
 import { Dialog } from '@/components/ui/Dialog';
 import type { Query } from '@/lib/domain/query';
 import { MODES, STATUSES } from '@/lib/domain/types';
@@ -10,29 +12,6 @@ import { MODE_LABEL, STATUS_LABEL } from './labels';
 export const SHEET_KEYS = ['mode', 'cost', 'status', 'country', 'tag', 'from', 'to'] as const;
 
 const SORTS = [['deadline', 'Deadline'], ['date', 'Event date'], ['added', 'Recently added'], ['name', 'Name']];
-
-/** One row of choices, one tap each. */
-function Choices({
-  label, value, options, onChange,
-}: {
-  label: string;
-  value: string;
-  options: string[][];
-  onChange: (value: string) => void;
-}) {
-  const name = useId();
-  return (
-    <fieldset className="choices">
-      <legend>{label}</legend>
-      {options.map(([option, text]) => (
-        <label key={option}>
-          <input type="radio" name={name} checked={value === option} onChange={() => onChange(option)} />
-          <span>{text}</span>
-        </label>
-      ))}
-    </fieldset>
-  );
-}
 
 export function FilterSheet({
   query, countries, tags, sortable, results, onChange, onClose,
@@ -46,6 +25,7 @@ export function FilterSheet({
   onChange: (patch: Partial<Query>) => void;
   onClose: () => void;
 }) {
+  const prefix = useId();
   const choices = (key: 'mode' | 'cost' | 'status' | 'country' | 'tag', label: string, options: string[][]) => (
     <Choices label={label} value={query[key] ?? ''} options={[['', 'Any'], ...options]}
       onChange={(value) => onChange({ [key]: value || undefined })} />
@@ -63,11 +43,11 @@ export function FilterSheet({
         <fieldset className="date-range">
           <legend>Starts</legend>
           {(['from', 'to'] as const).map((key) => (
-            <label key={key}>
-              <span>{key === 'from' ? 'From' : 'To'}</span>
-              <input className="input" type="date" value={query[key] ?? ''}
-                onChange={(e) => onChange({ [key]: e.target.value || undefined })} />
-            </label>
+            <div key={key} className="range-end">
+              <label htmlFor={`${prefix}${key}`}>{key === 'from' ? 'From' : 'To'}</label>
+              <DateInput id={`${prefix}${key}`} label={key === 'from' ? 'From' : 'To'} value={query[key] ?? ''}
+                onChange={(v) => onChange({ [key]: v && v !== 'invalid' ? v : undefined })} />
+            </div>
           ))}
         </fieldset>
         {sortable && (
