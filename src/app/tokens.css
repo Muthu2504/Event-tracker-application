@@ -1,0 +1,68 @@
+:root {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+
+  --bg: #F8F8FA;
+  --surface: #FFFFFF;
+  --surface-sunken: #F0F0F4;
+  --border: #E3E3E9;
+  --border-strong: #85858F;
+  --text: #18181F;
+  --text-muted: #545463;
+  --accent: #4F46E5;
+  --accent-hover: #4338CA;
+  --accent-subtle: #EEF2FF;
+  --on-accent: #FFFFFF;
+
+  --success: #166534;  --success-bg: #ECFDF3;  --success-border: #BBF7D0;
+  --info: #075985;     --info-bg: #EFF8FF;     --info-border: #BAE6FD;
+  --warning: #92400E;  --warning-bg: #FFF8EB;  --warning-border: #FDE68A;
+  --danger: #B91C1C;   --danger-bg: #FEF2F2;   --danger-border: #FECACA;
+
+  --type-hackathon: #7C3AED;
+  --type-designathon: #DB2777;
+  --type-conference: #2563EB;
+  --type-expo: #0F766E;
+  --type-workshop: #A16207;
+  --type-competition: #C2410C;
+  --type-meetup: #4D7C0F;
+
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-6: 24px; --space-8: 32px; --space-12: 48px;
+
+  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-full: 999px;
+
+  --shadow-1: 0 2px 8px rgb(24 24 31 / 0.08);
+  --shadow-2: 0 8px 24px rgb(24 24 31 / 0.12);
+  --shadow-3: 0 16px 48px rgb(24 24 31 / 0.18);
+
+  --duration-fast: 150ms; --duration-base: 200ms; --duration-slow: 250ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-theme="dark"] {
+  --bg: #111116;
+  --surface: #18181F;
+  --surface-sunken: #22222B;
+  --border: #2F2F3A;
+  --border-strong: #6E6E7E;
+  --text: #F0F0F4;
+  --text-muted: #B4B4C0;
+  --accent: #A5B4FC;
+  --accent-hover: #C7D2FE;
+  --accent-subtle: #23234A;
+  --on-accent: #18181F;
+
+  --success: #86EFAC;  --success-bg: #0F2A1A;  --success-border: #1F5133;
+  --info: #7DD3FC;     --info-bg: #0C2536;     --info-border: #164A66;
+  --warning: #FCD34D;  --warning-bg: #2E2208;  --warning-border: #5C4310;
+  --danger: #FCA5A5;   --danger-bg: #331316;   --danger-border: #6B242A;
+
+  --type-hackathon: #C4B5FD;
+  --type-designathon: #F9A8D4;
+  --type-conference: #93C5FD;
+  --type-expo: #5EEAD4;
+  --type-workshop: #FDE047;
+  --type-competition: #FDBA74;
+  --type-meetup: #BEF264;
+}
