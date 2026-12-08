@@ -45,7 +45,7 @@ export function applies(kind: ReminderKind, e: Pick<EventRecord, 'status' | 'dis
   return APPLIES[kind].includes(e.status) && !e.disabledReminders.includes(kind);
 }
 
-function deadlineOf(kind: ReminderKind, e: EventRecord): Date | null {
+export function deadlineOf(kind: ReminderKind, e: EventRecord): Date | null {
   const value =
     kind === 'registration' ? e.registrationClose : kind === 'submission' ? e.submissionDeadline : e.eventStart;
   return value ? toInstant(value, e.timezone, kind === 'event_start' ? 'start' : 'end') : null;
