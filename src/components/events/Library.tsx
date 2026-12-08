@@ -19,7 +19,7 @@ import { FilterSheet, SHEET_KEYS } from './FilterSheet';
 import { useMemory } from './LibraryMemory';
 import { TypeMenu } from './TypeMenu';
 
-const TABS = [['upcoming', 'Upcoming'], ['ongoing', 'Ongoing'], ['past', 'Past'], ['all', 'All']] as const;
+const TABS = [['all', 'All'], ['upcoming', 'Upcoming'], ['ongoing', 'Ongoing'], ['past', 'Past']] as const;
 const FILTER_KEYS = ['type', 'mode', 'cost', 'status', 'country', 'tag', 'from', 'to'] as const;
 const DEFAULT_QUERY: Query = { tab: 'upcoming', search: '', sort: 'deadline' };
 

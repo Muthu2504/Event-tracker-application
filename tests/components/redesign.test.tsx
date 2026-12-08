@@ -526,3 +526,28 @@ describe('place and passed steps', () => {
     expect(passed.querySelector('.sr-only')!.textContent).toBe(', passed');
   });
 });
+
+describe('official page without a link', () => {
+  const panel = () => screen.getByRole('complementary');
+
+  it('keeps the button in view, switched off, with the way to fix it', async () => {
+    wideScreen();
+    await library([{ title: 'No link', registrationClose: '2027-03-14' }]);
+    const official = within(panel()).getByRole('button', { name: 'Official page' });
+    expect(official.getAttribute('aria-disabled')).toBe('true');
+    expect(within(panel()).getByText(/No link yet/)).toBeTruthy();
+    fireEvent.click(official);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Add link' }));
+    expect(screen.getByRole('dialog', { name: 'Edit event' })).toBeTruthy();
+  });
+});
+
+describe('tab order', () => {
+  it('puts All first and still opens on Upcoming', async () => {
+    await library();
+    const tabs = within(screen.getByRole('tablist', { name: 'When' })).getAllByRole('tab');
+    expect(tabs.map((t) => t.textContent!.split(' ')[0])).toEqual(['All', 'Upcoming', 'Ongoing', 'Past']);
+    expect(tabs[1].getAttribute('aria-selected')).toBe('true');
+  });
+});

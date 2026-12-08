@@ -1,6 +1,6 @@
 'use client';
 
-import { AlarmClock, Calendar, CalendarPlus, CircleSlash, Clock, ExternalLink, Hourglass, Link2 } from 'lucide-react';
+import { AlarmClock, Calendar, CalendarPlus, CircleSlash, Clock, ExternalLink, Hourglass } from 'lucide-react';
 import { type EventRecord } from '@/lib/domain/types';
 import { urgencyOf, type Tone } from '@/lib/domain/urgency';
 
@@ -32,11 +32,17 @@ export function OfficialPageButton({
   onAddLink: () => void;
   main?: boolean;
 }) {
+  // Always in view, so you know where it will be; the line below says why it is off.
   if (!url) {
     return (
-      <button type="button" className="btn secondary" onClick={onAddLink}>
-        <Link2 size={16} aria-hidden /> Add link
-      </button>
+      <>
+        <button type="button" className="btn secondary" aria-disabled="true">
+          Official page <ExternalLink size={16} aria-hidden />
+        </button>
+        <p className="no-link">
+          No link yet. <button type="button" className="link" onClick={onAddLink}>Add link</button>
+        </p>
+      </>
     );
   }
   return (
