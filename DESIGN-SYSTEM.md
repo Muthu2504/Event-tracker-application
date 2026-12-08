@@ -245,7 +245,7 @@ This week                                  small muted label
 
 ### 6.5 Event details
 
-Order: title with a "more" menu (Edit, Copy link, Delete), deadline box, **Mark registered** (main action) and **Official page**, facts, description, then Timeline, Reminders, and Notes and tags, each folded away. The deadline box turns red or amber only while there is still something to do.
+Order: title with a "more" menu (Edit, Copy link, Delete), deadline box, **status switch** (four choices in view, one tap each; Interested gives way to Attended once the event has started), **Official page** (main button), facts, description, then Timeline, Reminders, and Notes and tags, each folded away. The deadline box turns red or amber only while there is still something to do, and keeps the same height in every status.
 
 ### 6.6 Overlays and feedback
 

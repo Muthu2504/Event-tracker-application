@@ -1,19 +1,14 @@
 'use client';
 
-import {
-  AlarmClock, Award, Bookmark, Calendar, CalendarPlus, Check, CircleSlash, Clock, ExternalLink, Hourglass, Link2, Star, X,
-} from 'lucide-react';
-import { STATUSES, type EventRecord, type Status } from '@/lib/domain/types';
+import { AlarmClock, Calendar, CalendarPlus, CircleSlash, Clock, ExternalLink, Hourglass, Link2 } from 'lucide-react';
+import { useId } from 'react';
+import { type EventRecord, type Status } from '@/lib/domain/types';
 import { urgencyOf, type Tone } from '@/lib/domain/urgency';
 import { STATUS_LABEL } from './labels';
 
 const TONE_ICON: Record<Tone, typeof Calendar> = {
   neutral: Calendar, info: Clock, warning: Hourglass, danger: AlarmClock, closed: CircleSlash, none: CalendarPlus,
 };
-const STATUS_ICON: Record<Status, typeof Calendar> = {
-  saved: Bookmark, interested: Star, registered: Check, skipped: X, attended: Award,
-};
-
 export function DeadlineChip({
   event, userTz, now, size = 'sm',
 }: {
@@ -32,17 +27,30 @@ export function DeadlineChip({
   );
 }
 
-export function StatusMenu({ value, onChange }: { value: Status; onChange: (status: Status) => void }) {
-  const Icon = STATUS_ICON[value];
+/** Every choice in view, one tap each. Always four, so nothing moves on a change. */
+export function StatusPicker({
+  value, started, onChange,
+}: {
+  value: Status;
+  started: boolean;
+  onChange: (status: Status) => void;
+}) {
+  const name = useId();
+  const options: Status[] = started || value === 'attended'
+    ? [value === 'interested' ? 'interested' : 'saved', 'registered', 'attended', 'skipped']
+    : ['saved', 'interested', 'registered', 'skipped'];
   return (
-    <span className={`chip status status-${value}`}>
-      <Icon size={16} aria-hidden />
-      <select aria-label="Status" value={value} onChange={(e) => onChange(e.target.value as Status)}>
-        {STATUSES.map((s) => (
-          <option key={s} value={s}>{STATUS_LABEL[s]}</option>
+    <fieldset className="status-picker">
+      <legend>Your status</legend>
+      <div>
+        {options.map((status) => (
+          <label key={status} className={`status-${status}`}>
+            <input type="radio" name={name} checked={value === status} onChange={() => onChange(status)} />
+            <span>{STATUS_LABEL[status]}</span>
+          </label>
         ))}
-      </select>
-    </span>
+      </div>
+    </fieldset>
   );
 }
 
@@ -60,7 +68,7 @@ export function OfficialPageButton({
     );
   }
   return (
-    <a className="btn secondary" href={url} target="_blank" rel="noopener noreferrer">
+    <a className="btn primary" href={url} target="_blank" rel="noopener noreferrer">
       Official page <ExternalLink size={16} aria-hidden />
     </a>
   );

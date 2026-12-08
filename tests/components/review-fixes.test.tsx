@@ -154,7 +154,7 @@ describe('Undo', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete A' }));
     await screen.findByText('Event deleted.');
     openDetail('B');
-    await act(async () => { fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'interested' } }); });
+    await act(async () => { fireEvent.click(screen.getByRole('radio', { name: 'Interested' })); });
     expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
   });
 });

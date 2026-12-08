@@ -7,6 +7,7 @@
 }
 /* Native pickers and scrollbars follow the theme. */
 [data-theme="dark"] { color-scheme: dark; }
+html { scrollbar-gutter: stable; }
 
 @theme inline {
   --color-bg: var(--bg);
@@ -53,7 +54,6 @@ body { background: var(--bg); color: var(--text); font-family: var(--font-sans);
 .btn.icon { width: 40px; padding: 0; }
 .btn.primary { background: var(--accent); color: var(--on-accent); }
 .btn.primary:hover { background: var(--accent-hover); }
-.btn.primary.done { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
 .btn.secondary { background: var(--surface); border-color: var(--border); }
 .btn.secondary:hover, .btn.ghost:hover { background: var(--surface-sunken); }
 .btn.destructive { background: var(--danger); color: var(--surface); }
@@ -91,13 +91,17 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .tone-danger { background: var(--danger-bg); color: var(--danger); }
 .due { font-size: 13px; color: var(--text-muted); white-space: nowrap; }
 .due.status-registered, .due.status-attended { color: var(--success); }
-.chip.status { min-height: 32px; background: var(--surface-sunken); }
-.chip.status svg { display: block; }
-.status select { background: transparent; color: inherit; font: inherit; border: 0; cursor: pointer; height: 28px; }
-.status option { background: var(--surface); color: var(--text); }
-.chip.status-interested { background: var(--accent-subtle); color: var(--accent); }
-.chip.status-registered, .chip.status-attended { background: var(--success-bg); color: var(--success); }
-.chip.status-skipped { color: var(--text-muted); }
+.status-picker { border: 0; min-width: 0; }
+.status-picker legend { color: var(--text-muted); font-size: 12px; margin-bottom: 6px; }
+.status-picker > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 3px; background: var(--surface-sunken); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.status-picker label { position: relative; cursor: pointer; }
+/* The real radio covers its segment, for clicks and arrow keys. */
+.status-picker input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.status-picker span { display: grid; place-items: center; min-height: 34px; border-radius: 8px; color: var(--text-muted); font-size: 13px; pointer-events: none; transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
+.status-picker label:hover span { color: var(--text); }
+.status-picker input:checked + span { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / 0.14); }
+.status-picker .status-registered input:checked + span, .status-picker .status-attended input:checked + span { background: var(--success-bg); color: var(--success); }
+.status-picker input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* Top bar. On phones the links move to a bottom bar. */
 .skip { position: absolute; left: -9999px; }
@@ -167,7 +171,10 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* Event details: beside the list when wide, a full screen dialog otherwise. */
-.side-detail { position: sticky; top: 88px; max-height: calc(100dvh - 112px); overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-6); box-shadow: var(--shadow-2); }
+.side-detail { position: sticky; top: 88px; max-height: calc(100dvh - 112px); overflow-y: auto; scrollbar-width: thin; scrollbar-gutter: stable; scrollbar-color: transparent transparent; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-6); box-shadow: var(--shadow-2); }
+/* The scrollbar shows only while the card is in use; its gutter is part of the right padding. */
+.side-detail:hover, .side-detail:focus-within { scrollbar-color: var(--border-strong) transparent; }
+.side-detail { padding-right: var(--space-3); }
 .detail { display: grid; gap: var(--space-4); }
 .detail-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
 .detail-image { width: 100%; aspect-ratio: 3 / 1; object-fit: cover; border-radius: var(--radius-md); }
@@ -175,10 +182,11 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .callout-date.tone-warning { background: var(--warning-bg); }
 .callout-date.tone-danger { background: var(--danger-bg); }
 .callout-date, .callout-date.tone-neutral, .callout-date.tone-info, .callout-date.tone-closed, .callout-date.tone-none { color: var(--text); font-weight: 400; }
+.callout-date { transition: background var(--duration-base) var(--ease-out); }
 .callout-date b { font-weight: 600; font-size: 19px; line-height: 26px; }
+.callout-date .link { justify-self: start; min-height: 26px; }
+.callout-note { min-height: 24px; display: flex; align-items: center; color: var(--text-muted); font-size: 13px; }
 .callout-date .chip { padding: 0; background: none; }
-.detail-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
-.detail-actions > * { flex: 1; }
 .dialog .menu { margin-top: calc(-1 * var(--space-2)); }
 .facts { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: var(--space-3); align-items: center; border-top: 1px solid var(--border); padding-top: var(--space-4); }
 .facts .fact { display: contents; }
@@ -255,6 +263,7 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 @media (pointer: coarse) {
   .btn, .btn.sm, .input, .search, .dropdown-button { min-height: 44px; }
   .dropdown-menu button, .menu-list button { min-height: 44px; }
+  .status-picker span { min-height: 40px; }
   .menu summary { width: 44px; height: 44px; }
 }
 

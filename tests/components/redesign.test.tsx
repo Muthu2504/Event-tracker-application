@@ -75,14 +75,14 @@ describe('wide screen', () => {
     expect(within(screen.getByRole('complementary')).getByRole('heading', { name: 'Later one' })).toBeTruthy();
   });
 
-  it('marks registered from the panel and back again', async () => {
+  it('changes status in one tap and back again', async () => {
     wideScreen();
     const h = await library();
     const panel = screen.getByRole('complementary');
-    await act(async () => { fireEvent.click(within(panel).getByRole('button', { name: 'Mark registered' })); });
+    await act(async () => { fireEvent.click(within(panel).getByRole('radio', { name: 'Registered' })); });
     const soon = async () => (await h.store.listEvents()).find((e) => e.title === 'Soon')!;
     expect((await soon()).status).toBe('registered');
-    await act(async () => { fireEvent.click(within(panel).getByRole('button', { name: 'Registered' })); });
+    await act(async () => { fireEvent.click(within(panel).getByRole('radio', { name: 'Saved' })); });
     expect((await soon()).status).toBe('saved');
   });
 });
@@ -112,7 +112,8 @@ describe('calm details', () => {
     await library([{ title: 'Done', registrationClose: '2027-03-14' }]);
     const panel = () => screen.getByRole('complementary');
     expect(within(panel()).getByRole('img', { name: /Registration closes in/ })).toBeTruthy();
-    await act(async () => { fireEvent.click(within(panel()).getByRole('button', { name: 'Mark registered' })); });
+    await act(async () => { fireEvent.click(within(panel()).getByRole('radio', { name: 'Registered' })); });
+    expect(within(panel()).getByText("You're registered")).toBeTruthy(); // the line is replaced, not removed
     expect(within(panel()).queryByRole('img', { name: /Registration closes in/ })).toBeNull();
     expect(panel().querySelector('.tone-warning, .tone-danger')).toBeNull();
   });
@@ -182,5 +183,37 @@ describe('review findings', () => {
     wideScreen();
     await library([{ title: 'Remote', mode: 'online', location: 'Zoom lobby', registrationClose: '2027-03-14' }]);
     expect(within(screen.getByRole('complementary')).getByText('Zoom lobby')).toBeTruthy();
+  });
+});
+
+describe('status switch', () => {
+  const choices = () =>
+    within(within(screen.getByRole('complementary')).getByRole('group', { name: 'Your status' }))
+      .getAllByRole('radio')
+      .map((r) => r.closest('label')!.textContent);
+
+  it('offers what fits an event still ahead', async () => {
+    wideScreen();
+    await library();
+    expect(choices()).toEqual(['Saved', 'Interested', 'Registered', 'Skipped']);
+    expect(screen.queryByRole('button', { name: 'Mark registered' })).toBeNull();
+  });
+
+  it('offers Attended once the event has started', async () => {
+    wideScreen();
+    await library([{ title: 'On now', eventStart: '2027-03-11', eventEnd: '2027-03-30' }]);
+    fireEvent.click(screen.getByRole('tab', { name: 'Ongoing' }));
+    expect(choices()).toEqual(['Saved', 'Registered', 'Attended', 'Skipped']);
+  });
+
+  it('stays on the event when its status takes it out of the list', async () => {
+    wideScreen();
+    await library();
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'saved' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    const panel = screen.getByRole('complementary');
+    await act(async () => { fireEvent.click(within(panel).getByRole('radio', { name: 'Registered' })); });
+    expect(within(screen.getByRole('complementary')).getByRole('heading').textContent).toBe('Soon');
   });
 });

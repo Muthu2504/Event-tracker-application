@@ -27,10 +27,9 @@ describe('Library when the connection drops', () => {
   it('puts the status back', async () => {
     await library([{ title: 'A' }], { setStatus: offline, listEvents: offline });
     fireEvent.click(screen.getByRole('button', { name: 'A' }));
-    const select = screen.getByLabelText('Status') as HTMLSelectElement;
-    fireEvent.change(select, { target: { value: 'registered' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Registered' }));
     await screen.findByText('Something went wrong. Try again.');
-    expect(select.value).toBe('saved');
+    expect((screen.getByRole('radio', { name: 'Saved' }) as HTMLInputElement).checked).toBe(true);
   });
 
   it('puts a deleted event back', async () => {

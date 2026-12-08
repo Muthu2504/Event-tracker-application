@@ -180,6 +180,7 @@ export function Library({
     setEvents((list) => list.map((e) => (e.id === id ? { ...e, ...patch } : e)));
 
   const onStatus = (id: string, status: Status) => {
+    setOpenId(id); // stay on it, even if a filter now hides its row
     optimistic(id, { status });
     void change(
       () => actions.setStatus(id, status),
