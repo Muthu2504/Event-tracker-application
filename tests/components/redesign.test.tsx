@@ -219,7 +219,7 @@ describe('status in the details', () => {
   it('offers Attended once the event has started', async () => {
     wideScreen();
     await library([{ title: 'On now', eventStart: '2027-03-11', eventEnd: '2027-03-30' }]);
-    fireEvent.click(screen.getByRole('tab', { name: 'Ongoing' }));
+    fireEvent.click(screen.getByRole('tab', { name: /^Ongoing/ }));
     await press('Mark attended');
     expect(within(panel()).getByText('Attended')).toBeTruthy();
   });
@@ -228,7 +228,7 @@ describe('status in the details', () => {
     wideScreen();
     await library();
     fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
-    fireEvent.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('radio', { name: 'Saved' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('checkbox', { name: 'Saved' }));
     fireEvent.click(screen.getByRole('button', { name: /^Show / }));
     await press('Mark registered');
     expect(within(panel()).getByRole('heading').textContent).toBe('Soon');
@@ -245,9 +245,9 @@ describe('filter sheet', () => {
     await library([{ title: 'Net', mode: 'online' }, { title: 'Hall', mode: 'offline' }]);
     const sheet = open();
     expect(within(sheet).getByRole('button', { name: 'Show 2 events' })).toBeTruthy();
-    fireEvent.click(within(within(sheet).getByRole('group', { name: 'Mode' })).getByRole('radio', { name: 'Online' }));
+    fireEvent.click(within(within(sheet).getByRole('group', { name: 'Mode' })).getByRole('checkbox', { name: 'Online' }));
     expect(within(sheet).getByRole('button', { name: 'Show 1 event' })).toBeTruthy();
-    fireEvent.click(within(within(sheet).getByRole('group', { name: 'Mode' })).getByRole('radio', { name: 'Hybrid' }));
+    fireEvent.click(within(within(sheet).getByRole('group', { name: 'Mode' })).getByRole('checkbox', { name: 'Hybrid' }));
     expect(within(sheet).getByRole('button', { name: 'No events match' })).toBeTruthy();
   });
 
@@ -263,7 +263,7 @@ describe('filter sheet', () => {
     const sheet = open();
     const clear = within(sheet).getByRole('button', { name: 'Clear all' }) as HTMLButtonElement;
     expect(clear.disabled).toBe(true);
-    fireEvent.click(within(within(sheet).getByRole('group', { name: 'Cost' })).getByRole('radio', { name: 'Free' }));
+    fireEvent.click(within(within(sheet).getByRole('group', { name: 'Cost' })).getByRole('checkbox', { name: 'Free' }));
     fireEvent.click(clear);
     expect((screen.getByLabelText('Search events') as HTMLInputElement).value).toBe('Soon');
     expect(within(sheet).getByRole('button', { name: 'Show 1 event' })).toBeTruthy();
@@ -424,5 +424,50 @@ describe('detail sections', () => {
     panel().querySelector<HTMLElement>('.sections')!.scrollIntoView = scroll;
     fireEvent.click(tab('Reminders'));
     await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: 'nearest', behavior: 'smooth' }));
+  });
+});
+
+describe('tab counts', () => {
+  const tab = (name: RegExp) => screen.getByRole('tab', { name });
+  it('says how many events each tab holds, following the filters', async () => {
+    await library([
+      { title: 'Next', type: 'hackathon', registrationClose: '2027-03-14' },
+      { title: 'Also', type: 'conference', registrationClose: '2027-03-20' },
+      { title: 'Gone', type: 'hackathon', eventStart: '2027-01-05' },
+    ]);
+    expect(tab(/^Upcoming 2$/).querySelector('.tab-count')!.textContent).toBe('2');
+    expect(tab(/^Ongoing 0$/)).toBeTruthy();
+    expect(tab(/^Past 1$/)).toBeTruthy();
+    expect(tab(/^All 3$/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'All types' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /Hackathon/ }));
+    expect(tab(/^Upcoming 1$/)).toBeTruthy();
+    expect(tab(/^All 2$/)).toBeTruthy();
+  });
+});
+
+describe('calm filters', () => {
+  const open = () => {
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+    return screen.getByRole('dialog', { name: 'Filters' });
+  };
+
+  it('highlights only what you chose, and a second tap lets go', async () => {
+    await library([{ title: 'Net', mode: 'online' }, { title: 'Hall', mode: 'offline' }]);
+    const sheet = open();
+    expect(within(sheet).queryByText('Any')).toBeNull();
+    expect(within(sheet).queryAllByRole('checkbox', { checked: true })).toHaveLength(0);
+    const online = within(sheet).getByRole('checkbox', { name: 'Online' });
+    fireEvent.click(online);
+    expect(within(sheet).getByRole('button', { name: 'Show 1 event' })).toBeTruthy();
+    fireEvent.click(online);
+    expect(within(sheet).getByRole('button', { name: 'Show 2 events' })).toBeTruthy();
+  });
+
+  it('keeps the date range to two short fields', async () => {
+    await library();
+    const range = within(open()).getByRole('group', { name: 'Event starts' });
+    expect(within(range).getByRole('textbox', { name: 'From' }).getAttribute('placeholder')).toBe('From');
+    expect(within(range).getByRole('textbox', { name: 'To' }).getAttribute('placeholder')).toBe('To');
   });
 });

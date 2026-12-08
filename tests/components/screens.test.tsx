@@ -46,7 +46,7 @@ describe('Library details', () => {
     await library([{ title: 'Paid one', feeType: 'paid' }, { title: 'Free one', feeType: 'free' }]);
     fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
     const sheet = screen.getByRole('dialog', { name: 'Filters' });
-    fireEvent.click(within(within(sheet).getByRole('group', { name: 'Cost' })).getByRole('radio', { name: 'Free' }));
+    fireEvent.click(within(within(sheet).getByRole('group', { name: 'Cost' })).getByRole('checkbox', { name: 'Free' }));
     expect(screen.queryByRole('button', { name: 'Paid one' })).toBeNull();
     fireEvent.click(within(sheet).getByRole('button', { name: 'Clear all' }));
     expect(screen.getByRole('button', { name: 'Paid one' })).toBeTruthy();

@@ -77,7 +77,7 @@ describe('browsing', () => {
   it('splits events into tabs', async () => {
     await setup(events);
     expect(screen.queryByRole('button', { name: 'Gone' })).toBeNull();
-    fireEvent.click(screen.getByRole('tab', { name: 'Past' }));
+    fireEvent.click(screen.getByRole('tab', { name: /^Past/ }));
     expect(screen.getByRole('button', { name: 'Gone' })).toBeTruthy();
   });
 

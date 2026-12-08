@@ -134,7 +134,7 @@ export function EventForm({
   );
   const choices = (key: string, label: string, options: string[][]) => (
     <div>
-      <Choices label={label} value={values[key]} options={[['', 'Not set'], ...options]} onChange={(v) => set(key, v)} />
+      <Choices optional label={label} value={values[key]} options={options} onChange={(v) => set(key, v)} />
       {errors[key] && <p className="error-text">{errors[key]}</p>}
     </div>
   );

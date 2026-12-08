@@ -316,7 +316,8 @@ export function Library({
                 {TABS.map(([value, label], i) => (
                   <button key={value} type="button" role="tab" aria-selected={query.tab === value}
                     tabIndex={query.tab === value ? 0 : -1} onClick={() => update({ tab: value })} onKeyDown={(e) => moveTab(e, i)}>
-                    {label}
+                    {label}{' '}
+                    <span className="tab-count">{queryEvents(events, { ...query, tab: value }, now).length}</span>
                   </button>
                 ))}
               </div>

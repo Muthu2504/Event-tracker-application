@@ -133,15 +133,15 @@ describe('add form', () => {
     const h = await library([]);
     let f = form();
     set(f, 'Title', 'Paid one');
-    fireEvent.click(within(within(f).getByRole('group', { name: 'Fee' })).getByRole('radio', { name: 'Paid' }));
+    fireEvent.click(within(within(f).getByRole('group', { name: 'Fee' })).getByRole('checkbox', { name: 'Paid' }));
     set(f, 'Amount', '2,500');
     save(f);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     f = form();
     set(f, 'Title', 'Free one');
-    fireEvent.click(within(within(f).getByRole('group', { name: 'Fee' })).getByRole('radio', { name: 'Paid' }));
+    fireEvent.click(within(within(f).getByRole('group', { name: 'Fee' })).getByRole('checkbox', { name: 'Paid' }));
     set(f, 'Amount', 'oops');
-    fireEvent.click(within(within(f).getByRole('group', { name: 'Fee' })).getByRole('radio', { name: 'Free' }));
+    fireEvent.click(within(within(f).getByRole('group', { name: 'Fee' })).getByRole('checkbox', { name: 'Free' }));
     save(f);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     const events = await h.store.listEvents();

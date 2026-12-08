@@ -225,6 +225,14 @@ States: default, hover, pressed, focus, disabled (50% opacity), loading (spinner
 
 ### 6.2 Inputs and choosing
 
+**Optional choices** start with nothing selected, and a second tap lets go. No "Any" or "Not set" chip: only what you chose is highlighted. A choice that is always made (Sort by) is one joined bar.
+
+**Filters** put short groups side by side (Mode and Cost, Country and Tag), keep labels above their choices, and show the date range as two fields, "From" and "To", under "Event starts". Clear all appears only when there is something to clear.
+
+**Dialogs** share one padding: 16px on phones, 20px from 640px, where a dialog is 480px wide. The title bar and the action bar span the full width with a hairline, and nothing sits under the action bar.
+
+**Tabs by time** carry a small count of what each would show with the current filters.
+
 - `surface` fill, 1 px `field-border`, `radius-sm`, height 40 (44 on touch).
 - Label above, helper or error below. Placeholders never replace labels.
 - **Choices** (a few options): all in view as chips, "Not set" or "Any" first.

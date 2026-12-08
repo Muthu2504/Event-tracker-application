@@ -11,7 +11,7 @@ import { MODE_LABEL, STATUS_LABEL } from './labels';
 /** The filters this window owns; type and search have their own controls. */
 export const SHEET_KEYS = ['mode', 'cost', 'status', 'country', 'tag', 'from', 'to'] as const;
 
-const SORTS = [['deadline', 'Deadline'], ['date', 'Event date'], ['added', 'Recently added'], ['name', 'Name']];
+const SORTS = [['deadline', 'Deadline'], ['date', 'Event date'], ['added', 'Newest'], ['name', 'Name']];
 
 export function FilterSheet({
   query, countries, tags, sortable, results, onChange, onClose,
@@ -27,7 +27,7 @@ export function FilterSheet({
 }) {
   const prefix = useId();
   const choices = (key: 'mode' | 'cost' | 'status' | 'country' | 'tag', label: string, options: string[][]) => (
-    <Choices label={label} value={query[key] ?? ''} options={[['', 'Any'], ...options]}
+    <Choices optional label={label} value={query[key] ?? ''} options={options}
       onChange={(value) => onChange({ [key]: value || undefined })} />
   );
   const none = SHEET_KEYS.every((key) => !query[key]);
@@ -36,23 +36,31 @@ export function FilterSheet({
     <Dialog title="Filters" onClose={onClose}>
       <div className="filters">
         {choices('status', 'Status', STATUSES.map((s) => [s, STATUS_LABEL[s]]))}
-        {choices('mode', 'Mode', MODES.map((m) => [m, MODE_LABEL[m]]))}
-        {choices('cost', 'Cost', [['free', 'Free'], ['paid', 'Paid']])}
-        {countries.length > 0 && choices('country', 'Country', countries.map((c) => [c, c]))}
-        {tags.length > 0 && choices('tag', 'Tag', tags.map((t) => [t, t]))}
+        <div className="filter-row">
+          {choices('mode', 'Mode', MODES.map((m) => [m, MODE_LABEL[m]]))}
+          {choices('cost', 'Cost', [['free', 'Free'], ['paid', 'Paid']])}
+        </div>
+        {(countries.length > 0 || tags.length > 0) && (
+          <div className="filter-row">
+            {countries.length > 0 && choices('country', 'Country', countries.map((c) => [c, c]))}
+            {tags.length > 0 && choices('tag', 'Tag', tags.map((t) => [t, t]))}
+          </div>
+        )}
         <fieldset className="date-range">
-          <legend>Starts</legend>
-          {(['from', 'to'] as const).map((key) => (
-            <div key={key} className="range-end">
-              <label htmlFor={`${prefix}${key}`}>{key === 'from' ? 'From' : 'To'}</label>
-              <DateInput id={`${prefix}${key}`} label={key === 'from' ? 'From' : 'To'} value={query[key] ?? ''}
-                onChange={(v) => onChange({ [key]: v && v !== 'invalid' ? v : undefined })} />
-            </div>
-          ))}
+          <legend>Event starts</legend>
+          <div className="range">
+            {([['from', 'From'], ['to', 'To']] as const).map(([key, label]) => (
+              <div key={key} className="range-end">
+                <label className="sr-only" htmlFor={`${prefix}${key}`}>{label}</label>
+                <DateInput id={`${prefix}${key}`} label={label} placeholder={label} value={query[key] ?? ''}
+                  onChange={(v) => onChange({ [key]: v && v !== 'invalid' ? v : undefined })} />
+              </div>
+            ))}
+          </div>
         </fieldset>
         {sortable && (
           <div className="sort-block">
-            <Choices label="Sort by" value={query.sort} options={SORTS}
+            <Choices joined label="Sort by" value={query.sort} options={SORTS}
               onChange={(sort) => onChange({ sort: sort as Query['sort'] })} />
           </div>
         )}

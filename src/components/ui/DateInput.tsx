@@ -27,7 +27,7 @@ function parseDate(text: string): string | null {
 
 /** A date you can type or pick, drawn by the app so it looks the same everywhere. */
 export function DateInput({
-  id, label, value, onChange, today, invalid,
+  id, label, value, onChange, today, invalid, placeholder = 'e.g. 20 Mar 2027',
 }: {
   id: string;
   label: string;
@@ -36,6 +36,7 @@ export function DateInput({
   onChange: (value: string) => void;
   today?: string;
   invalid?: boolean;
+  placeholder?: string;
 }) {
   const now = today ?? DateTime.now().toFormat('yyyy-MM-dd');
   const [text, setText] = useState(() => show(value));
@@ -113,7 +114,7 @@ export function DateInput({
 
   return (
     <div className="date-input" ref={root}>
-      <input id={id} type="text" className="input" value={text} placeholder="e.g. 20 Mar 2027" autoComplete="off"
+      <input id={id} type="text" className="input" value={text} placeholder={placeholder} autoComplete="off"
         aria-invalid={invalid}
         onChange={(e) => {
           setText(e.target.value);
