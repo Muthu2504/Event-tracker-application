@@ -10,7 +10,6 @@ export function resendSend(): Send {
 
   return async (mail, idempotencyKey) => {
     const { error } = await resend.emails.send({ from, to, ...mail }, { idempotencyKey });
-    // The same key with a changed body means an earlier attempt already went out.
-    if (error && error.name !== 'invalid_idempotent_request') throw new Error(error.message);
+    if (error) throw new Error(error.message);
   };
 }

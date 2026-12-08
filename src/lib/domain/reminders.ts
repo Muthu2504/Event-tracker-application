@@ -82,7 +82,7 @@ export function planReminders(
     const needsCatchUp =
       kind !== 'event_start' &&
       slots.some((slot) => slot.remindAt <= now) &&
-      !forDeadline.some((r) => r.state === 'sent');
+      !forDeadline.some((r) => r.state === 'sent' || r.state === 'sending');
 
     const catchUpAt = catchUp?.remindAt ?? (needsCatchUp ? now : null);
     if (catchUpAt) planned.push({ key: catchUpKey, kind, deadlineAt, remindAt: catchUpAt });

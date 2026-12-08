@@ -31,7 +31,9 @@ describe('dispatchDue', () => {
   it('sends a due reminder once and records the run', async () => {
     expect(await run(due)).toEqual({ sent: 1, failed: 0 });
     expect(await run(due)).toEqual({ sent: 0, failed: 0 });
-    expect(sent).toEqual([{ subject: 'Registration closes in 3 days: Jam', key: db.reminders[0].id }]);
+    expect(sent).toEqual([
+      { subject: 'Registration closes in 3 days: Jam', key: expect.stringMatching(`^${db.reminders[0].id}-`) },
+    ]);
     expect(db.settings.get('u1')!.lastTimerRun).toEqual(due);
   });
 

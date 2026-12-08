@@ -105,6 +105,7 @@ export class MemoryDb {
       },
       markState: async (id, state) => {
         row(id)!.state = state;
+        if (state === 'missed') row(id)!.acknowledgedAt = null;
       },
       lastSentAt: async (eventId) => {
         const sent = this.reminders.filter((r) => r.eventId === eventId && r.sentAt).map((r) => r.sentAt!.getTime());

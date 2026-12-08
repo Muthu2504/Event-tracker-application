@@ -9,7 +9,7 @@ import { currentStore } from '@/lib/server/supabase';
 
 async function change(run: (store: Store) => Promise<events.Result>) {
   const result = await run(await currentStore());
-  if (result.ok) revalidatePath('/');
+  revalidatePath('/'); // the event can be saved even when planning its reminders failed
   return result;
 }
 

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { eventEndInstant } from '@/lib/domain/dates';
 import { applies, DEFAULT_SETTINGS, MIN_GAP_MS } from '@/lib/domain/reminders';
 import { buildReminderEmail, type Mail } from './email';
@@ -30,7 +31,8 @@ async function deliver(
   }
 
   const end = eventEndInstant(event);
-  const exp = end && end > now ? end.getTime() : now.getTime() + 30 * DAY;
+  // Taken from the reminder, not the clock, so a retry builds the identical email.
+  const exp = end && end > now ? end.getTime() : r.remindAt.getTime() + 30 * DAY;
   const link = (action: EmailAction) => `${config.appUrl}/a/${signToken({ reminderId: r.id, action, exp }, config.secret)}`;
   const settings = (await store.getSettings()) ?? DEFAULT_SETTINGS;
   const mail = buildReminderEmail(
@@ -38,7 +40,10 @@ async function deliver(
     { registered: link('registered'), snooze: link('snooze'), settings: `${config.appUrl}/settings` },
     now,
   );
-  await send(mail, r.id);
+  // The content is part of the key: an identical retry is de-duplicated, and a changed
+  // email can never be refused as a mismatch and mistaken for one already delivered.
+  const digest = createHash('sha256').update(mail.subject + mail.html).digest('hex').slice(0, 16);
+  await send(mail, `${r.id}-${digest}`);
   await admin.markSent(r.id, now);
   return 'sent';
 }
@@ -46,12 +51,18 @@ async function deliver(
 export async function dispatchDue(
   admin: AdminStore, send: Send, now: Date, config: { appUrl: string; secret: string },
 ): Promise<{ sent: number; failed: number }> {
+  const claimed = await admin.claimDue(now, 50);
+  // Recorded only once claiming works, so a broken timer still raises the banner.
   await admin.touchTimer(now);
-  await admin.purgeDeleted(new Date(now.getTime() - DAY));
+  try {
+    await admin.purgeDeleted(new Date(now.getTime() - DAY));
+  } catch (error) {
+    console.error('Could not purge deleted events:', error);
+  }
 
   const result = { sent: 0, failed: 0 };
   // One at a time, so the spacing rule sees earlier sends from this same run.
-  for (const reminder of await admin.claimDue(now, 50)) {
+  for (const reminder of claimed) {
     try {
       if ((await deliver(admin, reminder, send, now, config)) === 'sent') result.sent += 1;
     } catch (error) {

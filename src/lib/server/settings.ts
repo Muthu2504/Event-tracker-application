@@ -19,7 +19,9 @@ const settingsSchema = z.object({
   offsets: z.object({ registration: offsets, submission: offsets, event_start: offsets }),
 });
 
-export async function ensureSettings(store: Store, browserTimezone: string): Promise<UserSettings> {
+export async function ensureSettings(
+  store: Store, browserTimezone: string, now: Date = new Date(),
+): Promise<UserSettings> {
   const existing = await store.getSettings();
   if (existing) return existing;
   const settings: UserSettings = {
@@ -29,6 +31,8 @@ export async function ensureSettings(store: Store, browserTimezone: string): Pro
     lastTimerRun: null,
   };
   await store.saveSettings(settings);
+  // Events saved before this row existed were planned with the default timezone.
+  for (const event of await store.listEvents()) await syncReminders(store, event.id, now);
   return settings;
 }
 
@@ -37,7 +41,7 @@ export async function updateSettings(
 ): Promise<{ ok: true } | { ok: false; errors: Record<string, string> }> {
   const parsed = settingsSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error) };
-  const current = await ensureSettings(store, parsed.data.timezone);
+  const current = await ensureSettings(store, parsed.data.timezone, now);
   await store.saveSettings({ ...current, ...parsed.data });
   for (const event of await store.listEvents()) await syncReminders(store, event.id, now);
   return { ok: true };

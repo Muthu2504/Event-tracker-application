@@ -27,7 +27,9 @@ export async function syncReminders(store: Store, eventId: string, now: Date): P
   const existing = await store.listReminders(eventId);
   const planned = planReminders(event, settings, existing, now);
   await store.applyReminderDiff(eventId, diffReminders(planned, existing, now));
-  return planned;
+  // Only what is still to come: sent and missed reminders are not promised again.
+  const done = new Set(existing.filter((r) => r.state === 'sent' || r.state === 'missed').map((r) => r.key));
+  return planned.filter((p) => !done.has(p.key));
 }
 
 async function savedMessage(store: Store, planned: PlannedReminder[]): Promise<string> {
@@ -46,8 +48,13 @@ const withCanonicalUrl = (input: EventInput) => ({
 });
 
 async function saved(store: Store, id: string, now: Date): Promise<Result> {
-  const planned = await syncReminders(store, id, now);
-  return { ok: true, id, message: await savedMessage(store, planned) };
+  try {
+    const planned = await syncReminders(store, id, now);
+    return { ok: true, id, message: await savedMessage(store, planned) };
+  } catch (error) {
+    console.error('Could not plan reminders:', error);
+    return { ok: false, message: 'Saved, but reminders could not be set. Save again.' };
+  }
 }
 
 export async function createEvent(

@@ -3,7 +3,7 @@ import { toInstant } from '@/lib/domain/dates';
 import type { EventRecord, LocalDateTime } from '@/lib/domain/types';
 
 const escapeText = (v: string) =>
-  v.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r\n|\r|\n/g, '\\n');
+  v.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r\n|\r|\n/g, '\\n');
 
 const utc = (d: Date) => DateTime.fromJSDate(d, { zone: 'utc' }).toFormat("yyyyMMdd'T'HHmmss'Z'");
 const day = (v: LocalDateTime, plusDays = 0) =>

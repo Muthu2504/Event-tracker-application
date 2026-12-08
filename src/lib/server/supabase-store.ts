@@ -137,7 +137,8 @@ export function supabaseAdminStore(db: SupabaseClient): AdminStore {
       await patch(id, { state: 'scheduled', last_error: error, attempts: (row?.attempts ?? 0) + 1 });
     },
     defer: (id, remindAt) => patch(id, { state: 'scheduled', remind_at: remindAt.toISOString() }),
-    markState: (id, state) => patch(id, { state }),
+    // A final miss shows in the banner even if an earlier failure was dismissed.
+    markState: (id, state) => patch(id, state === 'missed' ? { state, acknowledged_at: null } : { state }),
     async lastSentAt(eventId) {
       const row = unwrap(
         await reminders().select('sent_at').eq('event_id', eventId).not('sent_at', 'is', null)

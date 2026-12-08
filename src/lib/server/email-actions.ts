@@ -44,11 +44,15 @@ export async function applyAction(
   if (remindAt >= reminder.deadlineAt) {
     return { ok: false, message: 'That would be after the deadline, so nothing was scheduled.' };
   }
-  // The key includes the source reminder, so pressing twice adds one reminder.
-  const key = `${reminder.kind}:snooze:${reminder.deadlineAt.toISOString()}:${reminder.id}`;
+  const snoozed = { ok: true, message: "Snoozed. We'll remind you again tomorrow." };
+  const base = `${reminder.kind}:snooze:${reminder.deadlineAt.toISOString()}:${reminder.id}`;
+  const earlier = (await store.listReminders(event.id)).filter((r) => r.key.startsWith(base));
+  // Pressing twice adds one reminder; after that one has gone, the button works again.
+  if (earlier.some((r) => r.state === 'scheduled' || r.state === 'sending')) return snoozed;
+  const key = earlier.length ? `${base}:${earlier.length}` : base;
   await store.applyReminderDiff(event.id, {
     insert: [{ key, kind: reminder.kind, remindAt, deadlineAt: reminder.deadlineAt }],
     revive: [], cancel: [], reschedule: [],
   });
-  return { ok: true, message: "Snoozed. We'll remind you again tomorrow." };
+  return snoozed;
 }

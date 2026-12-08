@@ -28,7 +28,7 @@ describe('buildFeed', () => {
 
   it('escapes text', () => {
     const feed = unfold(buildFeed([makeEvent({ title: 'a,b;c\\d\ne <x>', eventStart: '2027-03-20' })], now));
-    expect(feed).toContain('SUMMARY:a\\,b\;c\\\\d\\ne <x>');
+    expect(feed).toContain('SUMMARY:a\\,b\\;c\\\\d\\ne <x>');
   });
 
   it('uses CRLF and folds at 75 bytes without splitting characters', () => {
