@@ -71,7 +71,7 @@ Navigation: Events, Calendar and Settings, plus a persistent "Add event" button.
 
 The event detail shows every saved fact: all dates and deadlines, fee, mode, location, organizer, description, tags and notes.
 
-**Design update, 2026-12-08** (approved by the user): urgency groups replace the "Closing soon" strip and tab counts; rows carry a quiet official-page icon in place of the button; in the details, one status switch sets the status and "Official page" is the main button. See `DESIGN-SYSTEM.md` section 6.
+**Design update, 2026-12-08** (approved by the user): urgency groups replace the "Closing soon" strip and tab counts; rows carry a quiet official-page icon in place of the button; in the details, "Mark registered" sits beside "Official page" and the other statuses are in the "more" menu. See `DESIGN-SYSTEM.md` section 6.
 
 ### 6.2 The add form
 

@@ -8,7 +8,7 @@ import { REMINDER_KINDS, type EventRecord, type ReminderKind, type Status } from
 import { urgencyOf } from '@/lib/domain/urgency';
 import type { ReminderRow } from '@/lib/server/store';
 import { Dialog } from '@/components/ui/Dialog';
-import { DeadlineChip, OfficialPageButton, StatusPicker } from './chips';
+import { DeadlineChip, OfficialPageButton } from './chips';
 import { whereOf } from './EventRow';
 import { dateRange, feeLabel, formatLocal, isGoing, KIND_LABEL, MODE_LABEL, TYPE_LABEL } from './labels';
 
@@ -78,13 +78,22 @@ export function EventDetail({
   const subtitle = [
     `${event.type ? TYPE_LABEL[event.type] : 'Event'}${event.organizer ? ` by ${event.organizer}` : ''}`,
     whereOf(event),
+    event.status === 'interested' ? 'Interested' : null,
   ].filter(Boolean).join(' · ');
   const key = event.registrationClose ?? event.eventStart;
-  // Nothing left to chase once registered, attended or skipped.
-  const settled = ['registered', 'attended', 'skipped'].includes(event.status);
-  const tone = settled ? 'none' : urgencyOf(event.registrationClose, event.timezone, userTz, now).tone;
-  const done = { registered: "You're registered", attended: 'You attended', skipped: 'You skipped this' } as Record<string, string>;
   const started = !!event.eventStart && toInstant(event.eventStart, event.timezone, 'start') <= now;
+  const due = event.submissionDeadline;
+  const submissionAhead = !!due && toInstant(due, event.timezone, 'end') > now;
+  // Once there is nothing left to chase, the box states where you stand instead of the deadline.
+  const standing = {
+    registered: ['Registered', submissionAhead ? `Submission due ${formatLocal(due)}` : 'Registration reminders are off'],
+    attended: ['Attended', 'Reminders are off'],
+    skipped: ['Skipped', 'No reminders will be sent'],
+  }[event.status as 'registered'];
+  const tone = isGoing(event.status)
+    ? 'done'
+    : standing ? 'none' : urgencyOf(event.registrationClose, event.timezone, userTz, now).tone;
+  const setStatus = (status: Status) => onStatus(event.id, status);
   const description = event.description;
   const long = !!description && (description.length > 300 || description.split('\n').length > 6);
   const kinds = REMINDER_KINDS.filter((kind) => event[KIND_FIELD[kind]]);
@@ -110,6 +119,18 @@ export function EventDetail({
           <div className="menu-list">
             <button type="button" onClick={pick(() => onEdit(event.id))}>Edit</button>
             {event.sourceUrl && <button type="button" onClick={pick(() => onCopy(event.sourceUrl!))}>Copy link</button>}
+            {event.status === 'saved' && !started && (
+              <button type="button" onClick={pick(() => setStatus('interested'))}>Mark interested</button>
+            )}
+            {started && event.status !== 'attended' && (
+              <button type="button" onClick={pick(() => setStatus('attended'))}>Mark attended</button>
+            )}
+            {event.status !== 'skipped' && (
+              <button type="button" onClick={pick(() => setStatus('skipped'))}>Skip this event</button>
+            )}
+            {event.status !== 'saved' && event.status !== 'registered' && (
+              <button type="button" onClick={pick(() => setStatus('saved'))}>Back to saved</button>
+            )}
             <button type="button" className="danger-text" aria-label={`Delete ${event.title}`}
               onClick={pick(() => onDelete(event.id))}>
               Delete
@@ -126,21 +147,28 @@ export function EventDetail({
       )}
 
       <div className={`callout-date tone-${tone}`}>
-        <span className="muted">{event.registrationClose ? 'Registration closes' : event.eventStart ? 'Event starts' : 'Deadline'}</span>
-        {key ? <b>{formatLocal(key)}</b> : (
+        <span className="muted">
+          {standing ? 'Your status' : event.registrationClose ? 'Registration closes' : event.eventStart ? 'Event starts' : 'Deadline'}
+        </span>
+        {standing ? (
+          <b>{isGoing(event.status) && <Check size={20} aria-hidden />}{standing[0]}</b>
+        ) : key ? <b>{formatLocal(key)}</b> : (
           <button type="button" className="link" onClick={() => onEdit(event.id)}>Add a deadline</button>
         )}
         {/* Always one line here, so a status change does not move the page. */}
-        <div className={`callout-note${isGoing(event.status) ? ' going' : ''}`}>
-          {isGoing(event.status) && <Check size={14} aria-hidden />}
-          {settled
-            ? done[event.status]
-            : event.registrationClose && <DeadlineChip event={event} userTz={userTz} now={now} />}
+        <div className="callout-note">
+          {standing ? standing[1] : event.registrationClose && <DeadlineChip event={event} userTz={userTz} now={now} />}
         </div>
       </div>
 
-      <StatusPicker value={event.status} started={started} onChange={(s) => onStatus(event.id, s)} />
-      <OfficialPageButton url={event.sourceUrl} onAddLink={() => onEdit(event.id)} />
+      <div className="detail-actions">
+        {event.status === 'registered' ? (
+          <button type="button" className="btn secondary" onClick={() => setStatus('saved')}>Undo registration</button>
+        ) : event.status !== 'attended' && (
+          <button type="button" className="btn primary" onClick={() => setStatus('registered')}>Mark registered</button>
+        )}
+        <OfficialPageButton url={event.sourceUrl} onAddLink={() => onEdit(event.id)} />
+      </div>
 
       <dl className="facts">
         {facts.filter(([, v]) => v).map(([name, value]) => (

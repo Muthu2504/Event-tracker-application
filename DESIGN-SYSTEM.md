@@ -131,10 +131,14 @@ Touch targets are at least 44 × 44 px on touch screens, even when the visible c
 
 | Radius token | px | Use |
 | --- | --- | --- |
-| `radius-sm` | 8 | Buttons, inputs, menu items |
-| `radius-md` | 12 | Cards, toasts, menus |
-| `radius-lg` | 16 | Modals, bottom sheets |
-| `radius-full` | 999 | Chips, avatar, floating button |
+| `radius-sm` | 8 | Buttons, fields, tabs, nav links, filter choices, rows, date tiles |
+| `radius-md` | 12 | Menus, toasts, the deadline box |
+| `radius-lg` | 12 | Cards, details, modals |
+| `radius-full` | 999 | Status labels only ("Registered", "2 days left") |
+
+Items nested inside a menu or tab track use 6.
+
+**Hover** is one thing everywhere: the `hover` fill. Borders do not change, except a field's, which darkens from `field-border` to `border-strong`. A field being typed in has an `accent` edge and an `accent-subtle` ring.
 
 | Elevation | Light shadow | Use |
 | --- | --- | --- |
@@ -240,13 +244,13 @@ This week                                  small muted label
 - Groups, in order: Happening now, This week (7 days), Next two weeks (21 days), Later, No date yet, Past. Other sort orders show one ungrouped list.
 - Date tile 48 px: the date that matters next (registration close while open, else submission or start).
 - Right side: a coloured pill only when closing within 3 days; otherwise plain muted text. Skipped shows its word.
-- **Registered and attended** get one quiet signal in each place: a soft green pill with a check in the list, a small green line in the details, green text on the status switch, a soft green mark on the calendar. No solid fills, tinted tiles or tinted boxes.
+- **Registered and attended** get one quiet signal in each place: a soft green pill with a check in the list, the deadline box turned into the status in the details, a soft green mark on the calendar. No solid fills or tinted date tiles.
 - A quiet icon opens the official page, or offers to add the link.
 - The whole row selects the event. On phones the status moves under the title.
 
 ### 6.5 Event details
 
-Order: title with a "more" menu (Edit, Copy link, Delete), deadline box, **status switch** (four choices in view, one tap each; Interested gives way to Attended once the event has started), **Official page** (main button), facts, description, then Timeline, Reminders, and Notes and tags, each folded away. The deadline box turns red or amber only while there is still something to do, and keeps the same height in every status.
+Order: title with a "more" menu (Edit, Copy link, Delete), deadline box, **Mark registered** (or Undo registration) beside **Official page**, facts, description, then Timeline, Reminders, and Notes and tags, each folded away. The deadline box turns red or amber only while there is still something to do. Once registered, attended or skipped it states the status instead (soft green when going), so the status is said once. It keeps the same height in every status. Interested, Skip and Attended live in the "more" menu.
 
 ### 6.6 Overlays and feedback
 
@@ -287,6 +291,8 @@ This block is the source of truth for the app. Tailwind and components read thes
   --surface-sunken: #F1F1F4;
   --border: #E8E8EC;
   --border-strong: #85858F;
+  --field-border: #C6C6CF;
+  --hover: #EFEFF2;
   --text: #1F1F24;
   --text-muted: #63636D;
   --accent: #3D5BD9;
@@ -303,7 +309,7 @@ This block is the source of truth for the app. Tailwind and components read thes
   --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
   --space-6: 24px; --space-8: 32px; --space-12: 48px;
 
-  --radius-sm: 10px; --radius-md: 12px; --radius-lg: 16px; --radius-full: 999px;
+  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 12px; --radius-full: 999px;
 
   --shadow-1: 0 1px 2px rgb(24 24 31 / 0.05);
   --shadow-2: 0 8px 24px rgb(24 24 31 / 0.07);
@@ -319,6 +325,8 @@ This block is the source of truth for the app. Tailwind and components read thes
   --surface-sunken: #25252D;
   --border: #2F2F38;
   --border-strong: #74747F;
+  --field-border: #484854;
+  --hover: #2A2A33;
   --text: #EDEDF0;
   --text-muted: #ABABB6;
   --accent: #9DB0FF;

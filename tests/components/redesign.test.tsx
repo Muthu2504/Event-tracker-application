@@ -79,10 +79,10 @@ describe('wide screen', () => {
     wideScreen();
     const h = await library();
     const panel = screen.getByRole('complementary');
-    await act(async () => { fireEvent.click(within(panel).getByRole('radio', { name: 'Registered' })); });
+    await act(async () => { fireEvent.click(within(panel).getByRole('button', { name: 'Mark registered' })); });
     const soon = async () => (await h.store.listEvents()).find((e) => e.title === 'Soon')!;
     expect((await soon()).status).toBe('registered');
-    await act(async () => { fireEvent.click(within(panel).getByRole('radio', { name: 'Saved' })); });
+    await act(async () => { fireEvent.click(within(panel).getByRole('button', { name: 'Undo registration' })); });
     expect((await soon()).status).toBe('saved');
   });
 });
@@ -112,8 +112,8 @@ describe('calm details', () => {
     await library([{ title: 'Done', registrationClose: '2027-03-14' }]);
     const panel = () => screen.getByRole('complementary');
     expect(within(panel()).getByRole('img', { name: /Registration closes in/ })).toBeTruthy();
-    await act(async () => { fireEvent.click(within(panel()).getByRole('radio', { name: 'Registered' })); });
-    expect(within(panel()).getByText("You're registered")).toBeTruthy(); // the line is replaced, not removed
+    await act(async () => { fireEvent.click(within(panel()).getByRole('button', { name: 'Mark registered' })); });
+    expect(within(panel()).getByText('Registered')).toBeTruthy();
     expect(within(panel()).queryByRole('img', { name: /Registration closes in/ })).toBeNull();
     expect(panel().querySelector('.tone-warning, .tone-danger')).toBeNull();
   });
@@ -186,24 +186,40 @@ describe('review findings', () => {
   });
 });
 
-describe('status switch', () => {
-  const choices = () =>
-    within(within(screen.getByRole('complementary')).getByRole('group', { name: 'Your status' }))
-      .getAllByRole('radio')
-      .map((r) => r.closest('label')!.textContent);
+describe('status in the details', () => {
+  const panel = () => screen.getByRole('complementary');
+  const press = (name: string) =>
+    act(async () => { fireEvent.click(within(panel()).getByRole('button', { name, hidden: true })); });
 
-  it('offers what fits an event still ahead', async () => {
+  it('says registered once, with what is still to do', async () => {
     wideScreen();
-    await library();
-    expect(choices()).toEqual(['Saved', 'Interested', 'Registered', 'Skipped']);
-    expect(screen.queryByRole('button', { name: 'Mark registered' })).toBeNull();
+    await library([{ title: 'Going', status: 'registered', registrationClose: '2027-03-14', submissionDeadline: '2027-03-20' }]);
+    expect(within(panel()).getAllByText(/\bregistered\b/i)).toHaveLength(1);
+    expect(within(panel()).queryByRole('group', { name: 'Your status' })).toBeNull();
+    expect(within(panel()).getByText('Submission due Mar 20, 2027')).toBeTruthy();
+    expect(within(panel()).queryByRole('button', { name: 'Mark registered' })).toBeNull();
+  });
+
+  it('keeps the other statuses in the more menu', async () => {
+    wideScreen();
+    const h = await library();
+    const status = async () => (await h.store.listEvents()).find((e) => e.title === 'Soon')!.status;
+    expect(within(panel()).queryByRole('button', { name: 'Mark attended', hidden: true })).toBeNull();
+    await press('Mark interested');
+    expect(await status()).toBe('interested');
+    await press('Skip this event');
+    expect(await status()).toBe('skipped');
+    expect(within(panel()).getByText('Skipped')).toBeTruthy();
+    await press('Back to saved');
+    expect(await status()).toBe('saved');
   });
 
   it('offers Attended once the event has started', async () => {
     wideScreen();
     await library([{ title: 'On now', eventStart: '2027-03-11', eventEnd: '2027-03-30' }]);
     fireEvent.click(screen.getByRole('tab', { name: 'Ongoing' }));
-    expect(choices()).toEqual(['Saved', 'Registered', 'Attended', 'Skipped']);
+    await press('Mark attended');
+    expect(within(panel()).getByText('Attended')).toBeTruthy();
   });
 
   it('stays on the event when its status takes it out of the list', async () => {
@@ -212,9 +228,8 @@ describe('status switch', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
     fireEvent.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('radio', { name: 'Saved' }));
     fireEvent.click(screen.getByRole('button', { name: /^Show / }));
-    const panel = screen.getByRole('complementary');
-    await act(async () => { fireEvent.click(within(panel).getByRole('radio', { name: 'Registered' })); });
-    expect(within(screen.getByRole('complementary')).getByRole('heading').textContent).toBe('Soon');
+    await press('Mark registered');
+    expect(within(panel()).getByRole('heading').textContent).toBe('Soon');
   });
 });
 
@@ -264,15 +279,15 @@ describe('registered at a glance', () => {
     { title: 'Thinking', registrationClose: '2027-03-15' },
   ];
 
-  it('adds a check to the word, and nothing heavier', async () => {
+  it('checks the row, and turns the details box into the status', async () => {
     wideScreen();
     await library(inputs);
     const row = (title: string) => screen.getByRole('button', { name: title }).closest('li')!;
     expect(row('Going').querySelector('.due svg')).toBeTruthy();
     expect(row('Thinking').querySelector('.due')).toBeNull();
     const box = screen.getByRole('complementary').querySelector('.callout-date')!;
-    expect(box.className).toBe('callout-date tone-none'); // the box stays neutral
-    expect(box.querySelector('.callout-note svg')).toBeTruthy();
+    expect(box.className).toBe('callout-date tone-done'); // the box is the status
+    expect(box.querySelector('b svg')).toBeTruthy();
   });
 
   it('marks it on the calendar too', async () => {
