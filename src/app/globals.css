@@ -140,7 +140,6 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .brandmark { display: inline-flex; align-items: center; gap: 9px; }
 .brandmark svg { flex: none; }
 .wordmark { font: 700 19px/24px var(--font-brand), var(--font-sans); letter-spacing: -0.025em; color: var(--text); }
-.wordmark em { font-style: normal; color: var(--accent); }
 .logo .wordmark { display: none; }
 #header-search { flex: 1; display: flex; justify-content: flex-end; min-width: 0; }
 .search { width: 100%; max-width: 280px; height: 40px; padding: 0 var(--space-3); border-radius: var(--radius-sm); border: 1px solid transparent; background: var(--surface-sunken); color: var(--text); }

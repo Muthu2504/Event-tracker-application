@@ -118,10 +118,10 @@ export function Library({
       }
     };
     window.addEventListener('keydown', onKey);
-    window.addEventListener('eventry:add', add);
+    window.addEventListener('pinned:add', add);
     return () => {
       window.removeEventListener('keydown', onKey);
-      window.removeEventListener('eventry:add', add);
+      window.removeEventListener('pinned:add', add);
     };
   }, []);
 

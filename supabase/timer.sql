@@ -6,7 +6,7 @@ create extension if not exists pg_cron;
 create extension if not exists pg_net;
 
 select cron.schedule(
-  'eventry-dispatch',
+  'pinned-dispatch',
   '*/5 * * * *',
   $$
   select net.http_post(

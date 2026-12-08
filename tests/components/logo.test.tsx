@@ -8,8 +8,13 @@ import { Logo } from '@/components/Logo';
 describe('Logo', () => {
   it('is read as the name once, with the mark as decoration', () => {
     render(<a href="/"><Logo /></a>);
-    expect(screen.getByRole('link', { name: 'Eventry' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Pinned' })).toBeTruthy();
     expect(document.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('is one custom shape on the tile', () => {
+    render(<Logo />);
+    expect([...document.querySelector('svg')!.children].map((c) => c.tagName)).toEqual(['rect', 'path']);
   });
 
   it('gives the browser tab the same mark, reachable before sign-in', () => {

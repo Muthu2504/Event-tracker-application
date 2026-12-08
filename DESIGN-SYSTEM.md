@@ -1,4 +1,4 @@
-# Eventry Design System
+# Pinned Design System
 
 Version 0.2: the neutral redesign approved on 2026-12-08. Builds on sections 8 to 13 of the UX book.
 
@@ -18,9 +18,9 @@ Version 0.2: the neutral redesign approved on 2026-12-08. Builds on sections 8 t
 
 ## Logo
 
-**Mark:** a white bookmark with two calendar rings and an amber date dot (`#FFB224`) in its middle, on an accent tile, radius 9 of 32: save it, it has a date, you get reminded. The browser tab uses the same drawing (`src/app/icon.svg`).
+**Mark:** one custom shape in `on-accent` on an accent tile (radius 9 of 32): a bell on top (reminders) ending in a bookmark's notch (saved events). It shows what the app does, not its name. No second colour or extra parts. The browser tab uses the same drawing (`src/app/icon.svg`).
 
-**Name:** Plus Jakarta Sans 700, 19px, tracking -0.025em, "Event" in `text` and "ry" in `accent`. This font is for the name only. On phones the header shows the mark alone.
+**Name:** "Pinned" in Plus Jakarta Sans 700, 19px, tracking -0.025em, one colour (`text`). This font is for the name only. On phones the header shows the mark alone.
 
 ## 1. Typography
 

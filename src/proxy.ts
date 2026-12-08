@@ -7,7 +7,7 @@ export async function proxy(request: NextRequest) {
   if (!supabaseConfigured()) {
     // Lets screens be built before the accounts exist, never in production.
     return process.env.NODE_ENV === 'production'
-      ? new NextResponse('Eventry is not configured yet.', { status: 503 })
+      ? new NextResponse('Pinned is not configured yet.', { status: 503 })
       : NextResponse.next();
   }
 

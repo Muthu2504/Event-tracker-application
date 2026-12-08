@@ -13,9 +13,9 @@ describe('buildFeed', () => {
 
   it('writes deadlines and all-day events with an exclusive end', () => {
     const feed = buildFeed([makeEvent({ registrationClose: '2027-03-14T18:00', eventStart: '2027-03-20', eventEnd: '2027-03-22' })], now);
-    expect(feed).toContain('UID:e1-registration@eventry');
+    expect(feed).toContain('UID:e1-registration@pinned');
     expect(feed).toContain('DTEND:20270314T123000Z');
-    expect(feed).toContain('UID:e1-event@eventry');
+    expect(feed).toContain('UID:e1-event@pinned');
     expect(feed).toContain('DTSTART;VALUE=DATE:20270320');
     expect(feed).toContain('DTEND;VALUE=DATE:20270323');
   });

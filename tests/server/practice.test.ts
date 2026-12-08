@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { tabCounts } from '@/lib/domain/query';
 import { isPractice, openPracticeDb, PRACTICE_USER } from '@/lib/server/practice';
 
-const file = () => join(mkdtempSync(join(tmpdir(), 'eventry-')), 'practice.json');
+const file = () => join(mkdtempSync(join(tmpdir(), 'pinned-')), 'practice.json');
 const now = new Date('2027-03-12T04:30:00Z');
 
 describe('practice mode', () => {

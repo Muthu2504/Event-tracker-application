@@ -16,7 +16,7 @@ describe('eventInputSchema', () => {
     const parsed = eventInputSchema.parse({ ...base, sourceUrl: '', registrationClose: '', feeAmount: '' });
     expect(parsed).toMatchObject({ sourceUrl: null, registrationClose: null, feeAmount: null });
   });
-  it.each(['javascript:alert(1)', 'ftp://x.com', 'eventry dot com'])('rejects the link %s', (sourceUrl) => {
+  it.each(['javascript:alert(1)', 'ftp://x.com', 'pinned dot com'])('rejects the link %s', (sourceUrl) => {
     expect(messages({ ...base, sourceUrl })).toContain("That doesn't look like a link.");
     expect(messages({ ...base, imageUrl: sourceUrl })).toContain("That doesn't look like a link.");
   });

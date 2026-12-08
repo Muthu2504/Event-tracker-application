@@ -41,10 +41,10 @@ function eventTimes(e: EventRecord, start: LocalDateTime): string[] {
 }
 
 export function buildFeed(events: EventRecord[], now: Date): string {
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Eventry//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Eventry'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Pinned//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Pinned'];
 
   const add = (e: EventRecord, slot: string, summary: string, times: string[]) => {
-    lines.push('BEGIN:VEVENT', `UID:${e.id}-${slot}@eventry`, `DTSTAMP:${utc(now)}`, ...times, `SUMMARY:${escapeText(summary)}`);
+    lines.push('BEGIN:VEVENT', `UID:${e.id}-${slot}@pinned`, `DTSTAMP:${utc(now)}`, ...times, `SUMMARY:${escapeText(summary)}`);
     if (e.location) lines.push(`LOCATION:${escapeText(e.location)}`);
     if (e.sourceUrl) lines.push(`DESCRIPTION:${escapeText(e.sourceUrl)}`);
     lines.push('END:VEVENT');

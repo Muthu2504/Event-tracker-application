@@ -8,7 +8,7 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 const brand = Plus_Jakarta_Sans({ subsets: ['latin'], weight: '700', variable: '--font-brand' });
 
 export const metadata: Metadata = {
-  title: 'Eventry',
+  title: 'Pinned',
   description: 'Never miss a design event again.',
 };
 

@@ -18,7 +18,7 @@ export function Nav() {
   const add = (e: React.MouseEvent) => {
     if (path !== '/' && path !== '/calendar') return;
     e.preventDefault();
-    window.dispatchEvent(new Event('eventry:add'));
+    window.dispatchEvent(new Event('pinned:add'));
   };
 
   return (

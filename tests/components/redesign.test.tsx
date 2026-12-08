@@ -124,7 +124,7 @@ describe('calm details', () => {
 describe('add form', () => {
   it('asks for title, link and deadline first', async () => {
     await library();
-    fireEvent(window, new Event('eventry:add'));
+    fireEvent(window, new Event('pinned:add'));
     const form = screen.getByRole('dialog', { name: 'Add event' });
     expect(within(form).getByRole('group', { name: 'Type', hidden: true }).closest('details')).toBeTruthy();
     for (const label of ['Title', 'Event link', 'Registration closes']) {
