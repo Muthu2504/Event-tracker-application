@@ -28,6 +28,14 @@ const STATE_LABEL = { scheduled: 'Scheduled', sending: 'Sending', sent: 'Sent', 
 
 export interface Draft { notes: string; tags: string }
 
+/** After a section has opened (and the last one closed), scroll just enough to show it. */
+function reveal(e: React.MouseEvent<HTMLElement>) {
+  const section = e.currentTarget.parentElement as HTMLDetailsElement;
+  if (section.open) return; // this click is closing it
+  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(() => section.scrollIntoView?.({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }), 270);
+}
+
 export function EventDetail({
   event, userTz, now, wide, onClose, onEdit, onStatus, onDelete, onCopy, onReminder, onSaveNotes, loadReminders,
   draft, onDraft, footer,
@@ -208,8 +216,8 @@ export function EventDetail({
       )}
 
       <div className="more">
-        <details>
-          <summary>Timeline</summary>
+        <details name="event-section">
+          <summary onClick={reveal}>Timeline</summary>
           {timeline.length === 0 ? (
             <p className="muted">No dates yet.</p>
           ) : (
@@ -230,8 +238,8 @@ export function EventDetail({
           )}
         </details>
 
-        <details>
-          <summary>Reminders</summary>
+        <details name="event-section">
+          <summary onClick={reveal}>Reminders</summary>
           {kinds.length === 0 && <p className="muted">Add a deadline or start date to get reminders.</p>}
           {kinds.map((kind) => {
             const rows = reminders.filter((r) => r.kind === kind && r.state !== 'cancelled');
@@ -251,8 +259,8 @@ export function EventDetail({
           })}
         </details>
 
-        <details open={!!draft || !!event.notes || event.tags.length > 0}>
-          <summary>Notes and tags</summary>
+        <details name="event-section" open={!!draft || !!event.notes || event.tags.length > 0}>
+          <summary onClick={reveal}>Notes and tags</summary>
           <div className="form">
             <div className="field">
               <label htmlFor="detail-notes">Notes</label>

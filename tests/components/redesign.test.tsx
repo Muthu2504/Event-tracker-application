@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import './setup';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within , waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Library } from '@/components/events/Library';
 import { LibraryMemory } from '@/components/events/LibraryMemory';
@@ -338,5 +338,37 @@ describe('say it once', () => {
     await library(events, 'calendar');
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('March 2027');
     expect(screen.queryByRole('heading', { name: 'Calendar' })).toBeNull();
+  });
+});
+
+describe('row action', () => {
+  it('says what the row icon will do', async () => {
+    await library([{ title: 'A', status: 'registered', sourceUrl: 'https://example.com' }]);
+    const link = screen.getByRole('link', { name: 'Official page: A' });
+    expect(link.getAttribute('title')).toBe('Open official page');
+    expect(link.querySelector('svg')!.getAttribute('class')).toContain('lucide-arrow-up-right');
+  });
+});
+
+describe('detail sections', () => {
+  const wide = () => vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('min-width'), addEventListener() {}, removeEventListener() {} }));
+  const section = (name: string) => within(screen.getByRole('complementary')).getByText(name).closest('details')!;
+
+  it('keeps one open at a time', async () => {
+    wide();
+    await library();
+    const names = ['Timeline', 'Reminders', 'Notes and tags'].map((n) => section(n).getAttribute('name'));
+    expect(names[0]).toBeTruthy();
+    expect(new Set(names).size).toBe(1);
+  });
+
+  it('brings the section you open smoothly into view', async () => {
+    wide();
+    await library();
+    const reminders = section('Reminders');
+    const scroll = vi.fn();
+    reminders.scrollIntoView = scroll;
+    fireEvent.click(within(reminders).getByText('Reminders'));
+    await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: 'nearest', behavior: 'smooth' }));
   });
 });

@@ -54,7 +54,7 @@ export function EventRow({
       </span>
       {event.sourceUrl ? (
         <a className="item-link" href={event.sourceUrl} target="_blank" rel="noopener noreferrer"
-          aria-label={`Official page: ${event.title}`} title="Official page">
+          aria-label={`Official page: ${event.title}`} title="Open official page">
           <ArrowUpRight size={18} aria-hidden />
         </a>
       ) : (

@@ -12,6 +12,7 @@ Version 0.2: the neutral redesign approved on 2026-12-08. Builds on sections 8 t
 4. Show the few things needed now; keep the rest one click away.
 5. **Say it once.** A fact appears in one place on a screen. Do not restate a date next to itself, repeat a status the panel already shows, or pop up what is already visible.
 6. **No browser-drawn controls** for choosing: use Choices, the date and time inputs, and the styled dropdown.
+7. **Soft and calm.** Rounded shapes, tinted areas rather than ruled lines, rounded chevrons rather than solid triangles, and short gentle motion (off when the system asks for reduced motion).
 
 ---
 
@@ -230,6 +231,8 @@ States: default, hover, pressed, focus, disabled (50% opacity), loading (spinner
 - **Time:** typed ("6 PM", "18:30").
 - Long forms are split into short named sections, with the actions always in view.
 
+- **Disclosure** (Timeline, Reminders, Notes, More details): a rounded row with a chevron that turns, and a soft hover. Open sections have no fill and no dividers. In event details only one is open at a time, and the one you open scrolls gently into view.
+
 ### 6.3 Chip
 
 Height 24, padding 8, `radius-full`, `caption` text, 16 px icon. A chip that opens a menu (status) shows a chevron and has a 44 px touch area.
@@ -249,7 +252,7 @@ This week                                  small muted label
 - Groups, in order: Happening now, This week (7 days), Next two weeks (21 days), Later, No date yet, Past. Other sort orders show one ungrouped list.
 - Date tile 48 px: the date that matters next (registration close while open, else submission or start).
 - Right side: a coloured pill when closing within 3 days ("Today", "2 days left"), plain text up to 14 days, and nothing beyond that because the date tile says it. Beside the details panel, registered and skipped are a small mark; on narrower screens the mark carries its word.
-- The official-page icon appears on hover or focus on desktop, and is always visible on touch.
+- On desktop the state sits at the right edge, with no space held for hidden controls. On hover or focus a mark turns into a plain open-page arrow and a countdown steps aside for it. The arrow gets a soft fill only when pointed at, since the whole row is already clickable. On touch the icon is always visible.
 - **Registered and attended** get one quiet signal in each place: a soft green mark in the list, the deadline box turned into the status in the details, a soft green mark on the calendar. No solid fills or tinted date tiles.
 - A quiet icon opens the official page, or offers to add the link.
 - The whole row selects the event. On phones the status moves under the title.

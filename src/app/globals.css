@@ -94,7 +94,8 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .date-grid button.today { color: var(--accent); font-weight: 600; box-shadow: inset 0 0 0 1px var(--border); }
 .date-grid button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 500; }
 .date-foot { display: flex; justify-content: space-between; margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--border); }
-.more-details summary { cursor: pointer; font-weight: 500; color: var(--accent); min-height: 32px; }
+.more-details summary { width: fit-content; gap: var(--space-2); margin-left: calc(-1 * var(--space-3)); padding: 0 var(--space-3); color: var(--accent); }
+.more-details summary:hover { background: var(--accent-subtle); }
 .more-details > .form { margin-top: var(--space-3); gap: var(--space-6); }
 .more-details section { display: grid; gap: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border); }
 .more-details h3 { font-size: 12px; font-weight: 500; color: var(--text-muted); }
@@ -145,8 +146,7 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .nav-add span { display: none; }
 
 /* Page */
-.segmented button:hover:not([aria-selected="true"]), .nav-link:hover:not([aria-current="page"]), .agenda button:hover, .more summary:hover { background: var(--hover); color: var(--text); }
-.more summary:hover { background: none; color: var(--accent); }
+.segmented button:hover:not([aria-selected="true"]), .nav-link:hover:not([aria-current="page"]), .agenda button:hover { background: var(--hover); color: var(--text); }
 .btn, .dropdown-button, .segmented button, .nav-link, .item, .input, .choices span { transition: background var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
 .content { max-width: 1160px; margin: 0 auto; padding: var(--space-6) var(--space-4) 96px; }
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-6); }
@@ -227,9 +227,22 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .facts dt { color: var(--text-muted); }
 .about { white-space: pre-line; overflow-wrap: anywhere; }
 .about.clamped { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
-.more > details { border-top: 1px solid var(--border); }
-.more summary { cursor: pointer; font-weight: 500; padding: var(--space-3) 0; min-height: 44px; }
-.more details[open] { padding-bottom: var(--space-3); }
+
+/* Disclosures: soft rows with a round chevron, no ruled lines, and a gentle open. */
+:root { interpolate-size: allow-keywords; }
+.more > details { margin: 0 calc(-1 * var(--space-3)); scroll-margin: var(--space-4); }
+.more > details + details { margin-top: 2px; }
+.more > details[open] { padding-bottom: var(--space-3); }
+.more summary, .more-details summary { list-style: none; cursor: pointer; display: flex; align-items: center; min-height: 44px; font-weight: 500; border-radius: var(--radius-md); transition: background var(--duration-fast) var(--ease-out); }
+.more summary::-webkit-details-marker, .more-details summary::-webkit-details-marker { display: none; }
+.more summary { justify-content: space-between; padding: 0 var(--space-3); }
+.more summary:hover { background: var(--hover); }
+.more summary::after, .more-details summary::after { content: ""; width: 18px; height: 18px; flex: none; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform var(--duration-base) var(--ease-out); }
+.more summary::after { color: var(--text-muted); }
+.more details[open] > summary::after, .more-details[open] > summary::after { transform: rotate(180deg); }
+.more details::details-content { padding-inline: var(--space-3); }
+.more details::details-content, .more-details::details-content { block-size: 0; overflow: clip; opacity: 0; transition: block-size var(--duration-slow) var(--ease-out), opacity var(--duration-slow) var(--ease-out), content-visibility var(--duration-slow) allow-discrete; }
+.more details[open]::details-content, .more-details[open]::details-content { block-size: auto; opacity: 1; overflow: visible; }
 .timeline li { position: relative; display: grid; padding: 0 0 var(--space-4) var(--space-6); }
 .timeline strong { font-weight: 500; }
 .timeline li::before { content: ""; position: absolute; left: 0; top: 6px; width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--accent); background: var(--surface); }
@@ -365,11 +378,20 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
   .due.status-registered, .due.status-attended, .due.status-skipped { width: 24px; height: 24px; min-height: 0; padding: 0; justify-content: center; display: inline-flex; align-items: center; border-radius: var(--radius-full); }
   .due-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
-/* Row link icons appear when wanted; the selected event has its button in the panel. */
+/* Row actions appear when wanted. */
 @media (min-width: 901px) and (hover: hover) {
-  .item-link { opacity: 0; }
-  .item:hover .item-link, .item-link:focus-visible { opacity: 1; }
-  .item.selected .item-link { visibility: hidden; }
+  /* The state sits at the edge. Pointing at a row turns that spot into the action. */
+  .item { grid-template-columns: 48px minmax(0, 1fr) auto; grid-template-areas: "day text due"; }
+  .item-text { padding-right: 40px; }
+  .item-due, .item-due:empty { display: block; justify-self: end; padding-right: 10px; }
+  .item-due > * { transition: opacity var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out); }
+  .item-link { grid-area: auto; position: absolute; right: 16px; top: calc(50% - 18px); width: 36px; height: 36px; opacity: 0; }
+  /* The row is already the click target, so the icon gets a fill only when pointed at. */
+  .item-link:hover { background: var(--surface); box-shadow: none; }
+  .item:hover .item-link, .item:focus-within .item-link { opacity: 1; }
+  /* A mark gives way to the icon; a countdown steps aside so it stays readable. */
+  .item:hover .item-due > [role="img"], .item:focus-within .item-due > [role="img"] { opacity: 0; }
+  .item:hover .item-due > :not([role="img"]), .item:focus-within .item-due > :not([role="img"]) { transform: translateX(-40px); }
 }
 
 @media (min-width: 901px) {
@@ -383,5 +405,6 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 }
 
 @media (prefers-reduced-motion: reduce) {
+  details::details-content { transition: none !important; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
