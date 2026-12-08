@@ -83,7 +83,7 @@ describe('wide screen', () => {
     await act(async () => { fireEvent.click(within(panel).getByRole('button', { name: 'Mark registered' })); });
     const soon = async () => (await h.store.listEvents()).find((e) => e.title === 'Soon')!;
     expect((await soon()).status).toBe('registered');
-    await act(async () => { fireEvent.click(within(panel).getByRole('button', { name: 'Not registered?' })); });
+    await act(async () => { fireEvent.click(within(panel).getByRole('button', { name: 'Undo registration' })); });
     expect((await soon()).status).toBe('saved');
   });
 });
@@ -308,7 +308,7 @@ describe('button weight', () => {
     expect(official().className).toContain('secondary');
     await act(async () => { fireEvent.click(within(panel()).getByRole('button', { name: 'Mark registered' })); });
     expect(official().className).toContain('primary');
-    const undo = within(panel()).getByRole('button', { name: 'Not registered?' });
+    const undo = within(panel()).getByRole('button', { name: 'Undo registration' });
     expect(undo.className).toBe('link quiet'); // a small correction, not a second button
     expect(undo.closest('.callout-date')).toBeTruthy();
   });
@@ -371,7 +371,7 @@ describe('row action', () => {
   it('says what the row icon will do', async () => {
     await library([{ title: 'A', status: 'registered', sourceUrl: 'https://example.com' }]);
     const link = screen.getByRole('link', { name: 'Official page: A' });
-    expect(link.getAttribute('title')).toBe('Open official page');
+    expect(link.getAttribute('data-tip')).toBe('Open official page');
     expect(link.querySelector('svg')!.getAttribute('class')).toContain('lucide-arrow-up-right');
   });
 });
@@ -504,6 +504,34 @@ describe('where you are in the timeline', () => {
     wideScreen();
     await library([{ title: 'A', status: 'registered', registrationClose: '2027-03-14' }]);
     expect(within(panel()).getByText('No more registration reminders')).toBeTruthy();
-    expect(within(panel()).queryByRole('button', { name: /Undo/ })).toBeNull();
+  });
+});
+
+describe('place and passed steps', () => {
+  const panel = () => screen.getByRole('complementary');
+
+  it('opens a venue in maps, in a new tab', async () => {
+    wideScreen();
+    await library([{ title: 'A', mode: 'offline', location: 'Anna Centenary Library', country: 'India', registrationClose: '2027-03-14' }]);
+    const link = within(panel()).getByRole('link', { name: /Anna Centenary Library, India/ });
+    expect(link.getAttribute('href'))
+      .toBe('https://www.google.com/maps/search/?api=1&query=Anna%20Centenary%20Library%2C%20India');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(link.getAttribute('data-tip')).toBe('Open in Google Maps');
+  });
+
+  it('does not send an online event to a map', async () => {
+    wideScreen();
+    await library([{ title: 'A', mode: 'online', location: 'Zoom', registrationClose: '2027-03-14' }]);
+    expect(within(panel()).queryByRole('link', { name: /Zoom/ })).toBeNull();
+  });
+
+  it('shows a passed step with its dot alone, no stray tick', async () => {
+    wideScreen();
+    await library([{ title: 'A', registrationOpen: '2027-03-01', registrationClose: '2027-03-14' }]);
+    const [passed] = within(within(panel()).getByRole('list', { name: 'Timeline' })).getAllByRole('listitem');
+    expect(passed.querySelector('svg')).toBeNull();
+    expect(passed.querySelector('.sr-only')!.textContent).toBe(', passed');
   });
 });

@@ -228,6 +228,10 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .facts:empty { display: none; }
 .facts .fact { display: flex; align-items: flex-start; gap: var(--space-3); }
 .facts dt { display: flex; align-items: center; height: 1lh; color: var(--text-muted); }
+.place-link { display: inline; color: inherit; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.place-link svg { display: inline; margin-left: 4px; vertical-align: -1px; color: var(--text-muted); }
+.place-link:hover { color: var(--accent); text-decoration-color: currentColor; }
+.place-link:hover svg { color: var(--accent); }
 .about { white-space: pre-line; overflow-wrap: anywhere; }
 .about.clamped { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 
@@ -334,6 +338,12 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 /* Notices inside the detail dialog sit at its foot instead of floating over the page. */
 .dialog > .toast-area { position: static; padding: 0 var(--space-4); }
 .dialog > .toast-area:not(:empty) { padding-block: var(--space-3); }
+
+/* Whatever can be clicked says so with the pointer. */
+a[href], button, summary, select, label:has(> input[type="checkbox"], > input[type="radio"]), input[type="checkbox"], input[type="radio"], [role="tab"] { cursor: pointer; }
+button:disabled, input:disabled, label:has(> input:disabled) { cursor: default; }
+
+.tooltip { position: fixed; inset: auto; margin: 0; max-width: 260px; padding: 4px 10px; border: 0; border-radius: 9px; background: var(--text); color: var(--surface); font: 500 12px/18px var(--font-sans); box-shadow: var(--shadow-2); pointer-events: none; }
 
 /* A small give under the finger or pointer. */
 @media (prefers-reduced-motion: no-preference) {

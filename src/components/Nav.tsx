@@ -36,7 +36,7 @@ export function Nav() {
           ))}
         </nav>
         <div id="header-search" />
-        <Link href="/?add=1" className="btn primary nav-add" onClick={add} aria-label="Add event">
+        <Link href="/?add=1" className="btn primary nav-add" onClick={add} aria-label="Add event" data-tip="Add event (N)">
           <Plus size={18} aria-hidden /> <span>Add event</span>
         </Link>
       </div>

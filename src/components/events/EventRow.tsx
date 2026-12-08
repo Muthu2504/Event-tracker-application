@@ -44,7 +44,7 @@ export function EventRow({
       <span className="item-due">
         {done ? (
           // A mark here; the word only where there is no details panel beside the list.
-          <span className={`due status-${event.status}`} role="img" aria-label={STATUS_LABEL[event.status]} title={STATUS_LABEL[event.status]}>
+          <span className={`due status-${event.status}`} role="img" aria-label={STATUS_LABEL[event.status]}>
             {isGoing(event.status) ? <Check size={14} aria-hidden /> : <X size={14} aria-hidden />}
             <span className="due-word">{STATUS_LABEL[event.status]}</span>
           </span>
@@ -54,11 +54,11 @@ export function EventRow({
       </span>
       {event.sourceUrl ? (
         <a className="item-link" href={event.sourceUrl} target="_blank" rel="noopener noreferrer"
-          aria-label={`Official page: ${event.title}`} title="Open official page">
+          aria-label={`Official page: ${event.title}`} data-tip="Open official page">
           <ArrowUpRight size={18} aria-hidden />
         </a>
       ) : (
-        <button type="button" className="item-link" aria-label={`Add link: ${event.title}`} title="Add link"
+        <button type="button" className="item-link" aria-label={`Add link: ${event.title}`} data-tip="Add link"
           onClick={() => onEdit(event.id)}>
           <Link2 size={16} aria-hidden />
         </button>

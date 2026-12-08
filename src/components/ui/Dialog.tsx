@@ -47,7 +47,7 @@ export function Dialog({
     >
       <div className="dialog-head">
         <h2 id={heading} className="h2 wrap-anywhere" tabIndex={-1}>{title}</h2>
-        <button type="button" className="btn ghost icon" onClick={onClose} aria-label="Close">
+        <button type="button" className="btn ghost icon" onClick={onClose} aria-label="Close" data-tip="Close">
           <X size={20} aria-hidden />
         </button>
       </div>

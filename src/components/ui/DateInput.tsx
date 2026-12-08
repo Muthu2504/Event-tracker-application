@@ -126,7 +126,7 @@ export function DateInput({
           const day = parseDate(text);
           if (day) setText(show(day));
         }} />
-      <button ref={button} type="button" className="date-button" aria-label={`Open calendar for ${label}`}
+      <button ref={button} type="button" className="date-button" aria-label={`Open calendar for ${label}`} data-tip="Open calendar"
         aria-expanded={open} aria-haspopup="dialog" onClick={toggle}>
         <CalendarDays size={18} aria-hidden />
       </button>
@@ -134,11 +134,11 @@ export function DateInput({
       {focus && (
         <div ref={popup} className="date-popup" role="dialog" aria-label="Choose a date" style={place} onKeyDown={onKey}>
           <div className="date-head">
-            <button type="button" aria-label="Previous month" onClick={() => setFocus(`${addMonths(month, -1)}-01`)}>
+            <button type="button" aria-label="Previous month" data-tip="Previous month" onClick={() => setFocus(`${addMonths(month, -1)}-01`)}>
               <ChevronLeft size={18} aria-hidden />
             </button>
             <strong aria-live="polite">{at(`${month}-01`).toFormat('LLLL yyyy')}</strong>
-            <button type="button" aria-label="Next month" onClick={() => setFocus(`${addMonths(month, 1)}-01`)}>
+            <button type="button" aria-label="Next month" data-tip="Next month" onClick={() => setFocus(`${addMonths(month, 1)}-01`)}>
               <ChevronRight size={18} aria-hidden />
             </button>
           </div>

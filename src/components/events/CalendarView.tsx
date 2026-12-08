@@ -24,11 +24,11 @@ export function CalendarView({
   return (
     <div className="calendar">
       <div className="month-bar">
-        <button type="button" className="btn secondary icon" aria-label="Previous month" onClick={() => onMonth(addMonths(month, -1))}>
+        <button type="button" className="btn secondary icon" aria-label="Previous month" data-tip="Previous month" onClick={() => onMonth(addMonths(month, -1))}>
           <ChevronLeft size={18} aria-hidden />
         </button>
         <button type="button" className="btn secondary" onClick={() => onMonth(today.slice(0, 7))}>Today</button>
-        <button type="button" className="btn secondary icon" aria-label="Next month" onClick={() => onMonth(addMonths(month, 1))}>
+        <button type="button" className="btn secondary icon" aria-label="Next month" data-tip="Next month" onClick={() => onMonth(addMonths(month, 1))}>
           <ChevronRight size={18} aria-hidden />
         </button>
         <span className="legend">
@@ -44,6 +44,7 @@ export function CalendarView({
             {marks.filter((m) => m.date === iso).map((m) => (
               <button key={`${m.eventId}-${m.label}`} type="button" className={`mark ${going.has(m.eventId) ? 'going' : m.kind}`}
                 aria-label={`${m.label}: ${m.title}${going.has(m.eventId) ? ' (registered)' : ''}`}
+                data-tip={`${m.title} · ${m.label}`}
                 title={`${m.label}: ${m.title}`} onClick={() => onOpen(m.eventId)}>
                 {going.has(m.eventId) ? <Check size={12} aria-hidden /> : <i className={`mark-dot ${m.kind}`} />}
                 <span>{m.title}</span>

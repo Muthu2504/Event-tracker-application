@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarDays, Check, Ellipsis, Globe, MapPin, Monitor, Ticket, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Check, Ellipsis, Globe, MapPin, Monitor, Ticket, type LucideIcon } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useEffect, useState, useId } from 'react';
 import { toInstant } from '@/lib/domain/dates';
@@ -105,6 +105,11 @@ export function EventDetail({
     ['Fee', Ticket, feeLabel(event)],
     ['Timezone', Globe, timeline.length && event.timezone !== userTz ? `Times are in ${event.timezone}` : null],
   ];
+  // A venue can be found on a map; an online event cannot.
+  const venue = event.mode === 'online' ? null : event.location;
+  const mapUrl = venue && `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    [venue, event.country && !venue.includes(event.country) ? event.country : null].filter(Boolean).join(', '),
+  )}`;
   const subtitle = [
     `${event.type ? TYPE_LABEL[event.type] : 'Event'}${event.organizer ? ` by ${event.organizer}` : ''}`,
     event.status === 'interested' ? 'Interested' : null,
@@ -152,7 +157,7 @@ export function EventDetail({
           <p className="muted">{subtitle}</p>
         </div>
         <details className="menu">
-          <summary aria-label="More actions"><Ellipsis size={20} aria-hidden /></summary>
+          <summary aria-label="More actions" data-tip="More actions"><Ellipsis size={20} aria-hidden /></summary>
           <div className="menu-list">
             <button type="button" onClick={pick(() => onEdit(event.id))}>Edit</button>
             {event.sourceUrl && <button type="button" onClick={pick(() => onCopy(event.sourceUrl!))}>Copy link</button>}
@@ -180,7 +185,13 @@ export function EventDetail({
         {facts.map(([name, Icon, value]) => value && (
           <div key={name} className="fact">
             <dt><Icon size={16} aria-hidden /><span className="sr-only">{name}</span></dt>
-            <dd className="wrap-anywhere">{value}</dd>
+            <dd className="wrap-anywhere">
+              {name === 'Where' && mapUrl ? (
+                <a className="place-link" href={mapUrl} target="_blank" rel="noopener noreferrer" data-tip="Open in Google Maps">
+                  {value}<ArrowUpRight size={14} aria-hidden />
+                </a>
+              ) : value}
+            </dd>
           </div>
         ))}
       </dl>
@@ -199,8 +210,8 @@ export function EventDetail({
             <div className="callout-top">
               <b>{isGoing(event.status) && <Check size={20} aria-hidden />}{standing[0]}</b>
               {event.status === 'registered' && (
-                <button type="button" className="link quiet" onClick={() => setStatus('saved')}>
-                  Not registered?
+                <button type="button" className="link quiet" aria-label="Undo registration" onClick={() => setStatus('saved')}>
+                  Undo
                 </button>
               )}
             </div>
@@ -268,7 +279,7 @@ export function EventDetail({
                         <span className="caption muted num">
                           {formatLocal(step.value)}
                           {step === next && <> · <span className="away">{away(step.at)}</span></>}
-                          {done && <> <Check size={12} aria-label="passed" /></>}
+                          {done && <span className="sr-only">, passed</span>}
                         </span>
                       </li>
                     );
