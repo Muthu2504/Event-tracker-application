@@ -357,17 +357,20 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .rem-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); padding: var(--space-2); margin-bottom: var(--space-6); }
 .rem-column { display: grid; gap: var(--space-4); }
 .rem-more { justify-self: start; }
-.rem { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-4); }
+.rem { position: relative; display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md); transition: background var(--duration-base) var(--ease-out); }
 .rem-actions { display: flex; gap: var(--space-1); }
 @media (hover: hover) {
   .rem-actions { opacity: 0; transition: opacity var(--duration-base) var(--ease-out); }
+  .rem:hover, .rem:focus-within { background: var(--hover); }
+  .rem:hover::before, .rem:focus-within::before, .rem:hover + .rem::before, .rem:focus-within + .rem::before { opacity: 0; }
   .rem:hover .rem-actions, .rem:focus-within .rem-actions { opacity: 1; }
 }
 .rem-title { font-weight: 500; overflow-wrap: anywhere; }
 .rem-remove, .rem-open { color: var(--text-muted); }
 .rem-remove:hover { color: var(--text); }
 .rem-open:hover { color: var(--accent); }
-.rem + .rem { border-top: 1px solid var(--border); }
+/* The lines between rows are inset and step aside for the row you are on, so every row keeps the same rounded shape. */
+.rem + .rem::before { content: ''; position: absolute; top: 0; left: var(--space-4); right: var(--space-4); border-top: 1px solid var(--border); transition: opacity var(--duration-base) var(--ease-out); }
 .rem-when { display: grid; font-variant-numeric: tabular-nums; }
 .rem-when small, .rem-what small { font-size: 13px; color: var(--text-muted); }
 .rem-what { display: grid; gap: 2px; min-width: 0; }
