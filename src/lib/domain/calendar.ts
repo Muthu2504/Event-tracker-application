@@ -5,10 +5,11 @@ import type { EventRecord, LocalDateTime } from './types';
 export const GROUPS = ['Happening now', 'This week', 'Next two weeks', 'Later', 'No date yet', 'Past'] as const;
 export type Group = (typeof GROUPS)[number];
 
-/** The date that matters next: registration close while open, then the start. */
+/** The date that matters next: registration close while open (and you haven't registered), then the start. */
 export function keyDate(e: EventRecord, now: Date): LocalDateTime | null {
   const open = (v: LocalDateTime | null) => !!v && toInstant(v, e.timezone, 'end') >= now;
-  if (open(e.registrationClose)) return e.registrationClose;
+  const going = e.status === 'registered' || e.status === 'attended';
+  if (!going && open(e.registrationClose)) return e.registrationClose;
   const ahead = [e.submissionDeadline, e.eventStart].filter(open) as LocalDateTime[];
   return ahead.sort()[0] ?? e.eventStart ?? e.registrationClose ?? e.submissionDeadline;
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarDays, CalendarPlus, Plus, SearchX, SlidersHorizontal, TriangleAlert } from 'lucide-react';
+import { CalendarDays, CalendarPlus, SearchX, SlidersHorizontal, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { DateTime } from 'luxon';
@@ -77,7 +77,6 @@ export function Library({
   const [undo, setUndo] = useState<{ id: string } | null>(() => memory?.undo ?? null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>(() => memory?.drafts ?? {}); // unsaved notes and tags
   const [banner, setBanner] = useState(warning);
-  const [link, setLink] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   const wide = useMedia('(min-width: 901px)'); // room for details beside the list
   const roomy = useMedia('(min-width: 640px)'); // tablet and up
@@ -371,14 +370,10 @@ export function Library({
 
       {events.length === 0 ? (
         <div className="empty panel-box">
-          <CalendarPlus size={32} aria-hidden />
-          <p>Your library is empty. Paste a link to start.</p>
-          <form className="row wrap" onSubmit={(e) => { e.preventDefault(); setForm({ link }); }}>
-            <input className="input" type="url" aria-label="Event link" placeholder="Paste an event link"
-              value={link} onChange={(e) => setLink(e.target.value)} />
-            <button type="submit" className="btn primary">Continue</button>
-          </form>
-          <button type="button" className="link" onClick={() => setForm({})}><Plus size={16} aria-hidden /> Add event without a link</button>
+          <span className="empty-icon"><CalendarPlus size={28} aria-hidden /></span>
+          <h2 className="empty-title">No events yet</h2>
+          <p className="muted">Pinned emails you before each deadline, so you never miss one.</p>
+          <button type="button" className="btn primary" onClick={() => setForm({})}>Add your first event</button>
         </div>
       ) : (
         <div className="split">
@@ -449,7 +444,6 @@ export function Library({
           onSaved={(result) => {
             if (form.event) dropDraft(form.event.id);
             setForm(null);
-            setLink('');
             setToast({ message: result.message });
             void refresh();
           }}

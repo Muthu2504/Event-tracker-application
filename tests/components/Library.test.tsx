@@ -22,13 +22,12 @@ const type = (label: string, value: string, scope = dialog(/event/i)) =>
   fireEvent.change(within(scope).getByLabelText(label), { target: { value } });
 
 describe('empty library', () => {
-  it('starts a new event from a pasted link', async () => {
+  it('says what Pinned is for and opens the add form', async () => {
     await setup();
-    expect(screen.getByText('Your library is empty. Paste a link to start.')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Event link'), { target: { value: 'https://a.com/e' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    const link = within(dialog(/Add event/)).getByLabelText('Event link') as HTMLInputElement;
-    expect(link.value).toBe('https://a.com/e');
+    expect(screen.getByRole('heading', { name: 'No events yet' })).toBeTruthy();
+    expect(screen.getByText('Pinned emails you before each deadline, so you never miss one.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Add your first event' }));
+    expect(within(dialog(/Add event/)).getByLabelText('Event link')).toBeTruthy();
   });
 });
 

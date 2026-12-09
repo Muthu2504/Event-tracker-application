@@ -11,6 +11,12 @@ describe('keyDate', () => {
     expect(keyDate(makeEvent({ ...e, registrationClose: '2027-03-01' }), now)).toBe('2027-04-01');
     expect(keyDate(makeEvent({}), now)).toBeNull();
   });
+
+  it('skips the registration close once you are registered', () => {
+    const e = { status: 'registered' as const, registrationClose: '2027-03-20', eventStart: '2027-04-01' };
+    expect(keyDate(makeEvent(e), now)).toBe('2027-04-01');
+    expect(keyDate(makeEvent({ ...e, submissionDeadline: '2027-03-25' }), now)).toBe('2027-03-25');
+  });
 });
 
 describe('groupOf', () => {
