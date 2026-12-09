@@ -54,7 +54,7 @@ describe('upcoming reminders', () => {
   it('says the time once, not on every row', () => {
     show();
     expect(screen.queryByText('2:00 PM')).toBeNull();
-    expect(screen.getByText(/Sent at 9:00 AM/)).toBeTruthy();
+    expect(screen.getByText(/Emails go out at 9:00 AM/)).toBeTruthy();
   });
 
   it('says what each is about, and links to the event', () => {
@@ -143,13 +143,29 @@ describe('when to remind me', () => {
     expect(screen.getByRole('heading', { name: 'When to remind me' })).toBeTruthy();
   });
 
+  it('explains what to do, and shows in words what the choices add up to', () => {
+    show();
+    open();
+    expect(screen.getByText('Pinned emails you before each deadline. Choose how early.')).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Before registration closes' })).toBeTruthy();
+    expect(screen.getByTestId('rem-preview').textContent)
+      .toBe("You'll get an email at 9:00 AM, 3 days and 1 day before registration closes; 2 days before a submission is due; and 1 day before an event starts.");
+    fireEvent.click(within(screen.getByRole('group', { name: 'Before registration closes' })).getByRole('checkbox', { name: '1 week' }));
+    expect(screen.getByTestId('rem-preview').textContent).toContain('1 week, 3 days and 1 day before registration closes');
+  });
+
+  it('says on the page what it is for', () => {
+    show();
+    expect(screen.getByText("Pinned emails you before each deadline. Here's what is coming next.")).toBeTruthy();
+  });
+
   it('shows the current days as taps, and saves only when something changed', async () => {
     show();
     open();
-    expect((group('Registration closes').getByRole('checkbox', { name: '3 days' }) as HTMLInputElement).checked).toBe(true);
-    expect((group('Registration closes').getByRole('checkbox', { name: '1 week' }) as HTMLInputElement).checked).toBe(false);
+    expect((group('Before registration closes').getByRole('checkbox', { name: '3 days' }) as HTMLInputElement).checked).toBe(true);
+    expect((group('Before registration closes').getByRole('checkbox', { name: '1 week' }) as HTMLInputElement).checked).toBe(false);
     expect(save().disabled).toBe(true);
-    fireEvent.click(group('Registration closes').getByRole('checkbox', { name: '1 week' }));
+    fireEvent.click(group('Before registration closes').getByRole('checkbox', { name: '1 week' }));
     expect(save().disabled).toBe(false);
     await act(async () => { fireEvent.click(save()); });
     expect(saveTiming).toHaveBeenCalledWith({
@@ -178,14 +194,14 @@ describe('when to remind me', () => {
     render(<RemindersScreen reminders={[]} now={NOW} userTz="Asia/Kolkata" sendTime="09:00"
       offsets={{ ...DEFAULT_SETTINGS.offsets, registration: [14, 7, 3, 2, 1] }} setOn={setOn} snooze={snooze} saveTiming={saveTiming} />);
     open();
-    expect((group('Registration closes').getByRole('checkbox', { name: 'Same day' }) as HTMLInputElement).disabled).toBe(true);
-    expect((group('Registration closes').getByRole('checkbox', { name: '3 days' }) as HTMLInputElement).disabled).toBe(false);
+    expect((group('Before registration closes').getByRole('checkbox', { name: 'Same day' }) as HTMLInputElement).disabled).toBe(true);
+    expect((group('Before registration closes').getByRole('checkbox', { name: '3 days' }) as HTMLInputElement).disabled).toBe(false);
   });
 
   it('keeps a day you set earlier that is not one of the usual', () => {
     render(<RemindersScreen reminders={[]} now={NOW} userTz="Asia/Kolkata" sendTime="09:00"
       offsets={{ ...DEFAULT_SETTINGS.offsets, registration: [5, 1] }} setOn={setOn} snooze={snooze} saveTiming={saveTiming} />);
     open();
-    expect((group('Registration closes').getByRole('checkbox', { name: '5 days' }) as HTMLInputElement).checked).toBe(true);
+    expect((group('Before registration closes').getByRole('checkbox', { name: '5 days' }) as HTMLInputElement).checked).toBe(true);
   });
 });

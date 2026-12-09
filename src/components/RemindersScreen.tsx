@@ -15,7 +15,7 @@ import type { Outcome, UpcomingReminder } from '@/lib/server/reminders';
 type Offsets = Record<ReminderKind, number[]>;
 
 /** The days people usually pick; any other day already set is added to them. */
-const USUAL = [14, 7, 3, 2, 1, 0];
+const USUAL = [7, 3, 2, 1, 0];
 const MAX_PER_KIND = 5;
 const VISIBLE = 5;
 
@@ -32,6 +32,29 @@ const dayText = (n: number) =>
 
 const summaryOf = (offsets: Offsets) =>
   REMINDER_KINDS.map((k) => `${SHORT[k]} ${offsets[k].length ? [...offsets[k]].sort((a, b) => b - a).map(dayText).join(', ') : 'off'}`).join(' · ');
+
+const SENTENCE: Record<ReminderKind, string> = {
+  registration: 'registration closes', submission: 'a submission is due', event_start: 'an event starts',
+};
+const joined = (items: string[]) => items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+const readableTime = (t: string) => {
+  const parsed = DateTime.fromFormat(t, 'HH:mm');
+  return parsed.isValid ? parsed.setLocale('en-US').toFormat('h:mm a') : null;
+};
+
+/** The whole setup as one plain sentence, so nobody has to add the chips up. */
+function sentenceOf(offsets: Offsets, time: string) {
+  const parts = REMINDER_KINDS.flatMap((kind) => {
+    const before = [...offsets[kind]].filter((n) => n > 0).sort((a, b) => b - a).map(dayText);
+    const same = offsets[kind].includes(0);
+    if (before.length === 0 && !same) return [];
+    return [`${before.length ? `${joined(before)} before ` : 'on the day '}${SENTENCE[kind]}${before.length && same ? ', and on the day' : ''}`];
+  });
+  if (parts.length === 0) return "You won't get any reminder emails.";
+  const at = readableTime(time);
+  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join('; ')}; and ${parts.at(-1)}`;
+  return `You'll get an email${at ? ` at ${at}` : ''}, ${list}.`;
+}
 
 const clock = (iso: string, zone: string) => DateTime.fromISO(iso, { zone }).setLocale('en-US');
 
@@ -98,11 +121,14 @@ export function RemindersScreen({
   return (
     <>
       <header className="page-head">
-        <h1 className="h1">Reminders</h1>
+        <div>
+          <h1 className="h1">Reminders</h1>
+          <p className="muted">Pinned emails you before each deadline. Here&apos;s what is coming next.</p>
+        </div>
       </header>
       <div className="rem-column">
         <p className="rem-summary muted">
-          <span>{`Sent at ${clock(`2000-01-01T${sendTime}`, userTz).toFormat('h:mm a')}`}</span>
+          <span>{`Emails go out at ${clock(`2000-01-01T${sendTime}`, userTz).toFormat('h:mm a')}`}</span>
           <span>{summaryOf(offsets)}</span>
           <button type="button" className="btn secondary sm" onClick={() => setEditing(true)}>Change</button>
         </p>
@@ -189,11 +215,11 @@ function Timing({
   return (
     <Dialog title="When to remind me" variant="panel" onClose={onClose}>
       <form className="form timing" onSubmit={submit}>
-        <p className="muted">By email, before each date.</p>
+        <p className="muted">Pinned emails you before each deadline. Choose how early.</p>
         {REMINDER_KINDS.map((kind) => {
           const options = [...new Set([...USUAL, ...days[kind]])].sort((a, b) => b - a);
           return (
-            <ChipGroup key={kind} label={WHAT[kind][0]} max={MAX_PER_KIND}
+            <ChipGroup key={kind} label={`Before ${WHAT[kind][0].toLowerCase()}`} max={MAX_PER_KIND}
               options={options.map((n) => [String(n), dayText(n)])} value={days[kind].map(String)}
               onChange={(v) => setDays({ ...days, [kind]: v.map(Number) })} />
           );
@@ -202,6 +228,7 @@ function Timing({
           <label htmlFor="send-at">Send at</label>
           <TimeInput id="send-at" value={time} onChange={setTime} />
         </div>
+        <p className="rem-preview" data-testid="rem-preview">{sentenceOf(days, time)}</p>
         <div className="row">
           <button type="submit" className="btn primary" disabled={!dirty || busy || time === '' || time === 'invalid'}>Save changes</button>
           <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
