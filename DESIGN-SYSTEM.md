@@ -345,7 +345,7 @@ This block is the source of truth for the app. Tailwind and components read thes
   --border: #E3E6F0;
   --border-strong: #7C829C;
   --field-border: #C3C8DA;
-  --hover: #ECEEF7;
+  --hover: #F1F3FA;
   --text: #171C33;
   --text-muted: #555B76;
   --accent: #1F2A56;
@@ -380,7 +380,7 @@ This block is the source of truth for the app. Tailwind and components read thes
   --border: #2B3045;
   --border-strong: #737A99;
   --field-border: #454B68;
-  --hover: #262B3F;
+  --hover: #1F2335;
   --text: #ECEEF6;
   --text-muted: #A9AFC8;
   --accent: #AAB9F2;
