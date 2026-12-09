@@ -124,14 +124,16 @@ export function RemindersScreen({
                     <span className="rem-title">{d.title}</span>
                     <small>{`${WHAT[d.kind][1]} · ${LEFT(days)}`}</small>
                   </div>
-                  <button type="button" className="btn ghost sm rem-remove" onClick={() => remove(d)}
-                    aria-label={`Remove reminders for ${d.title}, ${WHAT[d.kind][0].toLowerCase()}`} data-tip="Remove from reminders">
-                    <X size={18} aria-hidden />
-                    <span>Remove</span>
-                  </button>
-                  <Link className="btn ghost icon sm rem-open" href={`/?event=${d.eventId}`} aria-label={`Open ${d.title}`} data-tip="Open event">
-                    <ArrowUpRight size={18} aria-hidden />
-                  </Link>
+                  {/* Icons only, and only when you point at the row (always there on touch). */}
+                  <div className="rem-actions">
+                    <button type="button" className="btn ghost icon sm rem-remove" onClick={() => remove(d)}
+                      aria-label={`Remove reminders for ${d.title}, ${WHAT[d.kind][0].toLowerCase()}`} data-tip="Remove from reminders">
+                      <X size={18} aria-hidden />
+                    </button>
+                    <Link className="btn ghost icon sm rem-open" href={`/?event=${d.eventId}`} aria-label={`Open ${d.title}`} data-tip="Open event">
+                      <ArrowUpRight size={18} aria-hidden />
+                    </Link>
+                  </div>
                 </li>
               );
             })}
