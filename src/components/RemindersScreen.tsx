@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { ChipGroup } from '@/components/ui/ChipGroup';
 import { Dialog } from '@/components/ui/Dialog';
 import { Toast } from '@/components/ui/Toast';
-import { TimeInput } from '@/components/ui/TimeInput';
+import { MenuSelect } from '@/components/ui/MenuSelect';
 import { REMINDER_KINDS, type ReminderKind } from '@/lib/domain/types';
 import type { Deadline } from '@/lib/server/reminders';
 
@@ -27,6 +27,17 @@ const WHAT: Record<ReminderKind, [heading: string, phrase: string]> = {
 
 const dayText = (n: number) =>
   n === 0 ? 'Same day' : n === 7 ? '1 week' : n === 14 ? '2 weeks' : n === 1 ? '1 day' : `${n} days`;
+
+const timeText = (t: string) => DateTime.fromFormat(t, 'HH:mm').setLocale('en-US').toFormat('h:mm a');
+
+/** Every half hour from 5 AM to 11 PM, and the time already set if it falls between. */
+const sendTimes = (current: string) => {
+  const slots = Array.from({ length: 37 }, (_, i) => {
+    const minutes = 5 * 60 + i * 30;
+    return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  });
+  return (slots.includes(current) ? slots : [...slots, current].sort()).map((value) => ({ value, text: timeText(value) }));
+};
 
 const clock = (iso: string, zone: string) => DateTime.fromISO(iso, { zone }).setLocale('en-US');
 
@@ -161,7 +172,7 @@ function Timing({
     <Dialog title="Email reminders" variant="panel" onClose={onClose} footer={
       <div className="dialog-foot">
         <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
-        <button type="submit" form="timing-form" className="btn primary" disabled={!dirty || busy || time === '' || time === 'invalid'}>Save changes</button>
+        <button type="submit" form="timing-form" className="btn primary" disabled={!dirty || busy}>Save changes</button>
       </div>
     }>
       <form id="timing-form" className="form timing" onSubmit={submit}>
@@ -174,9 +185,12 @@ function Timing({
               onChange={(v) => setDays({ ...days, [kind]: v.map(Number) })} />
           );
         })}
-        <div className="field timing-time">
-          <label htmlFor="send-at">Send at</label>
-          <TimeInput id="send-at" value={time} onChange={setTime} />
+        <div className="timing-time">
+          <p className="timing-label">Send at</p>
+          <MenuSelect menuLabel="Send at" buttonLabel={`Send at: ${timeText(time)}`} value={time}
+            options={() => sendTimes(sendTime)} onChange={setTime}>
+            {timeText(time)}
+          </MenuSelect>
         </div>
       </form>
     </Dialog>

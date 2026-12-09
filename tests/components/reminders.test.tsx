@@ -145,19 +145,24 @@ describe('when to remind me', () => {
     expect(refresh).toHaveBeenCalled();
   });
 
-  it('changes the time of day', async () => {
+  it('picks the time of day from a menu, not by typing', async () => {
     show();
     open();
-    fireEvent.change(screen.getByLabelText('Send at'), { target: { value: '6 pm' } });
+    expect(screen.queryByRole('textbox')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Send at: 9:00 AM' }));
+    const menu = within(screen.getByRole('menu', { name: 'Send at' }));
+    expect(menu.getByRole('menuitemradio', { name: '9:00 AM' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(menu.getByRole('menuitemradio', { name: '6:00 PM' }));
+    expect(screen.queryByRole('menu')).toBeNull();
     await act(async () => { fireEvent.click(save()); });
     expect(saveTiming).toHaveBeenCalledWith(expect.objectContaining({ sendTime: '18:00' }));
   });
 
-  it('refuses a time it cannot read', () => {
-    show();
+  it('keeps a time you set earlier that is not on the half hour', () => {
+    render(<RemindersScreen deadlines={[]} now={NOW} userTz="Asia/Kolkata" sendTime="08:15"
+      offsets={DEFAULT_SETTINGS.offsets} setEnabled={setEnabled} saveTiming={saveTiming} />);
     open();
-    fireEvent.change(screen.getByLabelText('Send at'), { target: { value: 'soonish' } });
-    expect(save().disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Send at: 8:15 AM' })).toBeTruthy();
   });
 
   it('stops at five reminders for one date', () => {

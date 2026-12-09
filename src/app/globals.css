@@ -368,18 +368,21 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .rem-what { display: grid; gap: 2px; min-width: 0; }
 .rem-off { font-size: 12px; font-weight: 500; color: var(--text-muted); background: var(--surface-sunken); border-radius: var(--radius-full); padding: 2px 10px; }
 .rem.off .rem-when, .rem.off .rem-what { opacity: .6; }
-/* The email drawer: one quiet voice, then labels, then options. Only what is chosen gets colour. */
+/* The email drawer: one quiet voice, then labels, then options. What is chosen is solid; the rest is outline. */
 .timing { gap: var(--space-6); }
 .timing-lead { margin: 0; font-size: 14px; line-height: 20px; color: var(--text-muted); }
-.timing .choices legend, .timing-time label { padding: 0 0 var(--space-2); font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text); }
+.timing .choices legend, .timing-label { margin: 0; padding: 0 0 var(--space-2); font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text); }
 .timing .choice-set { gap: var(--space-2); }
-.timing .choices span { min-height: 36px; background: var(--surface-sunken); border-color: transparent; color: var(--text); }
-.timing .choices label:hover span { background: var(--border); }
-.timing .choices input:checked + span { background: var(--accent-subtle); border-color: transparent; color: var(--accent); font-weight: 600; }
+.timing .choices span { min-height: 36px; background: var(--surface); border-color: var(--field-border); color: var(--text); }
+.timing .choices label:hover span { background: var(--hover); }
+.timing .choices input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.timing .choices label:hover input:checked + span { background: var(--accent-hover); }
 .timing .choices input:checked + span::before { content: '✓'; margin-right: 6px; }
 .timing .choices input:disabled + span { opacity: .45; }
-.timing-time { padding-top: var(--space-6); border-top: 1px solid var(--border); }
-.timing-time .input { max-width: 180px; }
+.timing .dropdown-button { width: 200px; justify-content: space-between; }
+.timing .dropdown { width: 200px; }
+/* Opens upward and stays inside the drawer, so the drawer never gains a scrollbar. */
+.timing .dropdown-menu, .timing .dropdown-menu { left: 0; right: auto; top: auto; bottom: calc(100% + 6px); width: 200px; max-height: 240px; overflow-y: auto; }
 .settings { display: grid; gap: var(--space-6); max-width: 560px; }
 .centered { min-height: 100vh; display: grid; place-items: center; padding: var(--space-4); }
 .login { width: 100%; max-width: 420px; display: grid; gap: var(--space-4); }
