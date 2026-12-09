@@ -111,19 +111,20 @@ describe('your own reminder', () => {
 });
 
 describe('deadlines', () => {
-  it('lists what is coming, soonest first, with whether reminders are on', async () => {
+  it('lists what is coming, soonest first', async () => {
     await createEvent(store, { title: 'Design Jam', timezone: 'Asia/Kolkata', registrationClose: '2027-03-09', submissionDeadline: '2027-03-20' },
       { requestId: '3f1b2c4d-1111-4222-8333-444455557777' }, now);
     const list = await listDeadlines(store, now);
-    expect(list.map((d) => `${d.title} ${d.kind} ${d.on}`)).toEqual([
-      'Design Jam registration true', 'Build Weekend registration true', 'Design Jam submission true',
+    expect(list.map((d) => `${d.title} ${d.kind}`)).toEqual([
+      'Design Jam registration', 'Build Weekend registration', 'Design Jam submission',
     ]);
   });
 
-  it('shows a deadline whose reminders are off, marked off', async () => {
-    await updateEvent(store, ID, { ...input }, now);
+  it('leaves out a date whose reminders were removed, and brings it back when they are on again', async () => {
     await store.updateEvent(ID, { disabledReminders: ['registration'] });
-    expect((await listDeadlines(store, now)).map((d) => `${d.kind} ${d.on}`)).toEqual(['registration false']);
+    expect(await listDeadlines(store, now)).toEqual([]);
+    await store.updateEvent(ID, { disabledReminders: [] });
+    expect((await listDeadlines(store, now)).map((d) => d.kind)).toEqual(['registration']);
   });
 
   it('leaves out passed dates and dates that no longer matter for the status', async () => {

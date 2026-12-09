@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUpRight, Bell, BellOff, Mail } from 'lucide-react';
+import { ArrowUpRight, Bell, Mail, X } from 'lucide-react';
 import { DateTime } from 'luxon';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -58,24 +58,37 @@ export function RemindersScreen({
   const [items, setItems] = useState(deadlines);
   const [all, setAll] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState<{ text: string; undo?: () => void } | null>(null);
   useEffect(() => setItems(deadlines), [deadlines]);
 
   const same = (a: Deadline, b: Deadline) => a.eventId === b.eventId && a.kind === b.kind;
-  async function toggle(d: Deadline) {
-    const before = items;
-    setItems(items.map((x) => (same(x, d) ? { ...x, on: !x.on } : x)));
+
+  /** Takes it off the page at once; the toast can put it back where it was. */
+  async function change(d: Deadline, on: boolean, restore: Deadline[]) {
     try {
-      const result = await setEnabled(d.eventId, d.kind, !d.on);
+      const result = await setEnabled(d.eventId, d.kind, on);
       if (!result.ok) {
-        setItems(before);
-        setMessage(result.message ?? "Couldn't change that. Try again.");
+        setItems(restore);
+        setMessage({ text: result.message ?? "Couldn't change that. Try again." });
       }
     } catch {
-      setItems(before);
-      setMessage("Couldn't change that. Try again.");
+      setItems(restore);
+      setMessage({ text: "Couldn't change that. Try again." });
     }
     router.refresh();
+  }
+  function remove(d: Deadline) {
+    const before = items;
+    setItems(items.filter((x) => !same(x, d)));
+    setMessage({
+      text: `Reminders removed for ${d.title}.`,
+      undo: () => {
+        setItems(before);
+        setMessage(null);
+        void change(d, true, items.filter((x) => !same(x, d)));
+      },
+    });
+    void change(d, false, before);
   }
 
   const shown = all ? items : items.slice(0, VISIBLE);
@@ -85,7 +98,7 @@ export function RemindersScreen({
       <header className="page-head">
         <div>
           <h1 className="h1">Reminders</h1>
-          <p className="muted">Upcoming dates. The bell shows whether Pinned will email you about each.</p>
+          <p className="muted">Pinned emails you before these dates. Remove one to stop its emails.</p>
         </div>
         <button type="button" className="btn secondary" onClick={() => setEditing(true)}>
           <Mail size={18} aria-hidden /> Email settings
@@ -105,16 +118,16 @@ export function RemindersScreen({
               const at = clock(d.deadlineAt, userTz);
               const days = Math.round(at.startOf('day').diff(clock(now, userTz).startOf('day'), 'days').days);
               return (
-                <li key={`${d.eventId}:${d.kind}`} className={`rem${d.on ? '' : ' off'}`}>
+                <li key={`${d.eventId}:${d.kind}`} className="rem">
                   <div className="rem-when"><b>{at.toFormat('LLL d')}</b><small>{at.toFormat('ccc')}</small></div>
                   <div className="rem-what">
                     <span className="rem-title">{d.title}</span>
                     <small>{`${WHAT[d.kind][1]} · ${LEFT(days)}`}</small>
                   </div>
-                  <button type="button" className="btn ghost sm rem-bell" aria-pressed={d.on}
-                    aria-label={`Email reminders for ${d.title}, ${WHAT[d.kind][0].toLowerCase()}`} onClick={() => void toggle(d)}>
-                    {d.on ? <Bell size={18} aria-hidden /> : <BellOff size={18} aria-hidden />}
-                    <span>{d.on ? 'Email on' : 'Email off'}</span>
+                  <button type="button" className="btn ghost sm rem-remove" onClick={() => remove(d)}
+                    aria-label={`Remove reminders for ${d.title}, ${WHAT[d.kind][0].toLowerCase()}`} data-tip="Remove from reminders">
+                    <X size={18} aria-hidden />
+                    <span>Remove</span>
                   </button>
                   <Link className="btn ghost icon sm rem-open" href={`/?event=${d.eventId}`} aria-label={`Open ${d.title}`} data-tip="Open event">
                     <ArrowUpRight size={18} aria-hidden />
@@ -129,12 +142,15 @@ export function RemindersScreen({
         )}
       </div>
       {editing && (
-        <Timing sendTime={sendTime} offsets={offsets} save={saveTiming} notify={setMessage}
+        <Timing sendTime={sendTime} offsets={offsets} save={saveTiming} notify={(text) => setMessage({ text })}
           onSaved={() => { setEditing(false); router.refresh(); }} onClose={() => setEditing(false)} />
       )}
       {/* A toast, so a message never pushes the list down. */}
       <div className="toast-area" aria-live="polite">
-        {message && <Toast key={message} message={message} seconds={5} onClose={() => setMessage('')} />}
+        {message && (
+          <Toast key={message.text} message={message.text} seconds={message.undo ? 8 : 5} onClose={() => setMessage(null)}
+            action={message.undo ? { label: 'Undo', run: message.undo } : undefined} />
+        )}
       </div>
     </>
   );

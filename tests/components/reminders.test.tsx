@@ -12,13 +12,13 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 // Friday 12 March 2027, 10:00 in India.
 const NOW = '2027-03-12T04:30:00.000Z';
 const make = (id: string, deadlineAt: string, over: Partial<Deadline> = {}): Deadline => ({
-  eventId: `e-${id}`, title: `Event ${id}`, kind: 'registration', deadlineAt, on: true, ...over,
+  eventId: `e-${id}`, title: `Event ${id}`, kind: 'registration', deadlineAt, ...over,
 });
 const LIST = [
   make('a', '2027-03-12T18:29:00.000Z'),
   make('b', '2027-03-13T18:29:00.000Z', { kind: 'submission' }),
   make('c', '2027-03-15T18:29:00.000Z', { kind: 'event_start' }),
-  make('d', '2027-03-30T18:29:00.000Z', { on: false }),
+  make('d', '2027-03-30T18:29:00.000Z'),
 ];
 
 type Enable = (eventId: string, kind: string, on: boolean) => Promise<{ ok: boolean; message?: string }>;
@@ -41,7 +41,7 @@ beforeEach(() => {
 describe('what is coming', () => {
   it('says what the page is for, and keeps the settings out of the way', () => {
     show();
-    expect(screen.getByText('Upcoming dates. The bell shows whether Pinned will email you about each.')).toBeTruthy();
+    expect(screen.getByText('Pinned emails you before these dates. Remove one to stop its emails.')).toBeTruthy();
     expect(screen.queryByText(/Emails go out/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Email settings' })).toBeTruthy();
   });
@@ -77,33 +77,38 @@ describe('what is coming', () => {
   });
 });
 
-describe('emails for one date', () => {
-  const bell = (title: string) => within(row(title)).getByRole('button', { name: /Email reminders for/ });
+describe('removing a reminder', () => {
+  const remove = (title: string) => within(row(title)).getByRole('button', { name: /^Remove reminders for/ });
 
-  it('shows whether they are on, in words', () => {
+  it('takes the row off the page at once and offers to undo', async () => {
     show();
-    expect(bell('Event a').getAttribute('aria-pressed')).toBe('true');
-    expect(within(row('Event a')).getByText('Email on')).toBeTruthy();
-    expect(bell('Event d').getAttribute('aria-pressed')).toBe('false');
-    expect(within(row('Event d')).getByText('Email off')).toBeTruthy();
+    await act(async () => { fireEvent.click(remove('Event b')); });
+    expect(setEnabled).toHaveBeenCalledWith('e-b', 'submission', false);
+    expect(screen.queryByText('Event b')).toBeNull();
+    expect(screen.getByText('Reminders removed for Event b.').closest('.toast-area')).toBeTruthy();
   });
 
-  it('turns them off at once, and back on', async () => {
+  it('puts it back in its place when you undo', async () => {
     show();
-    await act(async () => { fireEvent.click(bell('Event a')); });
-    expect(setEnabled).toHaveBeenCalledWith('e-a', 'registration', false);
-    expect(within(row('Event a')).getByText('Email off')).toBeTruthy();
-    await act(async () => { fireEvent.click(bell('Event a')); });
-    expect(setEnabled).toHaveBeenLastCalledWith('e-a', 'registration', true);
-    expect(within(row('Event a')).getByText('Email on')).toBeTruthy();
+    await act(async () => { fireEvent.click(remove('Event b')); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Undo' })); });
+    expect(setEnabled).toHaveBeenLastCalledWith('e-b', 'submission', true);
+    const order = screen.getAllByRole('link', { name: /^Open Event/ }).map((l) => l.getAttribute('aria-label'));
+    expect(order).toEqual(['Open Event a', 'Open Event b', 'Open Event c', 'Open Event d']);
   });
 
-  it('puts it back and explains when it could not be saved', async () => {
+  it('puts it back and explains when it could not be removed', async () => {
     setEnabled.mockResolvedValue({ ok: false, message: 'That event no longer exists.' });
     show();
-    await act(async () => { fireEvent.click(bell('Event a')); });
-    expect(within(row('Event a')).getByText('Email on')).toBeTruthy();
+    await act(async () => { fireEvent.click(remove('Event a')); });
+    expect(screen.getByText('Event a')).toBeTruthy();
     expect(screen.getByText('That event no longer exists.').closest('.toast-area')).toBeTruthy();
+  });
+
+  it('shows the empty page when the last one is removed', async () => {
+    show([make('only', '2027-03-20T10:00:00.000Z')]);
+    await act(async () => { fireEvent.click(remove('Event only')); });
+    expect(screen.getByRole('heading', { name: 'No reminders coming up' })).toBeTruthy();
   });
 });
 
