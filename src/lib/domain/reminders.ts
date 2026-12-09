@@ -14,7 +14,7 @@ export const DEFAULT_SETTINGS: ReminderSettings = {
   offsets: { registration: [3, 1], submission: [2], event_start: [1] },
 };
 
-export type ReminderState = 'scheduled' | 'sending' | 'sent' | 'cancelled' | 'missed';
+export type ReminderState = 'scheduled' | 'sending' | 'sent' | 'cancelled' | 'missed' | 'off';
 
 export interface PlannedReminder {
   key: string;
@@ -98,7 +98,10 @@ export function planReminders(
     }
 
     for (const r of forDeadline) {
-      if (r.key.startsWith(`${kind}:snooze:`) && r.state !== 'cancelled') {
+      // Snoozed and hand-added reminders are not in the setup, so they are carried over.
+      const snoozed = r.key.startsWith(`${kind}:snooze:`) && r.state !== 'cancelled';
+      const added = r.key.startsWith(`${kind}:custom:`) && (r.state !== 'cancelled' || r.remindAt > now);
+      if (snoozed || added) {
         planned.push({ key: r.key, kind, deadlineAt, remindAt: r.remindAt });
       }
     }
@@ -119,7 +122,7 @@ export function diffReminders(planned: PlannedReminder[], existing: ExistingRemi
       continue;
     }
     if (row.state === 'cancelled') diff.revive.push(row.id);
-    else if (row.state !== 'scheduled') continue;
+    else if (row.state !== 'scheduled' && row.state !== 'off') continue;
     // A row already due keeps its time; moving it would restart its wait.
     const moved = row.remindAt.getTime() !== p.remindAt.getTime();
     if (moved && p.remindAt > now) diff.reschedule.push({ id: row.id, remindAt: p.remindAt });

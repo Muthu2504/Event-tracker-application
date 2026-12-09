@@ -10,6 +10,7 @@ import { type EventRecord, type ReminderKind, type Status } from '@/lib/domain/t
 import type { Result } from '@/lib/server/events';
 import { Dialog } from '@/components/ui/Dialog';
 import { Toast } from '@/components/ui/Toast';
+import type { Outcome } from '@/lib/server/reminders';
 import type { EventActions } from './actions-type';
 import { CalendarView, DayList, daySpan, type Span } from './CalendarView';
 import { EventRow } from './EventRow';
@@ -190,6 +191,17 @@ export function Library({
     optimistic(id, { disabledReminders: on ? current : [...current, kind] });
     void change(() => actions.setReminderEnabled(id, kind, on));
   };
+  /** Reminders are added from the event itself, so the answer is shown there, not as a toast. */
+  const remind = async (run: () => Promise<Outcome>): Promise<Outcome> => {
+    let outcome: Outcome;
+    try {
+      outcome = await run();
+    } catch {
+      outcome = { ok: false, message: 'Something went wrong. Try again.' };
+    }
+    await refresh();
+    return outcome;
+  };
   const onDelete = (id: string) => {
     setOpenId(null);
     setEvents((list) => list.filter((e) => e.id !== id));
@@ -297,6 +309,8 @@ export function Library({
   const detail = open && (wide || !form) && (
     <EventDetail key={open.id} event={open} userTz={userTz} now={now} wide={wide} loadReminders={loadReminders}
       onClose={() => setOpenId(null)} onEdit={onEdit} onStatus={onStatus} onDelete={onDelete} onReminder={onReminder}
+      onAddReminder={(input) => remind(() => actions.addReminder(open.id, input))}
+      onRemoveReminder={(reminderId) => remind(() => actions.setReminderOn(reminderId, false))}
       onCopy={(url) => {
         navigator.clipboard?.writeText(url).then(
           () => setToast({ message: 'Link copied.' }),

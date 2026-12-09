@@ -117,17 +117,17 @@ describe('settings screen', () => {
     return { updateSettings, regenerateFeedToken };
   };
 
-  it('saves days as numbers and refuses words', async () => {
+  it('changes only the timezone, and keeps the reminder timing as it was', async () => {
     const { updateSettings } = setup();
-    const field = screen.getByLabelText('Registration: days before');
-    fireEvent.change(field, { target: { value: '7, two' } });
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save settings' })); });
-    expect(screen.getByText('Enter days as numbers, such as 3, 1.')).toBeTruthy();
-    fireEvent.change(field, { target: { value: '7, 2' } });
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save settings' })); });
-    expect(updateSettings).toHaveBeenCalledWith(
-      expect.objectContaining({ offsets: expect.objectContaining({ registration: [7, 2] }) }),
-    );
+    fireEvent.change(screen.getByLabelText('Timezone'), { target: { value: 'Europe/London' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save timezone' })); });
+    expect(updateSettings).toHaveBeenCalledWith({ timezone: 'Europe/London', sendTime: '09:00', offsets: DEFAULT_SETTINGS.offsets });
+  });
+
+  it('sends reminder timing to its own page instead of repeating it', () => {
+    setup();
+    expect(screen.queryByLabelText('Registration: days before')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Reminders page' }).getAttribute('href')).toBe('/reminders');
   });
 
   it('replaces the feed address only after confirming', async () => {

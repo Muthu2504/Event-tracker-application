@@ -1,13 +1,14 @@
 'use client';
 import { Logo } from './Logo';
 
-import { CalendarDays, List, Plus, SlidersHorizontal } from 'lucide-react';
+import { Bell, CalendarDays, List, Plus, SlidersHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const LINKS = [
   { href: '/', label: 'Events', Icon: List },
   { href: '/calendar', label: 'Calendar', Icon: CalendarDays },
+  { href: '/reminders', label: 'Reminders', Icon: Bell },
   { href: '/settings', label: 'Settings', Icon: SlidersHorizontal },
 ];
 

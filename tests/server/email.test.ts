@@ -4,7 +4,7 @@ import { buildReminderEmail } from '@/lib/server/email';
 import { IST, makeEvent } from '../fixtures';
 
 const now = new Date('2027-03-12T03:30:00Z');
-const links = { registered: 'https://app/a/1', snooze: 'https://app/a/2', settings: 'https://app/settings' };
+const links = { registered: 'https://app/a/1', snooze: 'https://app/a/2', settings: 'https://app/reminders' };
 const event = makeEvent({
   title: 'Design <Jam> & "Friends"', sourceUrl: 'https://a.com/e?x=1&y=2', timezone: IST,
   registrationClose: '2027-03-14T18:00', feeType: 'free', mode: 'online',

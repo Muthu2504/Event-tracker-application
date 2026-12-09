@@ -4,6 +4,7 @@ import { getWarning } from '@/lib/server/dispatch';
 import { isPractice } from '@/lib/server/practice';
 import { currentStore } from '@/lib/server/supabase';
 import * as actions from '@/app/(app)/events/actions';
+import * as reminderActions from '@/app/(app)/reminders/actions';
 
 export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -34,6 +35,8 @@ export async function LibraryScreen({ searchParams, view }: { searchParams: Sear
         updateEvent: actions.updateEvent,
         setStatus: actions.setStatus,
         setReminderEnabled: actions.setReminderEnabled,
+        addReminder: reminderActions.addReminder,
+        setReminderOn: reminderActions.setReminderOn,
         deleteEvent: actions.deleteEvent,
         restoreEvent: actions.restoreEvent,
         listEvents: actions.listEvents,

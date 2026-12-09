@@ -5,9 +5,14 @@ import { DateTime } from 'luxon';
 import { useEffect, useState, useId } from 'react';
 import { toInstant } from '@/lib/domain/dates';
 import { REMINDER_KINDS, type EventRecord, type ReminderKind, type Status } from '@/lib/domain/types';
+import { applies } from '@/lib/domain/reminders';
 import { urgencyOf } from '@/lib/domain/urgency';
 import type { ReminderRow } from '@/lib/server/store';
 import { Dialog } from '@/components/ui/Dialog';
+import { Choices } from '@/components/ui/Choices';
+import { DateInput } from '@/components/ui/DateInput';
+import { TimeInput } from '@/components/ui/TimeInput';
+import type { Outcome } from '@/lib/server/reminders';
 import { DeadlineChip, OfficialPageButton } from './chips';
 import { dateRange, feeLabel, formatLocal, isGoing, KIND_LABEL, MODE_LABEL, TYPE_LABEL } from './labels';
 
@@ -24,7 +29,60 @@ const KIND_FIELD: Record<ReminderKind, 'registrationClose' | 'submissionDeadline
   registration: 'registrationClose', submission: 'submissionDeadline', event_start: 'eventStart',
 };
 
-const STATE_LABEL = { scheduled: 'Scheduled', sending: 'Sending', sent: 'Sent', missed: "Didn't send", cancelled: '' };
+const STATE_LABEL = { scheduled: 'Scheduled', sending: 'Sending', sent: 'Sent', missed: "Didn't send", cancelled: '', off: '' };
+
+const isOwnReminder = (key: string) => key.split(':')[1] === 'custom' || key.split(':')[1] === 'snooze';
+
+function AddReminder({
+  kinds, today, onAdd,
+}: {
+  kinds: ReminderKind[];
+  today: string;
+  onAdd: (input: { kind: ReminderKind; at: string }) => Promise<Outcome>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState<ReminderKind>(kinds[0]);
+  const [date, setDate] = useState('');
+  const [time, setTime] = useState('09:00');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(date) && /^\d{2}:\d{2}$/.test(time);
+  const chosen = kinds.includes(kind) ? kind : kinds[0];
+
+  if (kinds.length === 0) return null;
+  if (!open) {
+    return <button type="button" className="btn secondary sm" onClick={() => setOpen(true)}>Add reminder</button>;
+  }
+  return (
+    <fieldset className="add-reminder">
+      <legend className="sr-only">Add a reminder</legend>
+      {kinds.length > 1 && (
+        <Choices label="Before" value={chosen} options={kinds.map((k) => [k, KIND_LABEL[k]])} onChange={(v) => setKind(v as ReminderKind)} />
+      )}
+      <div className="range">
+        <div className="field">
+          <label htmlFor="rem-date">Date</label>
+          <DateInput id="rem-date" label="Date" value={date} today={today} onChange={setDate} />
+        </div>
+        <div className="field">
+          <label htmlFor="rem-time">Time</label>
+          <TimeInput id="rem-time" value={time} onChange={setTime} />
+        </div>
+      </div>
+      {error && <p className="error-text" role="alert">{error}</p>}
+      <div className="row">
+        <button type="button" className="btn primary sm" disabled={!valid || busy} onClick={async () => {
+          setBusy(true);
+          const result = await onAdd({ kind: chosen, at: `${date}T${time}` });
+          setBusy(false);
+          if (result.ok) setOpen(false);
+          else setError(result.message);
+        }}>Add</button>
+        <button type="button" className="btn ghost sm" onClick={() => { setOpen(false); setError(''); }}>Cancel</button>
+      </div>
+    </fieldset>
+  );
+}
 
 export interface Draft { notes: string; tags: string }
 
@@ -39,7 +97,7 @@ function reveal(tab: HTMLElement) {
 }
 
 export function EventDetail({
-  event, userTz, now, wide, onClose, onEdit, onStatus, onDelete, onCopy, onReminder, onSaveNotes, loadReminders,
+  event, userTz, now, wide, onClose, onEdit, onStatus, onDelete, onCopy, onReminder, onAddReminder, onRemoveReminder, onSaveNotes, loadReminders,
   draft, onDraft, footer, onBack,
 }: {
   event: EventRecord;
@@ -53,6 +111,8 @@ export function EventDetail({
   onDelete: (id: string) => void;
   onCopy: (url: string) => void;
   onReminder: (id: string, kind: ReminderKind, on: boolean) => void;
+  onAddReminder: (input: { kind: ReminderKind; at: string }) => Promise<Outcome>;
+  onRemoveReminder: (reminderId: string) => Promise<Outcome>;
   onSaveNotes: (draft: Draft) => void;
   loadReminders: (id: string) => Promise<ReminderRow[]>;
   draft?: Draft;
@@ -141,6 +201,7 @@ export function EventDetail({
   const description = event.description;
   const long = !!description && (description.length > 300 || description.split('\n').length > 6);
   const kinds = REMINDER_KINDS.filter((kind) => event[KIND_FIELD[kind]]);
+  const today = DateTime.fromJSDate(now, { zone: userTz }).toFormat('yyyy-MM-dd');
   const formatAt = (d: Date) => DateTime.fromJSDate(d, { zone: userTz }).setLocale('en-US').toFormat('LLL d, h:mm a');
 
   /** Runs a menu item and closes the menu. */
@@ -308,7 +369,7 @@ export function EventDetail({
             <>
               {kinds.length === 0 && <p className="muted">Add a deadline or start date to get reminders.</p>}
               {kinds.map((kind) => {
-                const rows = reminders.filter((r) => r.kind === kind && r.state !== 'cancelled');
+                const rows = reminders.filter((r) => r.kind === kind && r.state !== 'cancelled' && r.state !== 'off');
                 return (
                   <div key={kind} className="reminder">
                     <label className="check">
@@ -317,12 +378,21 @@ export function EventDetail({
                       {KIND_LABEL[kind]} reminders
                     </label>
                     <ul className="caption muted num">
-                      {rows.map((r) => <li key={r.id}>{formatAt(r.remindAt)} · {STATE_LABEL[r.state]}</li>)}
+                      {rows.map((r) => (
+                        <li key={r.id}>
+                          {formatAt(r.remindAt)} · {STATE_LABEL[r.state]}
+                          {isOwnReminder(r.key) && r.state === 'scheduled' && (
+                            <> · Added by you · <button type="button" className="link quiet" aria-label="Remove reminder"
+                              onClick={() => void onRemoveReminder(r.id)}>Remove</button></>
+                          )}
+                        </li>
+                      ))}
                       {rows.length === 0 && <li>Nothing scheduled.</li>}
                     </ul>
                   </div>
                 );
               })}
+              {kinds.length > 0 && <AddReminder kinds={kinds.filter((k) => applies(k, event))} today={today} onAdd={onAddReminder} />}
             </>
           )}
 

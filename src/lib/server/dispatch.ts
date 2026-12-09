@@ -37,7 +37,7 @@ async function deliver(
   const settings = (await store.getSettings()) ?? DEFAULT_SETTINGS;
   const mail = buildReminderEmail(
     event, r, settings,
-    { registered: link('registered'), snooze: link('snooze'), settings: `${config.appUrl}/settings` },
+    { registered: link('registered'), snooze: link('snooze'), settings: `${config.appUrl}/reminders` },
     now,
   );
   // The content is part of the key: an identical retry is de-duplicated, and a changed

@@ -1,9 +1,8 @@
 'use client';
 
-import { TimeInput } from '@/components/ui/TimeInput';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { REMINDER_KINDS, type ReminderKind } from '@/lib/domain/types';
-import { KIND_LABEL } from './events/labels';
+import type { ReminderKind } from '@/lib/domain/types';
 import { zoneOptions } from './events/zones';
 
 export function SettingsForm({
@@ -19,9 +18,6 @@ export function SettingsForm({
   signOut: () => Promise<void>;
 }) {
   const [zone, setZone] = useState(timezone);
-  const [time, setTime] = useState(sendTime);
-  const [days, setDays] = useState(() =>
-    Object.fromEntries(REMINDER_KINDS.map((k) => [k, offsets[k].join(', ')])) as Record<ReminderKind, string>);
   const [token, setToken] = useState(feedToken);
   const [zones, setZones] = useState([timezone]);
   const [origin, setOrigin] = useState(appUrl ?? '');
@@ -38,15 +34,9 @@ export function SettingsForm({
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    const parsed = Object.fromEntries(
-      REMINDER_KINDS.map((k) => [k, days[k].split(',').map((v) => v.trim()).filter(Boolean).map(Number)]),
-    );
-    if (Object.values(parsed).some((list) => list.some(Number.isNaN))) {
-      return setStatus('Enter days as numbers, such as 3, 1.');
-    }
     try {
-      const result = await updateSettings({ timezone: zone, sendTime: time, offsets: parsed });
-      setStatus(result.ok ? 'Settings saved. Reminders updated.' : Object.values(result.errors)[0]);
+      const result = await updateSettings({ timezone: zone, sendTime, offsets });
+      setStatus(result.ok ? 'Timezone saved. Reminder times follow it.' : Object.values(result.errors)[0]);
     } catch {
       setStatus("Couldn't save. Try again.");
     }
@@ -55,25 +45,14 @@ export function SettingsForm({
   return (
     <div className="settings">
       <form className="panel-box form" onSubmit={save}>
-        <h2 className="h2">Reminders</h2>
+        <h2 className="h2">Timezone</h2>
         <div className="field">
-          <label htmlFor="zone">Timezone</label>
-          <select id="zone" className="input" value={zone} onChange={(e) => setZone(e.target.value)}>
+          <select id="zone" aria-label="Timezone" className="input" value={zone} onChange={(e) => setZone(e.target.value)}>
             {zones.map((z) => <option key={z}>{z}</option>)}
           </select>
+          <p className="caption muted">Dates and reminder times are shown in this zone. Choose the days and time of day on the <Link className="link" href="/reminders">Reminders page</Link>.</p>
         </div>
-        <div className="field">
-          <label htmlFor="time">Send at</label>
-          <TimeInput id="time" required value={time} onChange={setTime} />
-        </div>
-        {REMINDER_KINDS.map((kind) => (
-          <div className="field" key={kind}>
-            <label htmlFor={kind}>{KIND_LABEL[kind]}: days before</label>
-            <input id={kind} className="input" inputMode="numeric" value={days[kind]}
-              onChange={(e) => setDays({ ...days, [kind]: e.target.value })} />
-          </div>
-        ))}
-        <div><button type="submit" className="btn primary">Save settings</button></div>
+        <div><button type="submit" className="btn primary">Save timezone</button></div>
       </form>
 
       <section className="panel-box form">

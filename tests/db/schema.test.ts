@@ -82,6 +82,10 @@ describe('claim_due_reminders', () => {
     expect((await claim('2027-03-12T04:09:00Z')).rows).toEqual([]);
     expect((await claim('2027-03-12T04:11:00Z')).rows).toEqual([{ key: 'k1' }]);
   });
+  it('never hands out a reminder that was switched off', async () => {
+    await db.exec(`update reminders set state = 'off'`);
+    expect((await claim()).rows).toEqual([]);
+  });
   it('ignores deleted events', async () => {
     await db.exec(`update events set deleted_at = now()`);
     expect((await claim()).rows).toEqual([]);

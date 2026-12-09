@@ -42,6 +42,13 @@ export class MemoryDb {
         if (e) e.deletedAt = null;
       },
       listReminders: async (eventId) => mine().filter((r) => r.eventId === eventId).map((r) => ({ ...r })),
+      listAllReminders: async () => mine().filter((r) => !own(r.eventId)!.deletedAt).map((r) => ({ ...r })),
+      setReminderState: async (id, state) => {
+        const r = mine().find((x) => x.id === id);
+        if (r && ['scheduled', 'off', 'cancelled'].includes(r.state)) {
+          Object.assign(r, { state, attempts: 0, lastError: null, acknowledgedAt: null });
+        }
+      },
       listProblemReminders: async () =>
         mine()
           .filter((r) => !r.acknowledgedAt && !own(r.eventId)!.deletedAt)
@@ -65,7 +72,7 @@ export class MemoryDb {
           }
           if (diff.cancel.includes(r.id) && r.state === 'scheduled') r.state = 'cancelled';
           const moved = diff.reschedule.find((m) => m.id === r.id);
-          if (moved && r.state === 'scheduled') r.remindAt = moved.remindAt;
+          if (moved && (r.state === 'scheduled' || r.state === 'off')) r.remindAt = moved.remindAt;
         }
       },
       getSettings: async () => structuredClone(this.settings.get(userId) ?? null),

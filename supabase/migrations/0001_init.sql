@@ -41,7 +41,7 @@ create table public.reminders (
   kind text not null check (kind in ('registration','submission','event_start')),
   remind_at timestamptz not null,
   deadline_at timestamptz not null,
-  state text not null default 'scheduled' check (state in ('scheduled','sending','sent','cancelled','missed')),
+  state text not null default 'scheduled' check (state in ('scheduled','sending','sent','cancelled','missed','off')),
   attempts integer not null default 0,
   last_error text,
   claimed_at timestamptz,

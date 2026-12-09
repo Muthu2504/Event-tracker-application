@@ -56,6 +56,25 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       );
       return (rows ?? []).map(reminderFromRow);
     },
+    async listAllReminders() {
+      const rows = unwrap(
+        await reminders()
+          .select('*, events!inner(deleted_at)')
+          .eq('user_id', userId)
+          .is('events.deleted_at', null)
+          .order('remind_at'),
+      );
+      return (rows ?? []).map(reminderFromRow);
+    },
+    async setReminderState(id, state) {
+      unwrap(
+        await reminders()
+          .update({ state, attempts: 0, last_error: null, acknowledged_at: null })
+          .eq('user_id', userId)
+          .eq('id', id)
+          .in('state', ['scheduled', 'off', 'cancelled']),
+      );
+    },
     async listProblemReminders() {
       const rows = unwrap(
         await reminders()
@@ -97,7 +116,7 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       for (const move of diff.reschedule) {
         unwrap(
           await reminders().update({ remind_at: move.remindAt.toISOString() })
-            .eq('user_id', userId).eq('state', 'scheduled').eq('id', move.id),
+            .eq('user_id', userId).in('state', ['scheduled', 'off']).eq('id', move.id),
         );
       }
     },

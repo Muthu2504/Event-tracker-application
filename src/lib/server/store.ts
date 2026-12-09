@@ -24,6 +24,8 @@ export interface Store {
   softDelete(id: string, at: Date): Promise<void>;
   restore(id: string): Promise<void>;
   listReminders(eventId: string): Promise<ReminderRow[]>;
+  listAllReminders(): Promise<ReminderRow[]>; // of events not deleted
+  setReminderState(id: string, state: 'scheduled' | 'off'): Promise<void>; // never a sent one
   listProblemReminders(): Promise<ReminderRow[]>; // failed or missed, not yet dismissed
   acknowledgeReminders(ids: string[], at: Date): Promise<void>;
   applyReminderDiff(eventId: string, diff: ReminderDiff): Promise<void>;
