@@ -1,3 +1,5 @@
+import { Link2Off } from 'lucide-react';
+import { StatusScreen } from '@/components/StatusScreen';
 import { Logo } from '@/components/Logo';
 import { ConfirmAction } from '@/components/ConfirmAction';
 import { describeAction } from '@/lib/server/email-actions';
@@ -13,21 +15,28 @@ export default async function EmailActionPage({ params }: { params: Promise<{ to
   const { token } = await params;
   const action = await describeAction(adminStore(), token, signingSecret(), new Date());
 
+  if (!action) {
+    return (
+      <main className="centered">
+        <div className="status-wrap">
+          <p className="brand"><Logo /></p>
+          <StatusScreen icon={Link2Off} title="This link has expired." action={{ label: 'Open Pinned', href: '/' }}>
+            Links in reminder emails stop working after a while. Open Pinned to make the change there.
+          </StatusScreen>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="centered">
       <div className="panel-box login">
         <p className="brand"><Logo /></p>
-        {action ? (
-          <>
-            <h1 className="h2 wrap-anywhere">{action.title}</h1>
-            <ConfirmAction
-              label={action.action === 'registered' ? 'Mark as registered' : 'Snooze 1 day'}
-              confirm={confirmEmailAction.bind(null, token)}
-            />
-          </>
-        ) : (
-          <h1 className="h2">This link has expired.</h1>
-        )}
+        <h1 className="h2 wrap-anywhere">{action.title}</h1>
+        <ConfirmAction
+          label={action.action === 'registered' ? 'Mark as registered' : 'Snooze 1 day'}
+          confirm={confirmEmailAction.bind(null, token)}
+        />
       </div>
     </main>
   );

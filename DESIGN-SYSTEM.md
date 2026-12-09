@@ -320,6 +320,8 @@ This week                                  small muted label
 
 **Your own reminder.** In an event's Reminders tab, **Add reminder** opens a small form (which date if there is more than one, a date and a time) with Add and Cancel. A wrong time is explained under the fields and nothing typed is lost. Only reminders that suit the event's status are offered.
 
+**Status screens.** Page not found, something went wrong, and an expired email link share one card: a round accent-subtle icon, a heading, one plain sentence (at most 32 characters wide) and one primary button back to somewhere useful (Back to events, Try again, Open Pinned). Failures announce themselves as an alert; the others do not. They sit centred under the logo, in light and dark. **Offline** is not a screen but a slim fixed bar at the bottom (above the phone menu) reading "You're offline. Changes won't save until you're back."; it appears and goes with the connection and never moves the page.
+
 ---
 
 ## 7. Voice

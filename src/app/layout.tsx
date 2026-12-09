@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { Tooltips } from '@/components/ui/Tooltips';
+import { OfflineNotice } from '@/components/OfflineNotice';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 // The name only; everything else stays in Inter.
@@ -23,6 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         {children}
+        <OfflineNotice />
         <Tooltips />
       </body>
     </html>

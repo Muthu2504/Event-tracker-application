@@ -1,10 +1,12 @@
 'use client';
 
+import { TriangleAlert } from 'lucide-react';
+import { StatusScreen } from '@/components/StatusScreen';
+
 export default function ErrorPage({ reset }: { reset: () => void }) {
   return (
-    <div className="empty panel-box" role="alert">
-      <p>Something went wrong loading your events.</p>
-      <button type="button" className="btn secondary" onClick={reset}>Try again</button>
-    </div>
+    <StatusScreen icon={TriangleAlert} alert title="Something went wrong." action={{ label: 'Try again', onClick: reset }}>
+      Your events are safe. Try again, and if it keeps happening, reload the page.
+    </StatusScreen>
   );
 }
