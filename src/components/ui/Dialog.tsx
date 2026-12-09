@@ -3,6 +3,9 @@
 import { X } from 'lucide-react';
 import { useEffect, useId, useRef } from 'react';
 
+/** How many are open, so the page stays still until the last one closes. */
+let open = 0;
+
 /** Native modal dialog: focus is trapped, Esc closes and focus returns to the opener. */
 export function Dialog({
   title, variant = 'modal', onClose, children, footer,
@@ -21,9 +24,13 @@ export function Dialog({
     const opener = document.activeElement as HTMLElement | null;
     const dialog = ref.current!;
     if (!dialog.open) dialog.showModal();
+    open += 1;
+    document.documentElement.style.overflow = 'hidden'; // the page behind must not scroll
     // Without a field to start in, start at the title rather than ringing the close button.
     (dialog.querySelector<HTMLElement>('[data-autofocus]') ?? dialog.querySelector<HTMLElement>('h2'))?.focus();
     return () => {
+      open -= 1;
+      if (open === 0) document.documentElement.style.overflow = '';
       dialog.close();
       opener?.focus();
     };

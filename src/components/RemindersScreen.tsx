@@ -158,8 +158,13 @@ function Timing({
     setBusy(false);
   }
   return (
-    <Dialog title="Email reminders" variant="panel" onClose={onClose}>
-      <form className="form timing" onSubmit={submit}>
+    <Dialog title="Email reminders" variant="panel" onClose={onClose} footer={
+      <div className="dialog-foot">
+        <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
+        <button type="submit" form="timing-form" className="btn primary" disabled={!dirty || busy || time === '' || time === 'invalid'}>Save changes</button>
+      </div>
+    }>
+      <form id="timing-form" className="form timing" onSubmit={submit}>
         <p className="timing-lead">Choose how early Pinned emails you before each deadline.</p>
         {REMINDER_KINDS.map((kind) => {
           const options = [...new Set([...USUAL, ...days[kind]])].sort((a, b) => b - a);
@@ -172,10 +177,6 @@ function Timing({
         <div className="field">
           <label htmlFor="send-at">Send at</label>
           <TimeInput id="send-at" value={time} onChange={setTime} />
-        </div>
-        <div className="form-actions">
-          <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn primary" disabled={!dirty || busy || time === '' || time === 'invalid'}>Save changes</button>
         </div>
       </form>
     </Dialog>
