@@ -42,20 +42,43 @@ beforeEach(() => {
 });
 
 describe('upcoming reminders', () => {
-  it('groups them by when they arrive', () => {
-    show();
-    const groups = [...document.querySelectorAll('.group-title')].map((g) => g.textContent);
-    expect(groups).toEqual(['Today', 'Tomorrow', 'This week', 'Later']);
-    expect(within(row('Event a')).getByText('2:00 PM')).toBeTruthy();
-    expect(within(row('Event d')).getByText('Thu, Mar 25')).toBeTruthy();
+  it('shows one row per event, with the day its next reminder arrives', () => {
+    show([...LIST, make('a2', '2027-03-14T03:30:00.000Z', { eventId: 'e-a', title: 'Event a' })]);
+    expect(screen.getAllByRole('link', { name: 'Event a' })).toHaveLength(1);
+    expect(within(row('Event a')).getByText('Today')).toBeTruthy();
+    expect(within(row('Event b')).getByText('Tomorrow')).toBeTruthy();
+    expect(within(row('Event c')).getByText('Mar 16')).toBeTruthy();
+    expect(within(row('Event c')).getByText('Tue')).toBeTruthy();
   });
 
-  it('says what each one is about, and links to the event', () => {
+  it('says the time once, not on every row', () => {
+    show();
+    expect(screen.queryByText('2:00 PM')).toBeNull();
+    expect(screen.getByText(/Sent at 9:00 AM/)).toBeTruthy();
+  });
+
+  it('says what each is about, and links to the event', () => {
     show();
     expect(within(row('Event a')).getByText(/Registration closes in 3 days/)).toBeTruthy();
     expect(within(row('Event c')).getByText(/Submission due in 3 days/)).toBeTruthy();
     expect(within(row('Event d')).getByText(/Event starts tomorrow/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Event a' }).getAttribute('href')).toBe('/?event=e-a');
+  });
+
+  it('keeps the actions in one menu that starts closed', () => {
+    show();
+    expect(row('Event a').querySelectorAll('details')).toHaveLength(1);
+    expect(row('Event a').querySelector('details')!.open).toBe(false);
+    expect(within(row('Event a')).getByLabelText('More actions for Event a')).toBeTruthy();
+  });
+
+  it('shows the next five, then the rest on request', () => {
+    const many = Array.from({ length: 7 }, (_, i) => make(`m${i}`, `2027-03-${String(20 + i)}T03:30:00.000Z`));
+    show(many);
+    expect(screen.getAllByRole('link', { name: /^Event m/ })).toHaveLength(5);
+    fireEvent.click(screen.getByRole('button', { name: 'Show all 7' }));
+    expect(screen.getAllByRole('link', { name: /^Event m/ })).toHaveLength(7);
+    expect(screen.queryByRole('button', { name: /^Show all/ })).toBeNull();
   });
 
   it('says so when there is nothing to show', () => {
@@ -66,9 +89,11 @@ describe('upcoming reminders', () => {
 });
 
 describe('snooze, turn off and remove', () => {
+  const menuItem = (title: string, name: string) => within(row(title)).getByRole('button', { name });
+
   it('snoozes and refreshes the list', async () => {
     show();
-    await act(async () => { fireEvent.click(within(row('Event a')).getByRole('button', { name: 'Snooze' })); });
+    await act(async () => { fireEvent.click(menuItem('Event a', 'Snooze a day')); });
     expect(snooze).toHaveBeenCalledWith('a');
     expect(screen.getByText('Done.').closest('.toast-area')).toBeTruthy();
     expect(refresh).toHaveBeenCalled();
@@ -76,11 +101,11 @@ describe('snooze, turn off and remove', () => {
 
   it('turns one off at once, and back on', async () => {
     show();
-    await act(async () => { fireEvent.click(within(row('Event b')).getByRole('button', { name: 'Turn off' })); });
+    await act(async () => { fireEvent.click(menuItem('Event b', 'Turn off')); });
     expect(setOn).toHaveBeenCalledWith('b', false);
     expect(within(row('Event b')).getByText('Off')).toBeTruthy();
-    expect(within(row('Event b')).queryByRole('button', { name: 'Snooze' })).toBeNull();
-    await act(async () => { fireEvent.click(within(row('Event b')).getByRole('button', { name: 'Turn on' })); });
+    expect(within(row('Event b')).queryByRole('button', { name: 'Snooze a day' })).toBeNull();
+    await act(async () => { fireEvent.click(menuItem('Event b', 'Turn on')); });
     expect(setOn).toHaveBeenLastCalledWith('b', true);
     expect(within(row('Event b')).queryByText('Off')).toBeNull();
   });
@@ -88,7 +113,7 @@ describe('snooze, turn off and remove', () => {
   it('puts it back and explains when the server says no', async () => {
     setOn.mockResolvedValue({ ok: false, message: 'That reminder is no longer there.' });
     show();
-    await act(async () => { fireEvent.click(within(row('Event b')).getByRole('button', { name: 'Turn off' })); });
+    await act(async () => { fireEvent.click(menuItem('Event b', 'Turn off')); });
     expect(within(row('Event b')).queryByText('Off')).toBeNull();
     expect(screen.getByText('That reminder is no longer there.').closest('.toast-area')).toBeTruthy();
   });
@@ -104,11 +129,23 @@ describe('snooze, turn off and remove', () => {
 });
 
 describe('when to remind me', () => {
+  beforeEach(() => {});
   const group = (name: string) => within(screen.getByRole('group', { name }));
   const save = () => screen.getByRole('button', { name: 'Save changes' }) as HTMLButtonElement;
 
+  const open = () => fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+
+  it('sums up the current setup in one line, and opens it with Change', () => {
+    show();
+    expect(screen.getByText(/Registration 3 days, 1 day · Submission 2 days · Event 1 day/)).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    open();
+    expect(screen.getByRole('heading', { name: 'When to remind me' })).toBeTruthy();
+  });
+
   it('shows the current days as taps, and saves only when something changed', async () => {
     show();
+    open();
     expect((group('Registration closes').getByRole('checkbox', { name: '3 days' }) as HTMLInputElement).checked).toBe(true);
     expect((group('Registration closes').getByRole('checkbox', { name: '1 week' }) as HTMLInputElement).checked).toBe(false);
     expect(save().disabled).toBe(true);
@@ -124,6 +161,7 @@ describe('when to remind me', () => {
 
   it('changes the time of day', async () => {
     show();
+    open();
     fireEvent.change(screen.getByLabelText('Send at'), { target: { value: '6 pm' } });
     await act(async () => { fireEvent.click(save()); });
     expect(saveTiming).toHaveBeenCalledWith(expect.objectContaining({ sendTime: '18:00' }));
@@ -131,6 +169,7 @@ describe('when to remind me', () => {
 
   it('refuses a time it cannot read', () => {
     show();
+    open();
     fireEvent.change(screen.getByLabelText('Send at'), { target: { value: 'soonish' } });
     expect(save().disabled).toBe(true);
   });
@@ -138,6 +177,7 @@ describe('when to remind me', () => {
   it('stops at five reminders for one date', () => {
     render(<RemindersScreen reminders={[]} now={NOW} userTz="Asia/Kolkata" sendTime="09:00"
       offsets={{ ...DEFAULT_SETTINGS.offsets, registration: [14, 7, 3, 2, 1] }} setOn={setOn} snooze={snooze} saveTiming={saveTiming} />);
+    open();
     expect((group('Registration closes').getByRole('checkbox', { name: 'Same day' }) as HTMLInputElement).disabled).toBe(true);
     expect((group('Registration closes').getByRole('checkbox', { name: '3 days' }) as HTMLInputElement).disabled).toBe(false);
   });
@@ -145,6 +185,7 @@ describe('when to remind me', () => {
   it('keeps a day you set earlier that is not one of the usual', () => {
     render(<RemindersScreen reminders={[]} now={NOW} userTz="Asia/Kolkata" sendTime="09:00"
       offsets={{ ...DEFAULT_SETTINGS.offsets, registration: [5, 1] }} setOn={setOn} snooze={snooze} saveTiming={saveTiming} />);
+    open();
     expect((group('Registration closes').getByRole('checkbox', { name: '5 days' }) as HTMLInputElement).checked).toBe(true);
   });
 });
