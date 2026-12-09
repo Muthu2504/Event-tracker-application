@@ -174,7 +174,7 @@ function Timing({
               onChange={(v) => setDays({ ...days, [kind]: v.map(Number) })} />
           );
         })}
-        <div className="field">
+        <div className="field timing-time">
           <label htmlFor="send-at">Send at</label>
           <TimeInput id="send-at" value={time} onChange={setTime} />
         </div>
