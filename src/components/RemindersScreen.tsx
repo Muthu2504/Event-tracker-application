@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, BellOff, Mail } from 'lucide-react';
+import { ArrowUpRight, Bell, BellOff, Mail } from 'lucide-react';
 import { DateTime } from 'luxon';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -27,29 +27,6 @@ const WHAT: Record<ReminderKind, [heading: string, phrase: string]> = {
 
 const dayText = (n: number) =>
   n === 0 ? 'Same day' : n === 7 ? '1 week' : n === 14 ? '2 weeks' : n === 1 ? '1 day' : `${n} days`;
-
-const SENTENCE: Record<ReminderKind, string> = {
-  registration: 'registration closes', submission: 'a submission is due', event_start: 'an event starts',
-};
-const joined = (items: string[]) => items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
-const readableTime = (t: string) => {
-  const parsed = DateTime.fromFormat(t, 'HH:mm');
-  return parsed.isValid ? parsed.setLocale('en-US').toFormat('h:mm a') : null;
-};
-
-/** The whole setup as one plain sentence, so nobody has to add the chips up. */
-function sentenceOf(offsets: Offsets, time: string) {
-  const parts = REMINDER_KINDS.flatMap((kind) => {
-    const before = [...offsets[kind]].filter((n) => n > 0).sort((a, b) => b - a).map(dayText);
-    const same = offsets[kind].includes(0);
-    if (before.length === 0 && !same) return [];
-    return [`${before.length ? `${joined(before)} before ` : 'on the day '}${SENTENCE[kind]}${before.length && same ? ', and on the day' : ''}`];
-  });
-  if (parts.length === 0) return "You won't get any reminder emails.";
-  const at = readableTime(time);
-  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join('; ')}; and ${parts.at(-1)}`;
-  return `You'll get an email${at ? ` at ${at}` : ''}, ${list}.`;
-}
 
 const clock = (iso: string, zone: string) => DateTime.fromISO(iso, { zone }).setLocale('en-US');
 
@@ -120,7 +97,7 @@ export function RemindersScreen({
                 <li key={`${d.eventId}:${d.kind}`} className={`rem${d.on ? '' : ' off'}`}>
                   <div className="rem-when"><b>{at.toFormat('LLL d')}</b><small>{at.toFormat('ccc')}</small></div>
                   <div className="rem-what">
-                    <Link className="rem-link" href={`/?event=${d.eventId}`}>{d.title}</Link>
+                    <span className="rem-title">{d.title}</span>
                     <small>{`${WHAT[d.kind][1]} · ${LEFT(days)}`}</small>
                   </div>
                   <button type="button" className="btn ghost sm rem-bell" aria-pressed={d.on}
@@ -128,6 +105,9 @@ export function RemindersScreen({
                     {d.on ? <Bell size={18} aria-hidden /> : <BellOff size={18} aria-hidden />}
                     <span>{d.on ? 'Email on' : 'Email off'}</span>
                   </button>
+                  <Link className="btn ghost icon sm rem-open" href={`/?event=${d.eventId}`} aria-label={`Open ${d.title}`} data-tip="Open event">
+                    <ArrowUpRight size={18} aria-hidden />
+                  </Link>
                 </li>
               );
             })}
@@ -178,9 +158,9 @@ function Timing({
     setBusy(false);
   }
   return (
-    <Dialog title="When to remind me" variant="panel" onClose={onClose}>
+    <Dialog title="Email reminders" variant="panel" onClose={onClose}>
       <form className="form timing" onSubmit={submit}>
-        <p className="muted">Pinned emails you before each deadline. Choose how early.</p>
+        <p className="timing-lead">Choose how early Pinned emails you before each deadline.</p>
         {REMINDER_KINDS.map((kind) => {
           const options = [...new Set([...USUAL, ...days[kind]])].sort((a, b) => b - a);
           return (
@@ -193,10 +173,9 @@ function Timing({
           <label htmlFor="send-at">Send at</label>
           <TimeInput id="send-at" value={time} onChange={setTime} />
         </div>
-        <p className="rem-preview" data-testid="rem-preview">{sentenceOf(days, time)}</p>
-        <div className="row">
-          <button type="submit" className="btn primary" disabled={!dirty || busy || time === '' || time === 'invalid'}>Save changes</button>
+        <div className="form-actions">
           <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
+          <button type="submit" className="btn primary" disabled={!dirty || busy || time === '' || time === 'invalid'}>Save changes</button>
         </div>
       </form>
     </Dialog>

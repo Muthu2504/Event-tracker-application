@@ -357,21 +357,22 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .rem-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); padding: var(--space-2); margin-bottom: var(--space-6); }
 .rem-column { display: grid; gap: var(--space-4); }
 .rem-more { justify-self: start; }
-.rem { position: relative; display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: 12px var(--space-3); border-radius: var(--radius-md); transition: background var(--duration-fast) var(--ease-out); }
-.rem:hover { background: var(--hover); }
-.rem-link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
-.rem-bell { position: relative; z-index: 1; color: var(--text-muted); }
+.rem { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-4); }
+.rem-title { font-weight: 500; overflow-wrap: anywhere; }
+.rem-bell, .rem-open { color: var(--text-muted); }
+.rem-open:hover { color: var(--accent); }
 .rem-bell[aria-pressed='true'] { color: var(--accent); }
-.rem + .rem { border-top: 1px solid var(--border); border-radius: 0; }
+.rem + .rem { border-top: 1px solid var(--border); }
 .rem-when { display: grid; font-variant-numeric: tabular-nums; }
 .rem-when small, .rem-what small { font-size: 13px; color: var(--text-muted); }
 .rem-what { display: grid; gap: 2px; min-width: 0; }
-.rem-what a { font-weight: 500; overflow-wrap: anywhere; text-decoration: none; }
 .rem-off { font-size: 12px; font-weight: 500; color: var(--text-muted); background: var(--surface-sunken); border-radius: var(--radius-full); padding: 2px 10px; }
 .rem.off .rem-when, .rem.off .rem-what { opacity: .6; }
-.rem-preview { margin: 0; padding: var(--space-3) var(--space-4); background: var(--accent-subtle); border-radius: var(--radius-md); color: var(--text); font-size: 14px; line-height: 20px; }
 .timing .choices input:checked + span::before { content: '✓'; margin-right: 6px; font-weight: 600; }
-.timing { gap: var(--space-4); }
+.timing { gap: var(--space-6); }
+.timing-lead { margin: 0; font-size: 16px; line-height: 24px; color: var(--text); }
+.timing .choice-set { gap: var(--space-2); }
+.timing .choices legend { padding-bottom: var(--space-3); }
 .timing .muted { margin-top: var(--space-1); }
 .settings { display: grid; gap: var(--space-6); max-width: 560px; }
 .centered { min-height: 100vh; display: grid; place-items: center; padding: var(--space-4); }
@@ -436,7 +437,7 @@ button:disabled, input:disabled, label:has(> input:disabled) { cursor: default; 
   .split > .side-detail { position: static; max-height: none; overflow: visible; }
 }
 @media (max-width: 639px) {
-  .rem { grid-template-columns: 56px minmax(0, 1fr) auto; gap: var(--space-2); }
+  .rem { grid-template-columns: 56px minmax(0, 1fr) auto auto; gap: var(--space-2); padding: var(--space-3); }
   .rem-bell span { display: none; }
         .input, .otp, .search { font-size: 16px; }
   .filters { gap: var(--space-3); }

@@ -30,7 +30,7 @@ function show(deadlines = LIST, offsets = DEFAULT_SETTINGS.offsets) {
   render(<RemindersScreen deadlines={deadlines} now={NOW} userTz="Asia/Kolkata" sendTime="09:00"
     offsets={offsets} setEnabled={setEnabled} saveTiming={saveTiming} />);
 }
-const row = (title: string) => screen.getByRole('link', { name: new RegExp(title) }).closest('li') as HTMLElement;
+const row = (title: string) => screen.getByText(title).closest('li') as HTMLElement;
 
 beforeEach(() => {
   refresh.mockClear();
@@ -54,20 +54,19 @@ describe('what is coming', () => {
     expect(within(row('Event c')).getByText('Event starts · 3 days left')).toBeTruthy();
   });
 
-  it('opens the event from anywhere on the row', () => {
+  it('opens the event with its own button, not by clicking the row', () => {
     show();
-    const link = screen.getByRole('link', { name: /Event a/ });
-    expect(link.getAttribute('href')).toBe('/?event=e-a');
-    expect(link.classList.contains('rem-link')).toBe(true);
+    expect(within(row('Event a')).getByRole('link', { name: 'Open Event a' }).getAttribute('href')).toBe('/?event=e-a');
     expect(within(row('Event a')).getAllByRole('link')).toHaveLength(1);
+    expect(row('Event a').querySelector('.rem-link')).toBeNull();
   });
 
   it('shows the next six, then the rest on request', () => {
     const many = Array.from({ length: 8 }, (_, i) => make(`m${i}`, `2027-04-${String(10 + i)}T10:00:00.000Z`));
     show(many);
-    expect(screen.getAllByRole('link', { name: /Event m/ })).toHaveLength(6);
+    expect(screen.getAllByRole('link', { name: /^Open Event m/ })).toHaveLength(6);
     fireEvent.click(screen.getByRole('button', { name: 'Show all 8' }));
-    expect(screen.getAllByRole('link', { name: /Event m/ })).toHaveLength(8);
+    expect(screen.getAllByRole('link', { name: /^Open Event m/ })).toHaveLength(8);
     expect(screen.queryByRole('button', { name: /^Show all/ })).toBeNull();
   });
 
@@ -119,18 +118,15 @@ describe('when to remind me', () => {
     show();
     expect(screen.queryByRole('dialog')).toBeNull();
     open();
-    expect(screen.getByRole('heading', { name: 'When to remind me' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Email reminders' })).toBeTruthy();
   });
 
-  it('explains what to do, and shows in words what the choices add up to', () => {
+  it('says in one line what it is for, and names each group by what it counts back from', () => {
     show();
     open();
-    expect(screen.getByText('Pinned emails you before each deadline. Choose how early.')).toBeTruthy();
+    expect(screen.getByText('Choose how early Pinned emails you before each deadline.')).toBeTruthy();
     expect(screen.getByRole('group', { name: 'Before registration closes' })).toBeTruthy();
-    expect(screen.getByTestId('rem-preview').textContent)
-      .toBe("You'll get an email at 9:00 AM, 3 days and 1 day before registration closes; 2 days before a submission is due; and 1 day before an event starts.");
-    fireEvent.click(within(screen.getByRole('group', { name: 'Before registration closes' })).getByRole('checkbox', { name: '1 week' }));
-    expect(screen.getByTestId('rem-preview').textContent).toContain('1 week, 3 days and 1 day before registration closes');
+    expect(screen.queryByTestId('rem-preview')).toBeNull();
   });
 
   it('shows the current days as taps, and saves only when something changed', async () => {
