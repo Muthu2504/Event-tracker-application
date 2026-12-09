@@ -41,8 +41,11 @@ const APPLIES: Record<ReminderKind, Status[]> = {
   event_start: ['registered'],
 };
 
+/** Whether this kind of date still matters for the event's status, switched off or not. */
+export const matters = (kind: ReminderKind, status: Status) => APPLIES[kind].includes(status);
+
 export function applies(kind: ReminderKind, e: Pick<EventRecord, 'status' | 'disabledReminders'>): boolean {
-  return APPLIES[kind].includes(e.status) && !e.disabledReminders.includes(kind);
+  return matters(kind, e.status) && !e.disabledReminders.includes(kind);
 }
 
 export function deadlineOf(kind: ReminderKind, e: EventRecord): Date | null {

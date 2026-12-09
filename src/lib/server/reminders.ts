@@ -1,6 +1,6 @@
 import { DateTime } from 'luxon';
 import { z } from 'zod';
-import { applies, deadlineOf, DEFAULT_SETTINGS } from '@/lib/domain/reminders';
+import { applies, deadlineOf, DEFAULT_SETTINGS, matters } from '@/lib/domain/reminders';
 import { REMINDER_KINDS, type ReminderKind } from '@/lib/domain/types';
 import type { ReminderRow, Store } from './store';
 
@@ -18,6 +18,26 @@ export interface UpcomingReminder {
   own: boolean;
   /** Moved a day later from one in the setup. */
   snoozed?: boolean;
+}
+
+/** A date that is coming up, and whether Pinned will email about it. */
+export interface Deadline {
+  eventId: string;
+  title: string;
+  kind: ReminderKind;
+  deadlineAt: string;
+  on: boolean;
+}
+
+export async function listDeadlines(store: Store, now: Date): Promise<Deadline[]> {
+  return (await store.listEvents())
+    .flatMap((e) => REMINDER_KINDS.flatMap((kind) => {
+      const at = deadlineOf(kind, e);
+      if (!at || at <= now || !matters(kind, e.status)) return [];
+      return [{ at, deadline: { eventId: e.id, title: e.title, kind, deadlineAt: at.toISOString(), on: !e.disabledReminders.includes(kind) } }];
+    }))
+    .sort((a, b) => a.at.getTime() - b.at.getTime())
+    .map((x) => x.deadline);
 }
 
 export type Outcome = { ok: boolean; message: string };

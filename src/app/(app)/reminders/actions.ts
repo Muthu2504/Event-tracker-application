@@ -2,12 +2,20 @@
 
 import { revalidatePath } from 'next/cache';
 import { DEFAULT_SETTINGS } from '@/lib/domain/reminders';
+import * as events from '@/lib/server/events';
 import * as reminders from '@/lib/server/reminders';
 import * as settings from '@/lib/server/settings';
 import { currentStore } from '@/lib/server/supabase';
 
 export async function setReminderOn(id: string, on: boolean) {
   const result = await reminders.setReminderOn(await currentStore(), String(id), on === true, new Date());
+  revalidatePath('/', 'layout');
+  return result;
+}
+
+/** Emails for one date of one event, on or off. */
+export async function setDeadlineReminders(eventId: string, kind: string, on: boolean) {
+  const result = await events.setReminderEnabled(await currentStore(), String(eventId), kind, on === true, new Date());
   revalidatePath('/', 'layout');
   return result;
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, Ellipsis } from 'lucide-react';
+import { Bell, BellOff, Mail } from 'lucide-react';
 import { DateTime } from 'luxon';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -10,14 +10,14 @@ import { Dialog } from '@/components/ui/Dialog';
 import { Toast } from '@/components/ui/Toast';
 import { TimeInput } from '@/components/ui/TimeInput';
 import { REMINDER_KINDS, type ReminderKind } from '@/lib/domain/types';
-import type { Outcome, UpcomingReminder } from '@/lib/server/reminders';
+import type { Deadline } from '@/lib/server/reminders';
 
 type Offsets = Record<ReminderKind, number[]>;
 
 /** The days people usually pick; any other day already set is added to them. */
 const USUAL = [7, 3, 2, 1, 0];
 const MAX_PER_KIND = 5;
-const VISIBLE = 5;
+const VISIBLE = 6;
 
 const WHAT: Record<ReminderKind, [heading: string, phrase: string]> = {
   registration: ['Registration closes', 'Registration closes'],
@@ -25,13 +25,8 @@ const WHAT: Record<ReminderKind, [heading: string, phrase: string]> = {
   event_start: ['Event starts', 'Event starts'],
 };
 
-const SHORT: Record<ReminderKind, string> = { registration: 'Registration', submission: 'Submission', event_start: 'Event' };
-
 const dayText = (n: number) =>
   n === 0 ? 'Same day' : n === 7 ? '1 week' : n === 14 ? '2 weeks' : n === 1 ? '1 day' : `${n} days`;
-
-const summaryOf = (offsets: Offsets) =>
-  REMINDER_KINDS.map((k) => `${SHORT[k]} ${offsets[k].length ? [...offsets[k]].sort((a, b) => b - a).map(dayText).join(', ') : 'off'}`).join(' · ');
 
 const SENTENCE: Record<ReminderKind, string> = {
   registration: 'registration closes', submission: 'a submission is due', event_start: 'an event starts',
@@ -58,81 +53,58 @@ function sentenceOf(offsets: Offsets, time: string) {
 
 const clock = (iso: string, zone: string) => DateTime.fromISO(iso, { zone }).setLocale('en-US');
 
-/** Today and tomorrow in words; anything later as a date. */
-function dayOf(remindAt: string, now: string, zone: string): [main: string, small?: string] {
-  const at = clock(remindAt, zone);
-  const days = Math.round(at.startOf('day').diff(clock(now, zone).startOf('day'), 'days').days);
-  return days <= 0 ? ['Today'] : days === 1 ? ['Tomorrow'] : [at.toFormat('LLL d'), at.toFormat('ccc')];
-}
-
-function phraseFor(r: UpcomingReminder, zone: string) {
-  const days = Math.round(clock(r.deadlineAt, zone).startOf('day').diff(clock(r.remindAt, zone).startOf('day'), 'days').days);
-  const when = days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`;
-  return `${WHAT[r.kind][1]} ${when}`;
-}
+const LEFT = (days: number) => (days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : `${days} days left`);
 
 export function RemindersScreen({
-  reminders, now, userTz, sendTime, offsets, setOn, snooze, saveTiming,
+  deadlines, now, userTz, offsets, sendTime, setEnabled, saveTiming,
 }: {
-  reminders: UpcomingReminder[];
+  deadlines: Deadline[];
   now: string;
   userTz: string;
   sendTime: string;
   offsets: Offsets;
-  setOn: (id: string, on: boolean) => Promise<Outcome>;
-  snooze: (id: string) => Promise<Outcome>;
+  setEnabled: (eventId: string, kind: string, on: boolean) => Promise<{ ok: boolean; message?: string }>;
   saveTiming: (input: { sendTime: string; offsets: Offsets }) => Promise<{ ok: true } | { ok: false; errors: Record<string, string> }>;
 }) {
   const router = useRouter();
-  const [items, setItems] = useState(reminders);
+  const [items, setItems] = useState(deadlines);
   const [all, setAll] = useState(false);
   const [editing, setEditing] = useState(false);
   const [message, setMessage] = useState('');
-  useEffect(() => setItems(reminders), [reminders]);
+  useEffect(() => setItems(deadlines), [deadlines]);
 
-  async function act(id: string, run: () => Promise<Outcome>, local?: (items: UpcomingReminder[]) => UpcomingReminder[]) {
+  const same = (a: Deadline, b: Deadline) => a.eventId === b.eventId && a.kind === b.kind;
+  async function toggle(d: Deadline) {
     const before = items;
-    if (local) setItems(local(items));
+    setItems(items.map((x) => (same(x, d) ? { ...x, on: !x.on } : x)));
     try {
-      const result = await run();
-      setMessage(result.message);
-      if (!result.ok) setItems(before);
+      const result = await setEnabled(d.eventId, d.kind, !d.on);
+      if (!result.ok) {
+        setItems(before);
+        setMessage(result.message ?? "Couldn't change that. Try again.");
+      }
     } catch {
-      setMessage("Couldn't do that. Try again.");
       setItems(before);
+      setMessage("Couldn't change that. Try again.");
     }
     router.refresh();
   }
 
-  const turn = (r: UpcomingReminder, on: boolean) =>
-    act(r.id, () => setOn(r.id, on), (list) =>
-      r.own && !on ? list.filter((x) => x.id !== r.id) : list.map((x) => (x.id === r.id ? { ...x, on } : x)));
-
-  // One row per event, led by its next reminder (switched off or not, so it can come back).
-  const rows = items.filter((r, i) => items.findIndex((x) => x.eventId === r.eventId) === i);
-  const shown = all ? rows : rows.slice(0, VISIBLE);
-  const pick = (run: () => void) => (e: React.MouseEvent) => {
-    const menu = e.currentTarget.closest('details')!;
-    menu.querySelector('summary')!.focus();
-    menu.open = false;
-    run();
-  };
+  const shown = all ? items : items.slice(0, VISIBLE);
 
   return (
     <>
       <header className="page-head">
         <div>
           <h1 className="h1">Reminders</h1>
-          <p className="muted">Pinned emails you before each deadline. Here&apos;s what is coming next.</p>
+          <p className="muted">Upcoming dates. The bell shows whether Pinned will email you about each.</p>
         </div>
+        <button type="button" className="btn secondary" onClick={() => setEditing(true)}>
+          <Mail size={18} aria-hidden /> Email settings
+        </button>
       </header>
       <div className="rem-column">
-        <p className="rem-summary muted">
-          <span>{`Emails go out at ${clock(`2000-01-01T${sendTime}`, userTz).toFormat('h:mm a')}`}</span>
-          <span>{summaryOf(offsets)}</span>
-          <button type="button" className="btn secondary sm" onClick={() => setEditing(true)}>Change</button>
-        </p>
-        {rows.length === 0 ? (
+        {items.length === 0 ? (
           <div className="empty panel-box">
             <span className="empty-icon"><Bell size={24} aria-hidden /></span>
             <h2 className="empty-title">No reminders coming up</h2>
@@ -141,35 +113,28 @@ export function RemindersScreen({
           </div>
         ) : (
           <ul className="rem-panel">
-            {shown.map((r) => {
-              const [main, small] = dayOf(r.remindAt, now, userTz);
+            {shown.map((d) => {
+              const at = clock(d.deadlineAt, userTz);
+              const days = Math.round(at.startOf('day').diff(clock(now, userTz).startOf('day'), 'days').days);
               return (
-                <li key={r.eventId} className={`rem${r.on ? '' : ' off'}`}>
-                  <div className="rem-when"><b>{main}</b>{small && <small>{small}</small>}</div>
+                <li key={`${d.eventId}:${d.kind}`} className={`rem${d.on ? '' : ' off'}`}>
+                  <div className="rem-when"><b>{at.toFormat('LLL d')}</b><small>{at.toFormat('ccc')}</small></div>
                   <div className="rem-what">
-                    <Link href={`/?event=${r.eventId}`}>{r.title}</Link>
-                    <small>
-                      {phraseFor(r, userTz)}
-                      {r.own && <> · <span className="rem-tag">{r.snoozed ? 'Snoozed' : 'Added by you'}</span></>}
-                    </small>
+                    <Link className="rem-link" href={`/?event=${d.eventId}`}>{d.title}</Link>
+                    <small>{`${WHAT[d.kind][1]} · ${LEFT(days)}`}</small>
                   </div>
-                  {!r.on && <span className="rem-off">Off</span>}
-                  <details className="menu">
-                    <summary aria-label={`More actions for ${r.title}`} data-tip="More actions"><Ellipsis size={20} aria-hidden /></summary>
-                    <div className="menu-list">
-                      {r.on && <button type="button" onClick={pick(() => void act(r.id, () => snooze(r.id)))}>Snooze a day</button>}
-                      <button type="button" onClick={pick(() => void turn(r, !r.on))}>
-                        {!r.on ? 'Turn on' : r.own ? 'Remove' : 'Turn off'}
-                      </button>
-                    </div>
-                  </details>
+                  <button type="button" className="btn ghost sm rem-bell" aria-pressed={d.on}
+                    aria-label={`Email reminders for ${d.title}, ${WHAT[d.kind][0].toLowerCase()}`} onClick={() => void toggle(d)}>
+                    {d.on ? <Bell size={18} aria-hidden /> : <BellOff size={18} aria-hidden />}
+                    <span>{d.on ? 'Email on' : 'Email off'}</span>
+                  </button>
                 </li>
               );
             })}
           </ul>
         )}
-        {rows.length > VISIBLE && !all && (
-          <button type="button" className="btn ghost sm rem-more" onClick={() => setAll(true)}>{`Show all ${rows.length}`}</button>
+        {items.length > VISIBLE && !all && (
+          <button type="button" className="btn ghost sm rem-more" onClick={() => setAll(true)}>{`Show all ${items.length}`}</button>
         )}
       </div>
       {editing && (

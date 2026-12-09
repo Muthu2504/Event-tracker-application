@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createEvent, setStatus, updateEvent } from '@/lib/server/events';
-import { addReminder, listUpcoming, setReminderOn, snoozeReminder } from '@/lib/server/reminders';
+import { addReminder, listDeadlines, listUpcoming, setReminderOn, snoozeReminder } from '@/lib/server/reminders';
 import { ensureSettings, updateSettings } from '@/lib/server/settings';
 import type { Store } from '@/lib/server/store';
 import { MemoryDb } from '../fakes';
@@ -107,5 +107,28 @@ describe('your own reminder', () => {
   ])('refuses %s (%s)', async (when) => {
     expect(await add(when)).toMatchObject({ ok: false });
     expect(await shown()).toHaveLength(2);
+  });
+});
+
+describe('deadlines', () => {
+  it('lists what is coming, soonest first, with whether reminders are on', async () => {
+    await createEvent(store, { title: 'Design Jam', timezone: 'Asia/Kolkata', registrationClose: '2027-03-09', submissionDeadline: '2027-03-20' },
+      { requestId: '3f1b2c4d-1111-4222-8333-444455557777' }, now);
+    const list = await listDeadlines(store, now);
+    expect(list.map((d) => `${d.title} ${d.kind} ${d.on}`)).toEqual([
+      'Design Jam registration true', 'Build Weekend registration true', 'Design Jam submission true',
+    ]);
+  });
+
+  it('shows a deadline whose reminders are off, marked off', async () => {
+    await updateEvent(store, ID, { ...input }, now);
+    await store.updateEvent(ID, { disabledReminders: ['registration'] });
+    expect((await listDeadlines(store, now)).map((d) => `${d.kind} ${d.on}`)).toEqual(['registration false']);
+  });
+
+  it('leaves out passed dates and dates that no longer matter for the status', async () => {
+    expect(await listDeadlines(store, new Date('2027-03-16T00:00:00Z'))).toEqual([]);
+    await setStatus(store, ID, 'registered', now);
+    expect(await listDeadlines(store, now)).toEqual([]);
   });
 });
