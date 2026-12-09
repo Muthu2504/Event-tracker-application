@@ -275,7 +275,10 @@ textarea.input { height: auto; padding: var(--space-2) var(--space-3); resize: v
 .menu summary::-webkit-details-marker { display: none; }
 .menu-list { position: absolute; right: 0; top: 40px; z-index: 5; display: grid; min-width: 150px; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-3); }
 .menu-list button { text-align: left; white-space: nowrap; padding: var(--space-2) var(--space-3); border-radius: 9px; cursor: pointer; }
-.menu-list button:hover { background: var(--hover); }
+.menu-list a { color: inherit; text-decoration: none; padding: var(--space-2) var(--space-3); border-radius: 9px; white-space: nowrap; cursor: pointer; }
+.menu-list a:hover, .menu-list button:hover { background: var(--hover); }
+.menu-group { display: grid; margin: 6px 0; padding: 6px 0; border-block: 1px solid var(--border); }
+.menu-label { padding: var(--space-1) var(--space-3); color: var(--text-muted); font-size: 12px; }
 
 /* Calendar */
 .month-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-3); }
@@ -444,7 +447,7 @@ button:disabled, input:disabled, label:has(> input:disabled) { cursor: default; 
 
 @media (pointer: coarse) {
   .btn, .btn.sm, .input, .search, .dropdown-button { min-height: 44px; }
-  .dropdown-menu button, .menu-list button, .choices span { min-height: 44px; }
+  .dropdown-menu button, .menu-list button, .menu-list a, .choices span { min-height: 44px; }
   .menu summary { width: 44px; height: 44px; }
   /* A larger tap area without making the box taller. */
   .callout-top .link { padding: 12px 8px; margin: -12px -8px; }

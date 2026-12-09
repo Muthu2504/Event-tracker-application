@@ -396,3 +396,7 @@ This block is the source of truth for the app. Tailwind and components read thes
 
 }
 ```
+
+### Add to calendar
+
+Lives in an event's "More actions" menu, in its own labelled group (Google Calendar, Outlook, Download .ics). It adds one date only: the registration deadline while you still need to register, the event itself otherwise. It is left out when no date is ahead. Google and Outlook open in a new tab; the file is made in the browser, so nothing is sent to a server.

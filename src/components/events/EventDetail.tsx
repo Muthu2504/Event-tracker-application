@@ -7,6 +7,7 @@ import { toInstant } from '@/lib/domain/dates';
 import { REMINDER_KINDS, type EventRecord, type ReminderKind, type Status } from '@/lib/domain/types';
 import { applies } from '@/lib/domain/reminders';
 import { urgencyOf } from '@/lib/domain/urgency';
+import { calendarEntry, entryIcs, googleUrl, outlookUrl } from '@/lib/server/ics';
 import type { ReminderRow } from '@/lib/server/store';
 import { Dialog } from '@/components/ui/Dialog';
 import { Choices } from '@/components/ui/Choices';
@@ -212,6 +213,16 @@ export function EventDetail({
     run();
   };
 
+  const entry = calendarEntry(event, now);
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([entryIcs(entry!, now)], { type: 'text/calendar' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${event.title.replace(/[^w]+/g, '-').replace(/^-|-$/g, '') || 'event'}.ics`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const more = (
     <details className="menu">
       <summary aria-label="More actions" data-tip="More actions"><Ellipsis size={20} aria-hidden /></summary>
@@ -229,6 +240,14 @@ export function EventDetail({
         )}
         {event.status !== 'saved' && event.status !== 'registered' && (
           <button type="button" onClick={pick(() => setStatus('saved'))}>Back to saved</button>
+        )}
+        {entry && (
+          <div className="menu-group" role="group" aria-label="Add to calendar">
+            <span className="menu-label" aria-hidden>Add to calendar</span>
+            <a href={googleUrl(entry)} target="_blank" rel="noopener noreferrer">Google Calendar</a>
+            <a href={outlookUrl(entry)} target="_blank" rel="noopener noreferrer">Outlook</a>
+            <button type="button" onClick={pick(download)}>Download .ics</button>
+          </div>
         )}
         <button type="button" className="danger-text" aria-label={`Delete ${event.title}`}
           onClick={pick(() => onDelete(event.id))}>
