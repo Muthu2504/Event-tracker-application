@@ -8,7 +8,7 @@ import { adminStore } from '@/lib/server/supabase';
 import { confirmEmailAction } from './actions';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { robots: { index: false }, referrer: 'no-referrer' as const };
+export const metadata = { title: 'Reminder', robots: { index: false }, referrer: 'no-referrer' as const };
 
 /** Opening this page changes nothing; only the button does. */
 export default async function EmailActionPage({ params }: { params: Promise<{ token: string }> }) {
@@ -30,11 +30,11 @@ export default async function EmailActionPage({ params }: { params: Promise<{ to
 
   return (
     <main className="centered">
-      <div className="panel-box login">
+      <div className="login">
         <p className="brand"><Logo /></p>
-        <h1 className="h2 wrap-anywhere">{action.title}</h1>
+        <h1>{action.title}</h1>
         <ConfirmAction
-          label={action.action === 'registered' ? 'Mark as registered' : 'Snooze 1 day'}
+          label={action.action === 'registered' ? 'I’ve registered' : 'Remind me tomorrow'}
           confirm={confirmEmailAction.bind(null, token)}
         />
       </div>

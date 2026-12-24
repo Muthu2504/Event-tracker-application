@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createEvent } from '@/lib/server/events';
-import { ensureSettings, regenerateFeedToken, updateSettings } from '@/lib/server/settings';
+import { ensureSettings, regenerateFeedToken, setEmailsOn, updateSettings } from '@/lib/server/settings';
 import { MemoryDb } from '../fakes';
 
 const now = new Date('2027-03-01T00:00:00Z');
@@ -37,6 +37,21 @@ describe('settings', () => {
 
   it('rejects a bad send time', async () => {
     expect(await updateSettings(db.forUser('u1'), { ...form, sendTime: '25:00' }, now)).toMatchObject({ ok: false });
+  });
+
+  it('keeps the email switch out of every other save', async () => {
+    const store = db.forUser('u1');
+    await setEmailsOn(store, false, now);
+    await updateSettings(store, form, now);
+    expect((await store.getSettings())!.emailsOn).toBe(false);
+    expect(await setEmailsOn(store, true, now)).toEqual({ ok: true });
+    expect((await store.getSettings())!.emailsOn).toBe(true);
+  });
+
+  it('says so, and changes nothing, when the switch cannot be saved', async () => {
+    const store = { ...db.forUser('u1'), setEmailsOn: async () => { throw new Error('no such column'); } };
+    expect(await setEmailsOn(store, false, now)).toMatchObject({ ok: false });
+    expect((await store.getSettings())!.emailsOn).toBe(true);
   });
 
   it('replaces the feed token', async () => {

@@ -26,10 +26,10 @@ describe('StatusScreen', () => {
 });
 
 describe('page not found', () => {
-  it('says so and leads back to the events', () => {
+  it('says so and leads back to Home', () => {
     render(<NotFound />);
     expect(screen.getByRole('heading', { name: "We can't find that page." })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Back to events' }).getAttribute('href')).toBe('/');
+    expect(screen.getByRole('link', { name: 'Back to Home' }).getAttribute('href')).toBe('/');
   });
 });
 

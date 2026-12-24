@@ -1,5 +1,6 @@
 'use client';
 
+import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 /** Hides itself, but not while the pointer or keyboard is on it. */
@@ -25,8 +26,8 @@ export function Toast({
     <div className="toast" onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
       <span>{message}</span>
-      {action && <button type="button" className="link" onClick={action.run}>{action.label}</button>}
-      <button type="button" className="link" onClick={onClose}>Close</button>
+      {action && <button type="button" className="text-btn" onClick={action.run}>{action.label}</button>}
+      <button type="button" className="toast-close" aria-label="Close" onClick={onClose}><X size={18} aria-hidden /></button>
     </div>
   );
 }

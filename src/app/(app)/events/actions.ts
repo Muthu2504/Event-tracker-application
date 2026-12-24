@@ -2,10 +2,11 @@
 
 import { revalidatePath } from 'next/cache';
 import type { ReminderKind, Status } from '@/lib/domain/types';
-import { getWarning } from '@/lib/server/dispatch';
 import * as events from '@/lib/server/events';
 import type { Store } from '@/lib/server/store';
-import { currentStore } from '@/lib/server/supabase';
+import { readLink as readPage } from '@/lib/server/link-reader';
+import { readPoster as readPicture } from '@/lib/server/poster-reader';
+import { currentStore, requireUser } from '@/lib/server/supabase';
 
 async function change(run: (store: Store) => Promise<events.Result>) {
   const result = await run(await currentStore());
@@ -32,14 +33,21 @@ export async function restoreEvent(id: string) {
   return change((store) => events.restoreEvent(store, id, new Date()));
 }
 
+/** Reads a pasted event link. Signed-in users only, so this is not an open page fetcher. */
+export async function readLink(link: string) {
+  await requireUser();
+  return readPage(link);
+}
+/** Reads an event poster with AI. Signed-in users only, and a set number each day. */
+export async function readPoster(form: FormData) {
+  const user = await requireUser();
+  return readPicture(form.get('picture'), user.id, { dayFirst: form.get('dayFirst') === 'yes' });
+}
 export async function listEvents() {
   return (await currentStore()).listEvents();
 }
 export async function listReminders(eventId: string) {
   return (await currentStore()).listReminders(eventId);
-}
-export async function loadWarning() {
-  return getWarning(await currentStore(), new Date());
 }
 export async function dismissWarning(reminderIds: string[]) {
   await (await currentStore()).acknowledgeReminders(reminderIds, new Date());

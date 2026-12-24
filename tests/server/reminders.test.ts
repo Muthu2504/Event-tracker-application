@@ -120,6 +120,11 @@ describe('deadlines', () => {
     ]);
   });
 
+  it('says when the next email for each date goes out', async () => {
+    // Automatic reminders are on 12 and 14 Mar at 09:00 India time.
+    expect((await listDeadlines(store, now))[0].emailAt).toBe('2027-03-12T03:30:00.000Z');
+  });
+
   it('leaves out a date whose reminders were removed, and brings it back when they are on again', async () => {
     await store.updateEvent(ID, { disabledReminders: ['registration'] });
     expect(await listDeadlines(store, now)).toEqual([]);

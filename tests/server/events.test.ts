@@ -22,7 +22,7 @@ beforeEach(() => {
 describe('createEvent', () => {
   it('saves, plans reminders and says when they will arrive', async () => {
     const result = await createEvent(store, input, { requestId: ID }, now);
-    expect(result).toEqual({ ok: true, id: ID, message: 'Saved. Reminders set for Mar 12 and Mar 14.' });
+    expect(result).toEqual({ ok: true, id: ID, message: 'Saved. Reminders set for 12 Mar and 14 Mar.' });
     expect(states()).toEqual(['registration:scheduled', 'registration:scheduled']);
   });
 

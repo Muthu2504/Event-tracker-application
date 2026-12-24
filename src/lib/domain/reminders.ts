@@ -41,12 +41,28 @@ const APPLIES: Record<ReminderKind, Status[]> = {
   event_start: ['registered'],
 };
 
-/** Whether this kind of date still matters for the event's status, switched off or not. */
-export const matters = (kind: ReminderKind, status: Status) => APPLIES[kind].includes(status);
+type Dated = Pick<EventRecord, 'status' | 'registrationClose' | 'submissionDeadline'>;
 
-export function applies(kind: ReminderKind, e: Pick<EventRecord, 'status' | 'disabledReminders'>): boolean {
-  return matters(kind, e.status) && !e.disabledReminders.includes(kind);
+/** Saved with no deadline at all: the start is the only date there is to warn about. */
+export const startIsAllWeKnow = (e: Dated) =>
+  (e.status === 'saved' || e.status === 'interested') && !e.registrationClose && !e.submissionDeadline;
+
+/** Whether this kind of date still matters for the event, switched off or not. */
+export const matters = (kind: ReminderKind, e: Dated) =>
+  APPLIES[kind].includes(e.status) || (kind === 'event_start' && startIsAllWeKnow(e));
+
+export function applies(kind: ReminderKind, e: Dated & Pick<EventRecord, 'disabledReminders'>): boolean {
+  return matters(kind, e) && !e.disabledReminders.includes(kind);
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Whether an email is still to come. One that is just due has a day's grace, since the timer
+ * may not have picked it up yet. Every screen uses this, so they never disagree.
+ */
+export const isPending = (r: Pick<ExistingReminder, 'state' | 'remindAt' | 'deadlineAt'>, now: Date) =>
+  r.state === 'scheduled' && r.deadlineAt > now && r.remindAt.getTime() > now.getTime() - DAY_MS;
 
 export function deadlineOf(kind: ReminderKind, e: EventRecord): Date | null {
   const value =
@@ -76,9 +92,12 @@ export function planReminders(
 
     const iso = deadlineAt.toISOString();
     const forDeadline = existing.filter((r) => r.kind === kind && r.deadlineAt.getTime() === deadlineAt.getTime());
-    const slots = s.offsets[kind]
+    const chosen = s.offsets[kind]
       .map((offset) => ({ key: `${kind}:${offset}:${iso}`, kind, deadlineAt, remindAt: slotTime(deadlineAt, offset, s) }))
-      .filter((slot) => slot.remindAt < deadlineAt);
+      .filter((slot) => slot.remindAt < deadlineAt)
+      .sort((a, b) => a.remindAt.getTime() - b.remindAt.getTime());
+    // You have not said you are going, so one email is enough: the last one before it starts.
+    const slots = kind === 'event_start' && startIsAllWeKnow(e) ? chosen.slice(-1) : chosen;
 
     const catchUpKey = `${kind}:now:${iso}`;
     const catchUp = forDeadline.find((r) => r.key === catchUpKey && r.state !== 'cancelled');

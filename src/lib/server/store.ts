@@ -13,6 +13,8 @@ export interface ReminderRow extends ExistingReminder {
 export interface UserSettings extends ReminderSettings {
   feedToken: string;
   lastTimerRun: Date | null;
+  /** False when the person has switched off every reminder email. */
+  emailsOn: boolean;
 }
 
 /** One user's data. */
@@ -30,7 +32,8 @@ export interface Store {
   acknowledgeReminders(ids: string[], at: Date): Promise<void>;
   applyReminderDiff(eventId: string, diff: ReminderDiff): Promise<void>;
   getSettings(): Promise<UserSettings | null>;
-  saveSettings(settings: UserSettings): Promise<void>;
+  saveSettings(settings: UserSettings): Promise<void>; // everything but emailsOn
+  setEmailsOn(on: boolean): Promise<void>;
 }
 
 /** Operations with no signed-in user: the timer, email links and the calendar feed. */

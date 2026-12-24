@@ -16,12 +16,12 @@ export function StatusScreen({
 }) {
   return (
     <div className="status" role={alert ? 'alert' : undefined}>
-      <span className="empty-icon" aria-hidden="true"><Icon size={24} strokeWidth={1.75} /></span>
-      <h1 className="h2">{title}</h1>
-      <p className="muted">{children}</p>
+      <span className="status-icon" aria-hidden="true"><Icon size={26} strokeWidth={1.75} /></span>
+      <h1>{title}</h1>
+      <p>{children}</p>
       {'href' in action
-        ? <Link className="btn primary" href={action.href}>{action.label}</Link>
-        : <button type="button" className="btn primary" onClick={action.onClick}>{action.label}</button>}
+        ? <Link className="btn main" href={action.href}>{action.label}</Link>
+        : <button type="button" className="btn main" onClick={action.onClick}>{action.label}</button>}
     </div>
   );
 }

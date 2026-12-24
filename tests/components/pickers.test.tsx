@@ -4,7 +4,6 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { DateInput } from '@/components/ui/DateInput';
-import { TimeInput } from '@/components/ui/TimeInput';
 
 let value = '';
 function Date_({ start = '' }: { start?: string }) {
@@ -31,14 +30,14 @@ describe('DateInput', () => {
   it('is not a browser date field', () => {
     render(<Date_ start="2027-03-20" />);
     expect(field().type).toBe('text');
-    expect(field().value).toBe('Mar 20, 2027');
+    expect(field().value).toBe('20 Mar 2027');
   });
 
   it.each(['20/3/2027', '20 Mar 2027', 'Mar 20, 2027', '2027-03-20', '20 march 2027'])('understands %s', (text) => {
     render(<Date_ />);
     type(text);
     expect(value).toBe('2027-03-20');
-    expect(field().value).toBe('Mar 20, 2027');
+    expect(field().value).toBe('20 Mar 2027');
   });
 
   it('keeps what it cannot read, so saving can complain', () => {
@@ -57,7 +56,7 @@ describe('DateInput', () => {
     fireEvent.click(within(popup).getByRole('button', { name: 'Next month' }));
     fireEvent.click(within(popup).getByRole('button', { name: 'April 5, 2027' }));
     expect(value).toBe('2027-04-05');
-    expect(field().value).toBe('Apr 5, 2027');
+    expect(field().value).toBe('5 Apr 2027');
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -92,22 +91,52 @@ describe('DateInput', () => {
   });
 });
 
-describe('TimeInput', () => {
-  function Time_() {
-    const [v, setV] = useState('');
-    value = v;
-    return <TimeInput aria-label="Time" value={v} onChange={setV} />;
-  }
+let time = '';
+function When({ optional = false, start = '' }: { optional?: boolean; start?: string }) {
+  const [v, setV] = useState({ date: start, time: optional ? '' : '09:00' });
+  value = v.date;
+  time = v.time;
+  return (
+    <>
+      <label htmlFor="w">When</label>
+      <DateInput id="w" label="When" value={v.date} time={v.time} timeOptional={optional} today="2027-03-12"
+        onChange={(date, t = '') => setV({ date, time: t })} />
+    </>
+  );
+}
 
-  it.each([['6 pm', '18:00'], ['6:30PM', '18:30'], ['18:00', '18:00'], ['9am', '09:00'], ['23:59', '23:59']])(
-    'understands %s',
-    (text, expected) => {
-      render(<Time_ />);
-      const input = screen.getByLabelText('Time') as HTMLInputElement;
-      expect(input.type).toBe('text');
-      fireEvent.change(input, { target: { value: text } });
-      fireEvent.blur(input);
-      expect(value).toBe(expected);
+describe('DateInput with a time', () => {
+  const box = () => screen.getByLabelText('When') as HTMLInputElement;
+  const calendar = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Open calendar for When' }));
+    return screen.getByRole('dialog', { name: 'Choose a date' });
+  };
+  const times = (popup: HTMLElement) => within(within(popup).getByRole('group', { name: 'Time' }));
+
+  it('picks the day and the time in one place, then closes on Done', () => {
+    render(<When />);
+    const popup = calendar();
+    fireEvent.click(within(popup).getByRole('button', { name: 'March 20, 2027' }));
+    fireEvent.click(times(popup).getByRole('button', { name: '6:30 PM' }));
+    expect([value, time]).toEqual(['2027-03-20', '18:30']);
+    expect(box().value).toBe('20 Mar 2027, 6:30 PM');
+    fireEvent.click(within(popup).getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it.each([['20 Mar 2027 6 pm', '18:00'], ['Mar 20, 2027, 6:30 PM', '18:30'], ['20/3/2027 23:59', '23:59'], ['20 Mar 2027', '09:00']])(
+    'understands %s', (text, expected) => {
+      render(<When />);
+      fireEvent.change(box(), { target: { value: text } });
+      expect([value, time]).toEqual(['2027-03-20', expected]);
     },
   );
+
+  it('lets an optional time be left out', () => {
+    render(<When optional />);
+    const popup = calendar();
+    fireEvent.click(within(popup).getByRole('button', { name: 'March 20, 2027' }));
+    expect(times(popup).getByRole('button', { name: 'No time' }).getAttribute('aria-pressed')).toBe('true');
+    expect(box().value).toBe('20 Mar 2027');
+  });
 });

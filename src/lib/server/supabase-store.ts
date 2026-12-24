@@ -127,6 +127,9 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
     async saveSettings(settings) {
       unwrap(await db.from('settings').upsert({ ...settingsToRow(settings), user_id: userId }));
     },
+    async setEmailsOn(on) {
+      unwrap(await db.from('settings').update({ emails_on: on }).eq('user_id', userId));
+    },
   };
 }
 

@@ -21,7 +21,7 @@ export function ConfirmAction({ label, confirm }: { label: string; confirm: () =
   return (
     <div className="form">
       {!done && (
-        <button type="button" className="btn primary lg" disabled={busy} onClick={run}>{label}</button>
+        <button type="button" className="btn main" disabled={busy} onClick={run}>{label}</button>
       )}
       <p role="status">{message}</p>
     </div>

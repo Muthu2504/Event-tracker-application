@@ -4,6 +4,7 @@ import { TriangleAlert } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { StatusScreen } from '@/components/StatusScreen';
 import './globals.css';
+import './daylight.css';
 
 /** Replaces the whole page when even the layout fails, so it brings its own document. */
 export default function GlobalError({ reset }: { reset: () => void }) {

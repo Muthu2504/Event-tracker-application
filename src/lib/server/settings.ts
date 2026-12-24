@@ -29,6 +29,7 @@ export async function ensureSettings(
     timezone: IANAZone.isValidZone(browserTimezone) ? browserTimezone : DEFAULT_SETTINGS.timezone,
     feedToken: newToken(),
     lastTimerRun: null,
+    emailsOn: true,
   };
   await store.saveSettings(settings);
   // Events saved before this row existed were planned with the default timezone.
@@ -44,6 +45,19 @@ export async function updateSettings(
   const current = await ensureSettings(store, parsed.data.timezone, now);
   await store.saveSettings({ ...current, ...parsed.data });
   for (const event of await store.listEvents()) await syncReminders(store, event.id, now);
+  return { ok: true };
+}
+
+/** Every reminder email, on or off. Turning them back on plans again, so a deadline that is still ahead is not missed. */
+export async function setEmailsOn(store: Store, on: boolean, now: Date): Promise<{ ok: true } | { ok: false; message: string }> {
+  await ensureSettings(store, DEFAULT_SETTINGS.timezone, now);
+  try {
+    await store.setEmailsOn(on);
+  } catch (error) {
+    console.error('Could not change emails_on:', error);
+    return { ok: false, message: 'Couldn’t change that. Your emails are as they were.' };
+  }
+  if (on) for (const event of await store.listEvents()) await syncReminders(store, event.id, now);
   return { ok: true };
 }
 

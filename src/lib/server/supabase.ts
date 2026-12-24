@@ -34,13 +34,14 @@ export function adminClient() {
 
 export const adminStore = () => (isPractice() ? openPracticeDb().admin() : supabaseAdminStore(adminClient()));
 
-export async function requireUser(): Promise<{ id: string; email: string }> {
-  if (isPractice()) return { id: PRACTICE_USER, email: 'practice@this-computer' };
+export async function requireUser(): Promise<{ id: string; email: string; name: string | null }> {
+  if (isPractice()) return { id: PRACTICE_USER, email: 'practice@this-computer', name: null };
   const client = await userClient();
   const { data } = await client.auth.getUser();
   const user = data.user;
   if (!user?.email || !isAllowed(user.email)) redirect('/login');
-  return { id: user.id, email: user.email };
+  const name = user.user_metadata?.name;
+  return { id: user.id, email: user.email, name: typeof name === 'string' && name ? name : null };
 }
 
 /** The signed-in user's store, for server actions and pages. */

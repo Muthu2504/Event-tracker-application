@@ -51,7 +51,7 @@ it('round-trips an event, a reminder and settings', async () => {
 
   const settings = {
     timezone: 'UTC', sendTime: '08:30', offsets: { registration: [3], submission: [], event_start: [1] },
-    feedToken: 't', lastTimerRun: null,
+    feedToken: 't', lastTimerRun: null, emailsOn: true,
   };
   expect(settingsFromRow(await insert('settings', { ...settingsToRow(settings), user_id: USER }))).toEqual(settings);
 });

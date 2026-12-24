@@ -1,75 +1,127 @@
 // @vitest-environment jsdom
 import './setup';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Library } from '@/components/events/Library';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { EventPage } from '@/components/events/EventPage';
 import { IST } from '../fixtures';
 import { harness, NOW } from './harness';
 
-// Registers closes Sunday 14 March; now is Friday 12 March, 10:00.
-async function openReminders() {
-  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+// Registration closes Sunday 14 March; now is Friday 12 March, 10:00.
+async function open(input: Record<string, unknown> = {}, props: Partial<Parameters<typeof EventPage>[0]> = {}) {
   const h = harness();
-  await h.actions.createEvent({ timezone: IST, title: 'Soon', registrationClose: '2027-03-14' }, { requestId: '3f1b2c4d-1111-4222-8333-444455559990' });
-  render(<Library events={await h.store.listEvents()} userTz={IST} now={NOW} actions={h.actions} warning={null} />);
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Soon/ })); });
-  fireEvent.click(screen.getByRole('tab', { name: 'Reminders' }));
+  await h.actions.createEvent({ timezone: IST, title: 'Soon', registrationClose: '2027-03-14', ...input }, { requestId: '3f1b2c4d-1111-4222-8333-444455559990' });
+  const events = await h.store.listEvents();
+  render(<EventPage events={events} eventId={events[0].id} userTz={IST} now={NOW} actions={h.actions} practice={false} navigate={vi.fn()} {...props} />);
+  await act(async () => {}); // the reminders arrive
   return h;
 }
-const panel = () => screen.getByRole('complementary', { name: 'Event details' });
+const row = (name: string) => screen.getByText(name, { selector: 'li b' }).closest('li')!;
 const addForm = () => within(screen.getByRole('group', { name: 'Add a reminder' }));
-afterEach(() => vi.unstubAllGlobals());
+const press = (name: string) => act(async () => { fireEvent.click(screen.getByRole('button', { name })); });
+async function add(text: string) {
+  await press('Add a reminder');
+  fireEvent.change(addForm().getByLabelText('Date and time'), { target: { value: text } });
+  fireEvent.blur(addForm().getByLabelText('Date and time'));
+  await act(async () => { fireEvent.click(addForm().getByRole('button', { name: 'Add' })); });
+}
 
-describe('adding your own reminder', () => {
-  it('adds one at the date and time you give, and lets you remove it', async () => {
-    await openReminders();
-    expect(within(panel()).queryByRole('group', { name: 'Add a reminder' })).toBeNull();
-    fireEvent.click(within(panel()).getByRole('button', { name: 'Add reminder' }));
-    fireEvent.change(addForm().getByLabelText('Date'), { target: { value: '13 Mar 2027' } });
-    fireEvent.blur(addForm().getByLabelText('Date'));
-    fireEvent.change(addForm().getByLabelText('Time'), { target: { value: '6 pm' } });
-    await act(async () => { fireEvent.click(addForm().getByRole('button', { name: 'Add' })); });
-
-    expect(within(panel()).getByText(/Mar 13, 6:00 PM/)).toBeTruthy();
-    expect(within(panel()).getByText(/Added by you/)).toBeTruthy();
-    expect(within(panel()).queryByRole('group', { name: 'Add a reminder' })).toBeNull();
-
-    await act(async () => { fireEvent.click(within(panel()).getByRole('button', { name: 'Remove reminder' })); });
-    expect(within(panel()).queryByText(/Mar 13, 6:00 PM/)).toBeNull();
+describe('dates and their emails', () => {
+  it('says how many emails are coming and when the next one goes out', async () => {
+    await open({ registrationClose: '2027-03-20' });
+    expect(row('Registration closes').textContent).toContain('2 emails, next Wed 17 Mar, 9 AM');
   });
 
-  it('says why when the time is no good, and keeps what you typed', async () => {
-    await openReminders();
-    fireEvent.click(within(panel()).getByRole('button', { name: 'Add reminder' }));
-    fireEvent.change(addForm().getByLabelText('Date'), { target: { value: '1 Mar 2027' } });
-    fireEvent.blur(addForm().getByLabelText('Date'));
-    fireEvent.change(addForm().getByLabelText('Time'), { target: { value: '6 pm' } });
-    await act(async () => { fireEvent.click(addForm().getByRole('button', { name: 'Add' })); });
-    expect(addForm().getByRole('alert').textContent).toBe('That time has already passed.');
-    expect((addForm().getByLabelText('Date') as HTMLInputElement).value).toBe('Mar 1, 2027');
+  it('says so when one is on its way', async () => {
+    await open();
+    expect(row('Registration closes').textContent).toContain('Email on its way');
   });
 
-  it('will not add before a date and time are chosen', async () => {
-    await openReminders();
-    fireEvent.click(within(panel()).getByRole('button', { name: 'Add reminder' }));
+  it('turns emails off for one date, and back on', async () => {
+    const h = await open();
+    const toggle = () => screen.getByRole('switch', { name: 'Email me before: Registration closes' });
+    await act(async () => { fireEvent.click(toggle()); });
+    await waitFor(async () => expect((await h.store.listEvents())[0].disabledReminders).toContain('registration'));
+    expect(toggle().getAttribute('aria-checked')).toBe('false');
+    expect(row('Registration closes').textContent).toContain('No email');
+    await act(async () => { fireEvent.click(toggle()); });
+    await waitFor(async () => expect((await h.store.listEvents())[0].disabledReminders).not.toContain('registration'));
+    expect(toggle().getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('explains a date whose emails wait for you to register, with no switch to puzzle over', async () => {
+    await open({ eventStart: '2027-03-20' });
+    expect(row('Starts').textContent).toContain('Emails start once you’re registered');
+    expect(within(row('Starts')).queryByRole('switch')).toBeNull();
+  });
+
+  it('shows a registration you have done as done', async () => {
+    await open({ status: 'registered' });
+    expect(row('Registered').textContent).toContain('Done');
+    expect(screen.queryByRole('switch')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add a reminder' })).toBeNull();
+  });
+
+  it('says plainly in practice mode, and when all emails are off, that none are sent', async () => {
+    await open({}, { practice: true });
+    expect(screen.getByText(/Practice mode.*no emails are sent/)).toBeTruthy();
+    document.body.innerHTML = '';
+    await open({}, { emailsOn: false });
+    expect(screen.getByText(/Reminder emails are off for every event/)).toBeTruthy();
+  });
+
+  it('plans nothing for an event that is over or that you skipped', async () => {
+    await open({ registrationClose: null, eventStart: '2027-03-01', eventEnd: '2027-03-02' });
+    expect(row('Starts').textContent).toContain('Passed');
+    expect(screen.queryByRole('button', { name: 'Add a reminder' })).toBeNull();
+    document.body.innerHTML = '';
+    await open({ status: 'skipped' });
+    expect(row('Registration closes').textContent).toContain('No email');
+    expect(screen.queryByRole('switch')).toBeNull();
+  });
+});
+
+describe('a reminder of your own', () => {
+  const mine = () => screen.queryByRole('list', { name: 'Reminders you added' });
+
+  it('is added at the date and time you give', async () => {
+    await open();
+    expect(screen.queryByRole('group', { name: 'Add a reminder' })).toBeNull();
+    await add('13 Mar 2027 6 pm');
+    expect(mine()!.textContent).toContain('You added Sat 13 Mar, 6 PM');
+    expect(screen.queryByRole('group', { name: 'Add a reminder' })).toBeNull();
+  });
+
+  it('can be removed, and brought back', async () => {
+    await open();
+    await add('13 Mar 2027 6 pm');
+    await press('Remove the reminder for Sat 13 Mar, 6 PM');
+    expect(mine()).toBeNull();
+    expect(screen.getByText('Reminder removed.')).toBeTruthy();
+    await press('Undo');
+    expect(mine()!.textContent).toContain('Sat 13 Mar, 6 PM');
+  });
+
+  it('says why the time is no good, next to the field, and keeps what you typed', async () => {
+    await open();
+    await add('1 Mar 2027 6 pm');
+    const problem = addForm().getByRole('alert');
+    const field = addForm().getByLabelText('Date and time') as HTMLInputElement;
+    expect(problem.textContent).toBe('That time has already passed.');
+    expect(field.getAttribute('aria-describedby')).toBe(problem.id);
+    expect(field.value).toBe('1 Mar 2027, 6 PM');
+  });
+
+  it('waits for a date, and can be cancelled', async () => {
+    await open();
+    await press('Add a reminder');
     expect((addForm().getByRole('button', { name: 'Add' }) as HTMLButtonElement).disabled).toBe(true);
-  });
-
-  it('only offers what applies, so no registration reminder once you have registered', async () => {
-    const h = await openReminders();
-    const id = (await h.store.listEvents())[0].id;
-    await act(async () => { await h.actions.setStatus(id, 'registered'); });
-    cleanup();
-    render(<Library events={await h.store.listEvents()} userTz={IST} now={NOW} actions={h.actions} warning={null} />);
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Soon/ })); });
-    fireEvent.click(screen.getByRole('tab', { name: 'Reminders' }));
-    expect(within(panel()).queryByRole('button', { name: 'Add reminder' })).toBeNull();
-  });
-
-  it('can be cancelled', async () => {
-    await openReminders();
-    fireEvent.click(within(panel()).getByRole('button', { name: 'Add reminder' }));
     fireEvent.click(addForm().getByRole('button', { name: 'Cancel' }));
-    expect(within(panel()).queryByRole('group', { name: 'Add a reminder' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Add a reminder' })).toBeNull();
+  });
+
+  it('does not offer dates that have passed', async () => {
+    await open({ registrationClose: '2027-03-01', submissionDeadline: '2027-03-20', status: 'registered' });
+    await press('Add a reminder');
+    expect(addForm().queryByRole('radio', { name: /Registration/ })).toBeNull();
   });
 });

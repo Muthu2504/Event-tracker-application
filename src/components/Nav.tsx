@@ -1,46 +1,87 @@
 'use client';
-import { Logo } from './Logo';
 
-import { Bell, CalendarDays, List, Plus, SlidersHorizontal } from 'lucide-react';
+import { CalendarRange, House, LogIn, LogOut, Moon, Plus, SlidersHorizontal, Sun } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { faceOf } from '@/lib/art';
+import { requestAdd } from './events/add-request';
+import { Logo } from './Logo';
+import { LogoutConfirm } from './LogoutConfirm';
+import { isDark, saveTheme } from './theme';
+import { Menu, MenuDivider, MenuItem, MenuLink } from './ui/Menu';
 
-const LINKS = [
-  { href: '/', label: 'Events', Icon: List },
-  { href: '/calendar', label: 'Calendar', Icon: CalendarDays },
-  { href: '/reminders', label: 'Reminders', Icon: Bell },
-  { href: '/settings', label: 'Settings', Icon: SlidersHorizontal },
-];
+/** `email` is null in practice mode, which has no account. */
+export interface Account { email: string | null; name?: string | null }
 
-export function Nav() {
+/** The top bar. On a phone: Home, Events and the account at the bottom, with Add event floating above them. */
+export function Nav({ user = null, signOut = async () => {} }: { user?: Account | null; signOut?: () => Promise<void> }) {
   const path = usePathname();
+  const [leaving, setLeaving] = useState(false);
+  const [dark, setDark] = useState(false);
+  useEffect(() => setDark(isDark()), [path]);
 
-  // Events and Calendar open the form in place; elsewhere the link goes there first.
+  // Home and Events open the form in place; elsewhere the link goes to Home first.
+  const inPlace = path === '/' || path === '/events';
   const add = (e: React.MouseEvent) => {
-    if (path !== '/' && path !== '/calendar') return;
+    if (!inPlace) return;
     e.preventDefault();
-    window.dispatchEvent(new Event('pinned:add'));
+    requestAdd();
   };
+  const home = path === '/' ? 'page' : undefined;
+  const events = path === '/events' ? 'page' : path?.startsWith('/events/') ? 'true' : undefined;
+
+  const name = user && (user.name || user.email || 'Practice mode');
+  const face = user && { background: faceOf(user.email ?? 'practice') };
+  const letter = <span aria-hidden>{name?.[0].toUpperCase()}</span>;
+
+  const items = user && (
+    <>
+      <div className="who" role="presentation">
+        <span className="face" style={face!}>{letter}</span>
+        <span className="who-text"><b>{name}</b>{(user.name || !user.email) && <small>{user.email ?? 'Saved on this computer'}</small>}</span>
+      </div>
+      <MenuDivider />
+      <MenuLink href="/settings"><SlidersHorizontal size={20} aria-hidden /> Settings</MenuLink>
+      <MenuItem onSelect={() => { saveTheme(isDark() ? 'light' : 'dark'); setDark(isDark()); }}>
+        {dark ? <Sun size={20} aria-hidden /> : <Moon size={20} aria-hidden />} {dark ? 'Use light mode' : 'Use dark mode'}
+      </MenuItem>
+      <MenuDivider />
+      <MenuItem danger onSelect={() => setLeaving(true)}><LogOut size={20} aria-hidden /> Log out</MenuItem>
+    </>
+  );
 
   return (
-    <header className="topbar">
-      <div className="topbar-inner">
-        <Link href="/" className="logo">
-          <Logo />
-        </Link>
-        <nav className="nav" aria-label="Main">
-          {LINKS.map(({ href, label, Icon }) => (
-            <Link key={href} href={href} className="nav-link" aria-current={path === href ? 'page' : undefined}>
-              <Icon size={20} aria-hidden />
-              <span>{label}</span>
-            </Link>
-          ))}
+    <>
+      <header className="bar">
+        <Link href="/" className="brand" aria-label="Pinned, home"><Logo /></Link>
+        <nav className="places" aria-label="Main">
+          <Link href="/" aria-current={home}>Home</Link>
+          <Link href="/events" aria-current={events}>Events</Link>
         </nav>
-        <div id="header-search" />
-        <Link href="/?add=1" className="btn primary nav-add" onClick={add} aria-label="Add event" data-tip="Add event (N)">
-          <Plus size={18} aria-hidden /> <span>Add event</span>
-        </Link>
-      </div>
-    </header>
+        <div className="bar-end">
+          <Link href="/?add=1" className="btn main bar-add" onClick={add} data-tip="Add event (N)">Add event</Link>
+          {user ? (
+            <Menu label="Account" className="face" style={face!} trigger={letter}>
+              {items}
+            </Menu>
+          ) : (
+            <Link href="/login" className="btn alt">Log in</Link>
+          )}
+        </div>
+      </header>
+      <nav className="tabs" aria-label="Main, bottom">
+        <Link href="/" aria-current={home}><House size={22} aria-hidden /> Home</Link>
+        <Link href="/events" aria-current={events}><CalendarRange size={22} aria-hidden /> Events</Link>
+        {user ? (
+          <Menu label="Account" current={path === '/settings'} trigger={<><span className="face" style={face!}>{letter}</span> Account</>}>{items}</Menu>
+        ) : (
+          <Link href="/login"><LogIn size={22} aria-hidden /> Log in</Link>
+        )}
+      </nav>
+      {/* Only where the form opens in place. Elsewhere it would cover the switches on the right. */}
+      {inPlace && <Link href="/?add=1" className="btn main fab" onClick={add} aria-label="Add event"><Plus size={26} aria-hidden /></Link>}
+      {leaving && user && <LogoutConfirm email={user.email} signOut={signOut} onClose={() => setLeaving(false)} />}
+    </>
   );
 }

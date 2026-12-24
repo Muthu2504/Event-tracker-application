@@ -79,6 +79,10 @@ export class MemoryDb {
       saveSettings: async (s) => {
         this.settings.set(userId, structuredClone(s));
       },
+      setEmailsOn: async (on) => {
+        const s = this.settings.get(userId);
+        if (s) s.emailsOn = on;
+      },
     };
   }
 

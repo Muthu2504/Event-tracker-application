@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { dispatchDue, systemWarning } from '@/lib/server/dispatch';
 import { createEvent, deleteEvent } from '@/lib/server/events';
-import { ensureSettings } from '@/lib/server/settings';
+import { ensureSettings, setEmailsOn } from '@/lib/server/settings';
 import { MemoryDb } from '../fakes';
 
 const ID = '3f1b2c4d-1111-4222-8333-444455556666';
@@ -72,6 +72,16 @@ describe('dispatchDue', () => {
     await run(due);
     expect(sent).toEqual([]);
     expect(db.events.size).toBe(0);
+  });
+
+  it('sends nothing while emails are switched off, and picks up again after', async () => {
+    const store = db.forUser('u1');
+    await setEmailsOn(store, false, created);
+    expect(await run(due)).toEqual({ sent: 0, failed: 0 });
+    expect(sent).toEqual([]);
+    await setEmailsOn(store, true, due);
+    await run(new Date('2027-03-15T04:00:00Z'));
+    expect(sent.map((m) => m.subject)).toEqual([expect.stringMatching(/Jam$/)]);
   });
 
   it('does not send for a status that no longer applies', async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_SETTINGS, diffReminders, planReminders,
+  DEFAULT_SETTINGS, diffReminders, isPending, planReminders,
   type ExistingReminder, type PlannedReminder, type ReminderState,
 } from '@/lib/domain/reminders';
 import { makeEvent } from '../fixtures';
@@ -125,5 +125,42 @@ describe('diffReminders', () => {
     const existing = [...rows(planned, 'sent'), snooze];
     expect(replan(existing).cancel).toEqual([]);
     expect(replan(existing, DEFAULT_SETTINGS, { ...reg, status: 'registered' }).cancel).toEqual(['s']);
+  });
+});
+
+describe('an event with only a start date', () => {
+  const start = { eventStart: '2027-03-25T18:00' };
+  it('gets one email the day before, though you have not registered', () => {
+    for (const status of ['saved', 'interested'] as const) {
+      expect(times(planReminders(makeEvent({ ...start, status }), DEFAULT_SETTINGS, [], march1)))
+        .toEqual(['event_start 2027-03-24T03:30:00.000Z']);
+    }
+  });
+
+  it('gets one even when several days are chosen, and no second one after it is sent', () => {
+    const several = { ...DEFAULT_SETTINGS, offsets: { ...DEFAULT_SETTINGS.offsets, event_start: [7, 3, 1] } };
+    const first = planReminders(makeEvent(start), several, [], march1);
+    expect(times(first)).toEqual(['event_start 2027-03-24T03:30:00.000Z']);
+    const now = at('2027-03-24T04:00:00Z');
+    expect(planReminders(makeEvent(start), several, rows(first, 'sent'), now)).toEqual([]);
+  });
+
+  it('gets none when a deadline is known, or when you are not going', () => {
+    const kinds = (over: object) => planReminders(makeEvent({ ...start, ...over }), DEFAULT_SETTINGS, [], march1).map((r) => r.kind);
+    expect(kinds({ registrationClose: '2027-03-15' })).not.toContain('event_start');
+    expect(kinds({ submissionDeadline: '2027-03-15' })).not.toContain('event_start');
+    expect(kinds({ status: 'skipped' })).toEqual([]);
+  });
+});
+
+describe('isPending', () => {
+  const r = { ...planReminders(reg, DEFAULT_SETTINGS, [], march1)[0], id: 'r', state: 'scheduled' as const };
+  const after = (h: number) => new Date(r.remindAt.getTime() + h * 3_600_000);
+  it('counts one that is just due, for a day, and never past its deadline', () => {
+    expect(isPending(r, after(-1))).toBe(true);
+    expect(isPending(r, after(5))).toBe(true);
+    expect(isPending(r, after(25))).toBe(false);
+    expect(isPending({ ...r, deadlineAt: after(2) }, after(5))).toBe(false);
+    expect(isPending({ ...r, state: 'sent' }, after(-1))).toBe(false);
   });
 });

@@ -74,11 +74,11 @@ export function LoginForm({
       <form className="form" onSubmit={send}>
         <div className="field">
           <label htmlFor="email">Email</label>
-          <input id="email" type="email" className="input lg" required autoComplete="email" autoFocus
+          <input id="email" type="email" className="input" required autoComplete="email" autoFocus aria-describedby="login-note"
             value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
-        <button type="submit" className="btn primary lg" disabled={busy}>Send code</button>
-        <p role="status" className="error-text">{message}</p>
+        <button type="submit" className="btn main" disabled={busy}>Send code</button>
+        <p id="login-note" role="status" className="error-text">{message}</p>
       </form>
     );
   }
@@ -96,10 +96,10 @@ export function LoginForm({
             }} />
         ))}
       </fieldset>
-      <p role="status" className="muted">{message}</p>
-      <div className="row between wrap">
-        <button type="button" className="link" onClick={() => { setStep('email'); setMessage(''); }}>Change email</button>
-        <button type="button" className="link" disabled={wait > 0 || busy} onClick={() => void send()}>
+      <p role="status" className="quiet">{message}</p>
+      <div className="login-foot">
+        <button type="button" className="text-btn" onClick={() => { setStep('email'); setMessage(''); }}>Change email</button>
+        <button type="button" className="text-btn" disabled={wait > 0 || busy} onClick={() => void send()}>
           {wait > 0 ? `Resend in ${wait}s` : 'Resend code'}
         </button>
       </div>

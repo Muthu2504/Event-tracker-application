@@ -1,6 +1,6 @@
 import { DateTime } from 'luxon';
 import { z } from 'zod';
-import { applies, deadlineOf, DEFAULT_SETTINGS } from '@/lib/domain/reminders';
+import { applies, deadlineOf, DEFAULT_SETTINGS, isPending } from '@/lib/domain/reminders';
 import { REMINDER_KINDS, type ReminderKind } from '@/lib/domain/types';
 import type { ReminderRow, Store } from './store';
 
@@ -26,14 +26,22 @@ export interface Deadline {
   title: string;
   kind: ReminderKind;
   deadlineAt: string;
+  /** When the next email about it goes out; null when none is left. */
+  emailAt: string | null;
 }
 
 export async function listDeadlines(store: Store, now: Date): Promise<Deadline[]> {
+  const rows = await store.listAllReminders();
+  const nextEmail = (eventId: string, kind: ReminderKind, deadline: Date) => rows
+    .filter((r) => r.eventId === eventId && r.kind === kind && isPending(r, now)
+      && r.deadlineAt.getTime() === deadline.getTime())
+    .sort((a, b) => a.remindAt.getTime() - b.remindAt.getTime())[0]?.remindAt.toISOString() ?? null;
+
   return (await store.listEvents())
     .flatMap((e) => REMINDER_KINDS.flatMap((kind) => {
       const at = deadlineOf(kind, e);
       if (!at || at <= now || !applies(kind, e)) return [];
-      return [{ at, deadline: { eventId: e.id, title: e.title, kind, deadlineAt: at.toISOString() } }];
+      return [{ at, deadline: { eventId: e.id, title: e.title, kind, deadlineAt: at.toISOString(), emailAt: nextEmail(e.id, kind, at) } }];
     }))
     .sort((a, b) => a.at.getTime() - b.at.getTime())
     .map((x) => x.deadline);

@@ -11,7 +11,7 @@ export interface Option {
 
 /** Our own pick-one menu: arrows move, Esc closes and returns focus. */
 export function MenuSelect({
-  menuLabel, buttonLabel, value, options, onChange, children,
+  menuLabel, buttonLabel, value, options, onChange, block, disabled, children,
 }: {
   menuLabel: string;
   /** For the button, when its visible text alone does not say what it changes. */
@@ -19,6 +19,9 @@ export function MenuSelect({
   value: string;
   options: () => Option[];
   onChange: (value: string) => void;
+  /** Fill the width, like a form field, and scroll a long list. */
+  block?: boolean;
+  disabled?: boolean;
   /** What the button shows. */
   children: React.ReactNode;
 }) {
@@ -26,6 +29,8 @@ export function MenuSelect({
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
+  const typed = useRef('');
+  const typedAt = useRef(0);
 
   useEffect(() => {
     if (!open) return;
@@ -47,6 +52,14 @@ export function MenuSelect({
       e.preventDefault();
       return close();
     }
+    // Typing letters jumps to the first match, which a long list such as time zones needs.
+    if (open && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      typed.current = (e.timeStamp - typedAt.current > 700 ? '' : typed.current) + e.key.toLowerCase();
+      typedAt.current = e.timeStamp;
+      const items = [...menu.current!.children] as HTMLElement[];
+      items.find((item) => item.textContent!.trim().toLowerCase().startsWith(typed.current))?.focus();
+      return;
+    }
     const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
     if (!step) return;
     e.preventDefault();
@@ -56,11 +69,11 @@ export function MenuSelect({
   }
 
   return (
-    <div className="dropdown" ref={root} onKeyDown={onKey}>
-      <button ref={button} type="button" className="dropdown-button" aria-haspopup="menu" aria-expanded={open}
+    <div className={`dropdown${block ? ' block' : ''}`} ref={root} onKeyDown={onKey}>
+      <button ref={button} type="button" className="dropdown-button" disabled={disabled} aria-haspopup="menu" aria-expanded={open}
         aria-label={buttonLabel} onClick={() => setOpen(!open)}>
         {children}
-        <ChevronDown size={16} aria-hidden />
+        <ChevronDown size={20} aria-hidden />
       </button>
       {open && (
         <div ref={menu} className="dropdown-menu" role="menu" aria-label={menuLabel}>
@@ -70,9 +83,9 @@ export function MenuSelect({
                 onChange(option.value);
                 close();
               }}>
-              <Check size={16} aria-hidden />
-              {option.text}{' '}
-              {option.count !== undefined && <span className="count">{option.count}</span>}
+              <span className="pop-text">{option.text}{' '}
+                {option.count !== undefined && <span className="count">{option.count}</span>}</span>
+              <Check size={18} aria-hidden />
             </button>
           ))}
         </div>

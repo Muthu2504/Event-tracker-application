@@ -57,7 +57,7 @@ function seed(db: MemoryDb, now: Date) {
     },
   ];
 
-  const settings = { ...DEFAULT_SETTINGS, feedToken: randomBytes(32).toString('base64url'), lastTimerRun: now };
+  const settings = { ...DEFAULT_SETTINGS, feedToken: randomBytes(32).toString('base64url'), lastTimerRun: now, emailsOn: true };
   db.settings.set(PRACTICE_USER, settings);
 
   for (const [i, sample] of samples.entries()) {

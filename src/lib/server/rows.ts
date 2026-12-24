@@ -72,5 +72,6 @@ export function settingsFromRow(row: Row): UserSettings {
     offsets: row.offsets as UserSettings['offsets'],
     feedToken: row.feed_token as string,
     lastTimerRun: date(row.last_timer_run),
+    emailsOn: row.emails_on !== false, // on until the column exists and says otherwise
   };
 }

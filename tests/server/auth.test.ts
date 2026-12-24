@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { isAllowed, sendCode, verifyCode } from '@/lib/server/auth';
+import { isAllowed, saveName, sendCode, verifyCode } from '@/lib/server/auth';
 
 const calls = {
   signInWithOtp: vi.fn(async () => ({ error: null })),
@@ -11,6 +11,18 @@ beforeEach(() => {
   vi.stubEnv('ALLOWED_EMAIL', 'me@example.com');
   calls.signInWithOtp.mockClear();
   calls.verifyOtp.mockClear();
+});
+
+describe('your name', () => {
+  it('is kept on the account, tidied, and never left empty', async () => {
+    const updateUser = vi.fn(async () => ({ error: null }));
+    const account = { auth: { updateUser } } as never;
+    expect(await saveName(account, '  Asha   Rao ')).toMatchObject({ ok: true });
+    expect(updateUser).toHaveBeenCalledWith({ data: { name: 'Asha Rao' } });
+    expect(await saveName(account, '   ')).toMatchObject({ ok: false });
+    expect(await saveName(account, 'x'.repeat(81))).toMatchObject({ ok: false });
+    expect(updateUser).toHaveBeenCalledOnce();
+  });
 });
 
 describe('sign-in', () => {

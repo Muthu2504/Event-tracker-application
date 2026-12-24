@@ -1,5 +1,6 @@
-import { LibraryScreen, type SearchParams } from '@/components/LibraryScreen';
+import { redirect } from 'next/navigation';
 
-export default function CalendarPage({ searchParams }: { searchParams: SearchParams }) {
-  return <LibraryScreen searchParams={searchParams} view="calendar" />;
+/** The calendar is a view of All events now. Old links and bookmarks still arrive. */
+export default function CalendarPage() {
+  redirect('/events?view=calendar');
 }

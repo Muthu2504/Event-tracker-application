@@ -22,6 +22,11 @@ async function deliver(
     await admin.markState(r.id, 'missed');
     return 'held';
   }
+  const saved = await store.getSettings();
+  if (saved && saved.emailsOn === false) {
+    await admin.markState(r.id, 'cancelled'); // switched off in Settings; planned again when they are back on
+    return 'held';
+  }
   const last = await admin.lastSentAt(r.eventId);
   if (last && now.getTime() - last.getTime() < MIN_GAP_MS) {
     const next = new Date(last.getTime() + MIN_GAP_MS);
@@ -34,10 +39,10 @@ async function deliver(
   // Taken from the reminder, not the clock, so a retry builds the identical email.
   const exp = end && end > now ? end.getTime() : r.remindAt.getTime() + 30 * DAY;
   const link = (action: EmailAction) => `${config.appUrl}/a/${signToken({ reminderId: r.id, action, exp }, config.secret)}`;
-  const settings = (await store.getSettings()) ?? DEFAULT_SETTINGS;
+  const settings = saved ?? DEFAULT_SETTINGS;
   const mail = buildReminderEmail(
     event, r, settings,
-    { registered: link('registered'), snooze: link('snooze'), settings: `${config.appUrl}/reminders` },
+    { registered: link('registered'), snooze: link('snooze'), settings: `${config.appUrl}/settings` },
     now,
   );
   // The content is part of the key: an identical retry is de-duplicated, and a changed

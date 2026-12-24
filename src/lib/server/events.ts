@@ -35,7 +35,7 @@ export async function syncReminders(store: Store, eventId: string, now: Date): P
 async function savedMessage(store: Store, planned: PlannedReminder[]): Promise<string> {
   const zone = ((await store.getSettings()) ?? DEFAULT_SETTINGS).timezone;
   const days = [
-    ...new Set(planned.map((p) => DateTime.fromJSDate(p.remindAt, { zone }).setLocale('en-US').toFormat('LLL d'))),
+    ...new Set(planned.map((p) => DateTime.fromJSDate(p.remindAt, { zone }).setLocale('en-US').toFormat('d LLL'))),
   ];
   if (days.length === 0) return 'Saved. No reminders will be sent.';
   const list = days.length === 1 ? days[0] : `${days.slice(0, -1).join(', ')} and ${days.at(-1)}`;

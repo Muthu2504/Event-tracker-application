@@ -1,26 +1,25 @@
 import type { Metadata } from 'next';
-import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
+import { Funnel_Display, Funnel_Sans, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
+import './daylight.css';
 import { Tooltips } from '@/components/ui/Tooltips';
 import { OfflineNotice } from '@/components/OfflineNotice';
+import { THEME_SCRIPT } from '@/components/theme';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
-// The name only; everything else stays in Inter.
-const brand = Plus_Jakarta_Sans({ subsets: ['latin'], weight: '700', variable: '--font-brand' });
+const display = Funnel_Display({ subsets: ['latin'], variable: '--font-funnel-display' });
+const sans = Funnel_Sans({ subsets: ['latin'], variable: '--font-funnel-sans' });
+const name = Plus_Jakarta_Sans({ subsets: ['latin'], weight: '700', variable: '--font-name' });
 
 export const metadata: Metadata = {
-  title: 'Pinned',
-  description: 'Never miss a design event again.',
+  title: { default: 'Pinned', template: '%s · Pinned' },
+  description: 'Keeps the dates of the events you care about, and emails you before they pass.',
 };
-
-// Sets the theme before first paint, following the system preference.
-const themeScript = `document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${brand.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${display.variable} ${sans.variable} ${name.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>
         {children}

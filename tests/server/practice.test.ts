@@ -2,7 +2,6 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { tabCounts } from '@/lib/domain/query';
 import { isPractice, openPracticeDb, PRACTICE_USER } from '@/lib/server/practice';
 
 const file = () => join(mkdtempSync(join(tmpdir(), 'pinned-')), 'practice.json');
@@ -24,10 +23,10 @@ describe('practice mode', () => {
 
   it('starts with sample events in several states', async () => {
     const events = await openPracticeDb(file(), now).forUser(PRACTICE_USER).listEvents();
-    const counts = tabCounts(events, now);
-    expect(counts.upcoming).toBeGreaterThanOrEqual(4);
-    expect(counts.ongoing).toBe(1);
-    expect(counts.past).toBe(1);
+    const open = events.filter((e) => e.status !== 'registered' && e.status !== 'skipped' && e.status !== 'attended');
+    expect(events.length).toBeGreaterThanOrEqual(5);
+    expect(open.length).toBeGreaterThanOrEqual(4);
+    expect(events.filter((e) => e.status === 'registered')).toHaveLength(1);
     expect(events.some((e) => !e.sourceUrl)).toBe(true);
   });
 

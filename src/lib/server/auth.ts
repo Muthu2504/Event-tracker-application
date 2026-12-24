@@ -16,6 +16,15 @@ export async function sendCode(client: SupabaseClient, email: string): Promise<O
   return error ? { ok: false, message: "Couldn't send the code. Wait a minute and try again." } : sent;
 }
 
+/** Shown in the account menu only. Kept on the account itself. */
+export async function saveName(client: SupabaseClient, raw: string): Promise<Outcome> {
+  const name = raw.trim().replace(/\s+/g, ' ');
+  if (!name) return { ok: false, message: 'Your name can’t be empty.' };
+  if (name.length > 80) return { ok: false, message: 'Use 80 characters at most.' };
+  const { error } = await client.auth.updateUser({ data: { name } });
+  return error ? { ok: false, message: 'Couldn’t save your name. Try again.' } : { ok: true, message: 'Name saved.' };
+}
+
 export async function verifyCode(client: SupabaseClient, email: string, code: string): Promise<Outcome> {
   const wrong: Outcome = { ok: false, message: 'That code is wrong or has expired. Try again or send a new one.' };
   if (!isAllowed(email) || !/^\d{6}$/.test(code)) return wrong;

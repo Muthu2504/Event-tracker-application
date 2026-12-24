@@ -1,5 +1,7 @@
 import type { EventRecord, ReminderKind, Status } from '@/lib/domain/types';
 import type { Result } from '@/lib/server/events';
+import type { LinkResult } from '@/lib/server/link-reader';
+import type { PosterMode, PosterResult } from '@/lib/server/poster-reader';
 import type { Outcome } from '@/lib/server/reminders';
 import type { ReminderRow } from '@/lib/server/store';
 
@@ -13,6 +15,10 @@ export interface EventActions {
   setReminderOn(reminderId: string, on: boolean): Promise<Outcome>;
   deleteEvent(id: string): Promise<Result>;
   restoreEvent(id: string): Promise<Result>;
+  readLink(link: string): Promise<LinkResult>;
+  readPoster(form: FormData): Promise<PosterResult>;
+  /** Whether posters can be read, and by what. */
+  posters: PosterMode;
   listEvents(): Promise<EventRecord[]>;
   listReminders(eventId: string): Promise<ReminderRow[]>;
   dismissWarning(reminderIds: string[]): Promise<void>;
