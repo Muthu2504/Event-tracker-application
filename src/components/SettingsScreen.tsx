@@ -9,6 +9,7 @@ import { clockText } from '@/lib/domain/journey';
 import type { ReminderSettings } from '@/lib/domain/reminders';
 import { REMINDER_KINDS, type ReminderKind } from '@/lib/domain/types';
 import { zoneChoices, zoneOptions } from './events/zones';
+import { dropDraft } from './events/draft';
 import { LogoutConfirm } from './LogoutConfirm';
 import { readTheme, saveTheme, type Theme } from './theme';
 import { Confirm } from './ui/Confirm';
@@ -25,6 +26,9 @@ export interface SettingsActions {
   saveName: (name: string) => Promise<Said>;
   regenerateFeedToken: () => Promise<string>;
   signOut: () => Promise<void>;
+  /** Every event, as the text of a spreadsheet file. */
+  downloadEvents: () => Promise<string>;
+  deleteAccount: () => Promise<Said>;
 }
 
 const TABS = [['emails', 'Emails'], ['display', 'Display'], ['calendar', 'Calendar'], ['account', 'Account']] as const;
@@ -46,7 +50,7 @@ const sendTimes = (current: string) => {
   return (slots.includes(current) ? slots : [...slots, current].sort()).map((value) => ({ value, text: timeLabel(value) }));
 };
 
-type Where = ReminderKind | 'emails' | 'time' | 'zone' | 'name' | 'test' | 'feed' | 'copy';
+type Where = ReminderKind | 'emails' | 'time' | 'zone' | 'name' | 'test' | 'feed' | 'copy' | 'download' | 'delete';
 const NOT_SAVED = 'Couldn’t save this.';
 /** Shown under its setting. Stays until it is closed, tried again, or that same setting is changed. */
 interface Failed { where: Where; text: string; again?: () => void }
@@ -56,7 +60,7 @@ function Saved({ n }: { n: number | null }) {
   return <span aria-live="polite">{n !== null && <span key={n} className="filled-mark"><Check size={15} aria-hidden /> Saved</span>}</span>;
 }
 
-export function SettingsScreen({ settings, emailsOn, feedToken, appUrl, account, actions }: {
+export function SettingsScreen({ settings, emailsOn, feedToken, appUrl, account, actions, leave = (url) => window.location.assign(url) }: {
   settings: ReminderSettings;
   emailsOn: boolean;
   feedToken: string;
@@ -64,6 +68,7 @@ export function SettingsScreen({ settings, emailsOn, feedToken, appUrl, account,
   /** `email` is null in practice mode. */
   account: { email: string | null; name: string | null };
   actions: SettingsActions;
+  leave?: (url: string) => void;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('emails');
@@ -82,7 +87,7 @@ export function SettingsScreen({ settings, emailsOn, feedToken, appUrl, account,
   const [note, setNote] = useState<{ text: string; n: number } | null>(null);
   const [failed, setFailed] = useState<Failed | null>(null);
   const [mark, setMark] = useState<{ where: Where; n: number } | null>(null);
-  const [asking, setAsking] = useState<'feed' | 'logout' | null>(null);
+  const [asking, setAsking] = useState<'feed' | 'logout' | 'delete' | null>(null);
   const [busy, setBusy] = useState(false);
   const say = (text: string) => setNote((last) => ({ text, n: (last?.n ?? 0) + 1 }));
 
@@ -171,6 +176,31 @@ export function SettingsScreen({ settings, emailsOn, feedToken, appUrl, account,
     setAsking(null);
     if (ok) say('Address replaced. The old one no longer works.');
     else setFailed({ where: 'feed', text: 'The address wasn’t replaced.', again: () => { fine('feed'); setAsking('feed'); } });
+  }
+
+  async function download() {
+    fine('download');
+    const { ok } = await run(async () => {
+      const file = URL.createObjectURL(new Blob([await actions.downloadEvents()], { type: 'text/csv;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = file;
+      a.download = `pinned-events-${DateTime.now().toFormat('yyyy-MM-dd')}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(file), 1000);
+      return { ok: true };
+    });
+    if (ok) say('Your events are downloaded.');
+    else setFailed({ where: 'download', text: 'Couldn’t download your events.', again: () => void download() });
+  }
+  async function deleteAccount() {
+    fine('delete');
+    const { ok, message } = await run(actions.deleteAccount);
+    if (ok) {
+      dropDraft();
+      return leave('/login?why=deleted');
+    }
+    setAsking(null);
+    setFailed({ where: 'delete', text: message ?? 'Couldn’t delete your account. Nothing has changed.' });
   }
 
   const move = (e: React.KeyboardEvent) => {
@@ -263,6 +293,9 @@ export function SettingsScreen({ settings, emailsOn, feedToken, appUrl, account,
               ))}
             </div>
           </div>
+          <div className="opt">
+            <div><b>Put Pinned on your phone</b><small>Open this site on it, then choose “Add to Home screen” in the browser’s menu. On Android you can then share links and messages straight to Pinned.</small></div>
+          </div>
         </div>
       </section>
 
@@ -308,9 +341,25 @@ export function SettingsScreen({ settings, emailsOn, feedToken, appUrl, account,
             <div className="opt"><div><b>Practice mode</b><small>Your events are saved on this computer. There is no account yet.</small></div></div>
           )}
           <div className="opt">
+            <div><b>Your events as a file</b><small>Opens in Excel, Numbers or Google Sheets</small></div>
+            <button type="button" className="btn alt" disabled={busy} onClick={() => void download()}>Download</button>
+          </div>
+          {errorOf('download')}
+          <div className="opt">
+            <div><b>Privacy</b><small>What Pinned keeps, and who receives it</small></div>
+            <Link className="btn alt" href="/privacy">Read</Link>
+          </div>
+          <div className="opt">
             <div><b>Log out on this device</b></div>
             <button type="button" className="btn alt" onClick={() => setAsking('logout')}>Log out</button>
           </div>
+          {account.email && (
+            <div className="opt">
+              <div><b>Delete your account</b><small>Erases your events, notes and reminders</small></div>
+              <button type="button" className="btn alt danger-text" onClick={() => setAsking('delete')}>Delete</button>
+            </div>
+          )}
+          {errorOf('delete')}
         </div>
       </section>
 
@@ -318,6 +367,12 @@ export function SettingsScreen({ settings, emailsOn, feedToken, appUrl, account,
         <Confirm title="Replace the calendar address?" yes="Replace address" no="Keep it" busy={busy} onNo={() => setAsking(null)}
           onYes={() => void replaceFeed()}>
           Calendars using the old address will stop updating. You’ll need to add the new one to each of them.
+        </Confirm>
+      )}
+      {asking === 'delete' && (
+        <Confirm title="Delete your account?" yes={busy ? 'Deleting…' : 'Delete everything'} no="Keep it" busy={busy} onNo={() => setAsking(null)}
+          onYes={() => void deleteAccount()}>
+          Your events, notes, plans and reminders will be erased, and no more emails will come. This can’t be undone. To keep a copy, download your events first.
         </Confirm>
       )}
       {asking === 'logout' && <LogoutConfirm email={account.email} signOut={actions.signOut} onClose={() => setAsking(null)} />}

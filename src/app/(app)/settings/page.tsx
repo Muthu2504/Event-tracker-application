@@ -3,7 +3,7 @@ import { signOut } from '@/app/login/actions';
 import { SettingsScreen } from '@/components/SettingsScreen';
 import { isPractice } from '@/lib/server/practice';
 import { currentStore, requireUser } from '@/lib/server/supabase';
-import { regenerateFeedToken, saveName, sendTestEmail, setEmailsOn, updateSettings } from './actions';
+import { deleteAccount, downloadEvents, regenerateFeedToken, saveName, sendTestEmail, setEmailsOn, updateSettings } from './actions';
 
 export const metadata: Metadata = { title: 'Settings' };
 
@@ -18,7 +18,7 @@ export default async function SettingsPage() {
       feedToken={settings.feedToken}
       appUrl={process.env.APP_URL ?? null}
       account={{ email: isPractice() ? null : user.email, name: user.name }}
-      actions={{ updateSettings, setEmailsOn, sendTestEmail, saveName, regenerateFeedToken, signOut }}
+      actions={{ updateSettings, setEmailsOn, sendTestEmail, saveName, regenerateFeedToken, signOut, downloadEvents, deleteAccount }}
     />
   );
 }

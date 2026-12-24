@@ -14,6 +14,8 @@ export function showSettings(props: Partial<Props> = {}, over: Partial<SettingsA
     sendTestEmail: vi.fn<SettingsActions['sendTestEmail']>(async () => ({ ok: true, message: 'Test sent.' })),
     saveName: vi.fn<SettingsActions['saveName']>(async () => ({ ok: true, message: 'Name saved.' })),
     regenerateFeedToken: vi.fn<SettingsActions['regenerateFeedToken']>(async () => 'new-token'),
+    downloadEvents: vi.fn<SettingsActions['downloadEvents']>(async () => 'Title'),
+    deleteAccount: vi.fn<SettingsActions['deleteAccount']>(async () => ({ ok: true })),
     signOut: vi.fn<SettingsActions['signOut']>(async () => {}),
   };
   render(<SettingsScreen settings={{ timezone: IST, sendTime: '09:00', offsets: DEFAULT_SETTINGS.offsets }} emailsOn feedToken="old-token"

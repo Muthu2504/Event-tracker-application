@@ -91,6 +91,7 @@ export async function finishGoogle(client: SupabaseClient, params: URLSearchPara
 export const LOGIN_REASONS = {
   ended: { text: 'You were logged out after a while. Log in to carry on.' },
   out: { text: 'You’re logged out.' },
+  deleted: { text: 'Your account and everything in it is deleted.' },
   'google-cancelled': { text: 'Google login was cancelled. Nothing has changed.' },
   'google-failed': { text: 'Google login didn’t finish. Try again, or use a code by email.', bad: true },
   'not-allowed': { text: 'That account can’t use this Pinned. Try another one.', bad: true },

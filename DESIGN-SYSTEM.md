@@ -9,7 +9,7 @@ Calm, and only as loud as the date is near. The approved prototype is `docs/supe
 - **One main button** on a screen, in one flat colour. No gradients on buttons.
 - **States are not buttons.** "You're registered" is a panel with a tick; taking it back is a text button.
 - **Soft corners, never pills.**
-- Red text is only for a deadline of yours within 3 days, and for mistakes in a form.
+- Red text is only for a deadline of yours within 3 days, and for mistakes and wrong-looking dates in a form.
 
 ## 2. Type
 
@@ -35,7 +35,7 @@ Calm, and only as loud as the date is near. The approved prototype is `docs/supe
 
 - **Buttons:** `.btn.main` (one per view), `.btn.alt` (outline), `.btn.bad` (confirms something destructive), `.text-btn`, `.icon-btn`.
 - **Fields:** the label is bold, your own text is dark and medium weight, and a prompt in an empty field is lighter and regular. A prompt says what to do ("Add date and time"), never an example that could be taken for a value.
-- **Doubts, not errors:** when a date looks wrong (it has passed, or closes after the start) or a message's date is unclear, ask under that field with a warning icon, in normal text colour. Never red, and never stop the save.
+- **Doubts, not errors:** when a date looks wrong (it has passed, the event is already over, or it closes after the start) or a message's date is unclear, ask under that field with a warning icon. A date that looks wrong is red, with a red outline and no "Filled in" mark, and the box at the top says so in red too. An unclear date is a plain question in normal text. Neither stops the save.
 - **Time left on phone rows:** first on the second line, on the left, so the round "+" never covers it.
 - **Pages behind an email button:** say what, when, and what the button does before it is pressed; say "remind", never "snooze".
 - **Filling in for someone:** always answer a paste with a box under the field: reading, filled in, or could not read. Each filled field carries a green "Filled in" mark until it is changed. When a picture leaves the device, say so before it is chosen; sample details are never shown as real ones.
@@ -131,6 +131,15 @@ Short and only to show where things went: 150ms for a control, 250ms for a dialo
 }
 ```
 
-## 7. Files
+## 7. Patterns added after the audit
+
+- **What leads Home:** the nearest thing left to do. What is on now, and today’s plan step, are small lines under the buttons. On a phone only the first of them shows.
+- **Unsaved typing** stays on the device for 14 days. After a reload, a message offers “Continue adding …?”. It is forgotten on save, discard, clear and log out.
+- **Messages name the event** and lead somewhere: Undo, Add date or See event. One action each.
+- **Focus:** when a pressed button leaves the screen, the keyboard goes to the title that took its place.
+- **Plan:** up to five dated steps, only when a submission is ahead. Late steps use `--urgent`.
+- **Deleting for good** asks in the centred question, says what is erased, and points to the download.
+
+## 8. Files
 
 `tokens.css` holds values, `globals.css` the shared parts, `daylight.css` the screens. Emails cannot use tokens, so `lib/server/email.ts` repeats the light colours.

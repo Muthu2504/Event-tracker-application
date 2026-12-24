@@ -12,6 +12,7 @@ import { Empty } from '@/components/ui/Empty';
 import { useEvents } from '@/components/useEvents';
 import type { EventActions } from './actions-type';
 import { Art } from './Art';
+import { DraftOffer } from './DraftOffer';
 import { DateBar, NOTHING } from './DateBar';
 import { EventCalendar } from './EventCalendar';
 import { EventSheet, useSheet } from './EventSheet';
@@ -225,7 +226,9 @@ export function AllEvents({
         <EventSheet form={form} userTz={userTz} actions={actions} refresh={state.refresh} onClose={() => setForm(null)}
           onOpenDuplicate={(id) => window.location.assign(`/events/${id}`)} onSaved={afterSave(state, actions, setForm)} />
       )}
-      <Notices state={state} events={events} onEdit={(event) => setForm({ event })} />
+      <Notices state={state} events={events} onEdit={(event) => setForm({ event })}>
+        <DraftOffer formOpen={!!form} onContinue={() => setForm({})} />
+      </Notices>
     </div>
   );
 }

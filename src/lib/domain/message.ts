@@ -34,7 +34,7 @@ function plainLines(text: string): string[] {
 }
 
 /** Says what kind of message it is, not what the event is called. */
-const NOT_THE_NAME = /^(?:call for|calling|bring|don['’]t|come|save the date|use (?:the )?code|last chance|reminder|limited (?:seats|spots)|early[- ]?bird)\b|\b(?:begins|starts|ends|kicks off|is held|check (?:this|it) out)\b|\b(?:team|alert)$|\b(?:use|with) code\b|[?]\s/i;
+const NOT_THE_NAME = /^(?:call for|calling|bring|don['’]t|come|save the date|use (?:the )?code|last chance|reminder|limited (?:seats|spots)|early[- ]?bird)\b|\b(?:begins|starts|ends|kicks off|is held|check (?:this|it) out)\b|\b(?:team|alert|presents?)$|\b(?:use|with) code\b|[?]\s/i;
 const LABEL = /^(?:event |reg(?:istration)? |entry |prize |contact |guest |chief )?(?:themes?|topics?|speakers?|venue|dates?|days?|time|timings?|when|where|entry|fees?|reg\w*|prizes?|mode|format|organi[sz]\w*|hosts?|hosted by|contact|call|links?|website|rsvp|eligibility|note|age|location|place|platform|rounds?|finals?|last|deadline|submissions?|teams?|duration|cost|price|tickets?|phone|e-?mail|from|to|subject|rules?|agenda|language|level|seats|instructors?|mentors?|guests?|by|info|details|starts?|ends?|results?|dress code|what|who|why|how|p\.?s)\b[^:–—-]{0,25}[:–—-]\s/i;
 const KIND = /^(?:(?:virtual|online|free|live)\s+)?(?:webinar|workshop|hackathon|meetup|conference|talk|masterclass|competition|contest|event)\s*[:–—-]\s*(?=\S)/i;
 const OPENING = /^(?:hi|hello|hey|dear|greetings|good (?:morning|afternoon|evening)|register|registrations?|apply|applications?|join|we|you|guys|folks|everyone|team|regards|warm regards|best|cheers|sincerely|online|offline|virtual|hybrid|please|last|deadline|free(?= (?:entry|registration|admission|to|for|food|passes)\b|[^\w\s]|$)|date|when|time|venue|where|location|from|to|sent|fwd|forwarded|how (?:are|is|was|do|did|about)|(?:are|can|could|did|do|will) you|ok|okay|thanks|thank you|check (?:this|it))\b/i;
@@ -74,12 +74,15 @@ const NOT_START = /\b(?:before|until|till|deadlines?|last (?:date|day)|due|clos(
 const NAMES_OTHER = /\b(?:registrations?|applications?|submissions?|entries|results?|winners?)\s+(?:will\s+)?(?:be\s+)?(?:open|clos|end|start|due|announce)|\bdeadline|\blast (?:date|day)|\bdue date/i;
 
 const REG_LABEL = /^(?:registrations?|applications?)(?=\s*[:–—-])/gi;
+const BYGONE = /\b(?:last|previous|past|held|since|founded|established|born|on .{0,40}said)\b/i;
 const OWN_WORDS = /\b(?:finals?|round \d|semi-?finals?|orientation)\b/i;
 
 interface Lone { value: string; to?: string; quote: string; /** It may be about something else, or be one of several. */ unsure: boolean }
 /** Dates nobody put a word to, such as "15 Jan 2027, 6 PM" under the name. */
 function loneDates(lines: string[], today: string, dayFirst: boolean): Lone[] {
   const found: Lone[] = [];
+  // An old invitation: kept, so the form can say that it is over.
+  const past: Lone[] = [];
   lines.slice(0, 80).forEach((line, i) => {
     const nearby = [lines[i - 1], lines[i + 1]].some((l) => l && l.length < 60 && NAMES_OTHER.test(l) && !DATE.test(l));
     for (const part of line.split(/(?<=[.!?;])\s+(?!\d)/)) {
@@ -95,8 +98,9 @@ function loneDates(lines: string[], today: string, dayFirst: boolean): Lone[] {
         if (/\bmay\b/.test(words) && !read.from.y) continue; // "only 25 may attend"
         const to = read.to && withYear(read.to, today);
         const from = withYear({ ...read.from, y: read.from.y ?? (to ? +to.slice(0, 4) : undefined) }, today);
-        if (!from || from < today) continue;
-        found.push({
+        const gone = !!from && (to ?? from) < today;
+        if (!from || (gone ? !read.from.y && !read.to?.y || BYGONE.test(part) : from < today && !to)) continue;
+        (gone ? past : found).push({
           value: stamp(from, read.clock), to: to && to >= from ? to : undefined,
           quote: part.slice(0, 120).trim().replace(/[.,;!]+$/, ''),
           unsure: nearby || dates.length > 1 || OWN_WORDS.test(part),
@@ -104,7 +108,7 @@ function loneDates(lines: string[], today: string, dayFirst: boolean): Lone[] {
       }
     }
   });
-  return found;
+  return found.length ? found : past;
 }
 
 /** A name is only taken from a subject line, or, when the message is about an event, a short line that reads like a heading. */

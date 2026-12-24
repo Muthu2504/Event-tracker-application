@@ -3,7 +3,9 @@ import { z } from 'zod';
 import {
   DEFAULT_SETTINGS, deadlineOf, diffReminders, matters, planReminders, type PlannedReminder,
 } from '@/lib/domain/reminders';
+import { eventEndInstant } from '@/lib/domain/dates';
 import { eventInputSchema, type EventInput } from '@/lib/domain/schema';
+import { MAX_STEPS } from '@/lib/domain/plan';
 import { REMINDER_KINDS, STATUSES, type EventRecord } from '@/lib/domain/types';
 import { canonicalizeUrl } from '@/lib/domain/url';
 import type { Store } from './store';
@@ -45,6 +47,8 @@ function whyNone(event: EventRecord, now: Date): string | undefined {
   const count = dates.filter((d) => matters(d.kind, event));
   if (!count.length) return undefined;
   const ahead = count.filter((d) => d.at! > now);
+  const end = eventEndInstant(event);
+  if (!ahead.length && end && end <= now) return 'the event is already over';
   if (!ahead.length) return count.length === 1 ? PASSED[count[0].kind] : 'its dates have passed';
   return ahead.every((d) => event.disabledReminders.includes(d.kind)) ? 'they are switched off for this event' : undefined;
 }
@@ -128,6 +132,18 @@ export async function setReminderEnabled(
   const others = event.disabledReminders.filter((k) => k !== parsed.data);
   await store.updateEvent(id, { disabledReminders: on ? others : [...others, parsed.data] });
   return saved(store, id, now);
+}
+
+const planSchema = z.array(z.object({
+  text: z.string().trim().min(1).max(80), by: z.iso.date(), done: z.boolean(),
+})).max(MAX_STEPS);
+
+export async function savePlan(store: Store, id: string, raw: unknown): Promise<Result> {
+  const parsed = planSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, message: 'Check the steps. Each needs a few words and a date.' };
+  if (!(await store.getEvent(id))) return notFound;
+  await store.updateEvent(id, { plan: parsed.data });
+  return { ok: true, id, message: 'Plan saved.' };
 }
 
 export async function deleteEvent(store: Store, id: string, now: Date): Promise<Result> {

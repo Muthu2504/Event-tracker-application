@@ -110,6 +110,7 @@ describe('the add sheet', () => {
       expect(form.getByText('Moved to Title')).toBeTruthy();
       expect(form.queryByText(/isn’t a link/)).toBeNull();
       cleanup();
+      localStorage.clear(); // what was typed is kept on the device
     }
   });
 

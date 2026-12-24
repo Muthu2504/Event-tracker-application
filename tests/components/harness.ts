@@ -17,6 +17,7 @@ export function harness() {
     setReminderEnabled: (id, kind, on) => events.setReminderEnabled(store, id, kind, on, at()),
     addReminder: (id, input) => reminders.addReminder(store, id, input, at()),
     setReminderOn: (id, on) => reminders.setReminderOn(store, id, on, at()),
+    savePlan: (id, steps) => events.savePlan(store, id, steps),
     deleteEvent: (id) => events.deleteEvent(store, id, at()),
     restoreEvent: (id) => events.restoreEvent(store, id, at()),
     readLink: async () => ({ ok: false }),

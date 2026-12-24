@@ -39,4 +39,9 @@ export interface EventRecord {
   notes: string | null;
   disabledReminders: ReminderKind[];
   createdAt: string;
+  /** The steps towards the submission. Missing or empty when there is no plan. */
+  plan?: PlanStep[];
 }
+
+/** `by` is 'YYYY-MM-DD'. */
+export interface PlanStep { text: string; by: string; done: boolean }

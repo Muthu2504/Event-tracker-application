@@ -18,6 +18,7 @@ const eventActions: Omit<EventActions, 'posters'> = {
   setReminderEnabled: actions.setReminderEnabled,
   addReminder: reminderActions.addReminder,
   setReminderOn: reminderActions.setReminderOn,
+  savePlan: actions.savePlan,
   deleteEvent: actions.deleteEvent,
   restoreEvent: actions.restoreEvent,
   readLink: actions.readLink,

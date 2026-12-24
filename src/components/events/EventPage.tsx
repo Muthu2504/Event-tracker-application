@@ -4,6 +4,7 @@ import { ArrowUpRight, CalendarPlus, Check, ChevronLeft, Download, Ellipsis, Lin
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { eventEndInstant, tabOf, toInstant } from '@/lib/domain/dates';
+import { canPlan } from '@/lib/domain/plan';
 import { clockText, daysUntil, dayText, nextStep, stepText, toneOf } from '@/lib/domain/journey';
 import type { EventRecord, Status } from '@/lib/domain/types';
 import { calendarEntry, entryIcs, googleUrl, outlookUrl } from '@/lib/server/ics';
@@ -16,7 +17,9 @@ import { Art } from './Art';
 import { EventDates } from './EventDates';
 import { EventGone } from './EventGone';
 import { EventSheet, type SheetState } from './EventSheet';
+import { noteDeleted } from './deleted';
 import { Notices } from './Notices';
+import { Plan } from './Plan';
 import { feeLabel, OPEN_LABEL, whenText, whereText } from './labels';
 
 /** The description, cut to a few lines when it is long, with a way to read it all. */
@@ -127,6 +130,7 @@ export function EventPage({
   };
   const remove = async () => {
     const result = await actions.deleteEvent(event.id).catch(() => null);
+    if (result?.ok) noteDeleted(event.id, event.title);
     if (result?.ok) navigate(`/?deleted=${event.id}`);
     else state.setToast({ message: result?.message ?? 'Something went wrong. Try again.' });
   };
@@ -236,6 +240,8 @@ export function EventPage({
             return outcome;
           }}
           onRemoveReminder={async (id) => { if (await reminder(id, false)) setRemoved(id); }} />
+
+        {canPlan(event, now) && <Plan event={event} userTz={userTz} now={now} onSave={(steps) => state.savePlan(event.id, steps)} />}
 
         {facts.length > 0 && (
           <section>

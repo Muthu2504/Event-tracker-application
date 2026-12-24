@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { closingDoubt } from '@/lib/domain/doubts';
+import { closingDoubt, isOver } from '@/lib/domain/doubts';
 
 const now = new Date('2026-12-24T08:00:00Z');
 const doubt = (closes: string, starts = '') => closingDoubt(closes, starts, 'Asia/Kolkata', now);
+
+describe('an event that is over', () => {
+  it('counts its last day', () => {
+    const over = (starts: string, ends = '') => isOver(starts, ends, 'Asia/Kolkata', now);
+    expect(over('2024-11-30T10:00')).toBe(true);
+    expect(over('2026-12-24T09:00')).toBe(false); // today
+    expect(over('2026-12-20', '2026-12-25')).toBe(false); // on now
+    expect(over('2026-12-20', '2026-12-22')).toBe(true);
+    expect(over('')).toBe(false);
+  });
+});
 
 describe('a closing date worth a second look', () => {
   it('has passed', () => {

@@ -1,4 +1,4 @@
-import type { EventRecord, ReminderKind, Status } from '@/lib/domain/types';
+import type { EventRecord, PlanStep, ReminderKind, Status } from '@/lib/domain/types';
 import type { Result } from '@/lib/server/events';
 import type { LinkResult } from '@/lib/server/link-reader';
 import type { PosterMode, PosterResult } from '@/lib/server/poster-reader';
@@ -13,6 +13,7 @@ export interface EventActions {
   setReminderEnabled(id: string, kind: ReminderKind, on: boolean): Promise<Result>;
   addReminder(eventId: string, input: { kind: ReminderKind; at: string }): Promise<Outcome>;
   setReminderOn(reminderId: string, on: boolean): Promise<Outcome>;
+  savePlan(id: string, steps: PlanStep[]): Promise<Result>;
   deleteEvent(id: string): Promise<Result>;
   restoreEvent(id: string): Promise<Result>;
   readLink(link: string): Promise<LinkResult>;

@@ -34,7 +34,7 @@ describe('createEvent', () => {
     expect(await save({})).toBe('Saved. No reminders, because it has no dates yet.');
     expect(await save({ registrationClose: '2020-01-01' })).toBe('Saved. No reminders, because the closing date has passed.');
     expect(await save({ registrationClose: '2020-01-01', eventStart: '2099-01-01' })).toBe('Saved. No reminders, because the closing date has passed.');
-    expect(await save({ eventStart: '2020-01-01' })).toBe('Saved. No reminders, because it has already started.');
+    expect(await save({ eventStart: '2020-01-01' })).toBe('Saved. No reminders, because the event is already over.');
     expect(await save({ registrationClose: '2020-01-01', submissionDeadline: '2020-02-01' })).toBe('Saved. No reminders, because its dates have passed.');
   });
 

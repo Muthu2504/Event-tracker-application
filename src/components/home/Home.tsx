@@ -5,9 +5,12 @@ import { DateTime } from 'luxon';
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { band, clockText, daysUntil, dayText, isHot, leftText, remainingText, stepText, stopsOf, toneOf, type Stop } from '@/lib/domain/journey';
+import { stepForToday } from '@/lib/domain/plan';
 import type { EventRecord, Status } from '@/lib/domain/types';
 import type { EventActions } from '@/components/events/actions-type';
 import { Art } from '@/components/events/Art';
+import { deletedTitle } from '@/components/events/deleted';
+import { DraftOffer } from '@/components/events/DraftOffer';
 import { EventSheet, useSheet } from '@/components/events/EventSheet';
 import { afterSave, Notices, Warning } from '@/components/events/Notices';
 import { KIND_OF, OPEN_LABEL } from '@/components/events/labels';
@@ -42,11 +45,17 @@ export function Home({
 
   useEffect(() => {
     if (!deleted) return;
-    setUndo({ id: deleted });
+    setUndo({ id: deleted, title: deletedTitle(deleted) });
     window.history.replaceState(null, '', '/');
   }, [deleted, setUndo]);
 
-  const stops = useMemo(() => stopsOf(events, now), [events, now]);
+  // The nearest thing left to do leads. What is on already gets a line of its own, unless there is nothing else.
+  const { stops, on } = useMemo(() => {
+    const all = stopsOf(events, now);
+    const todo = all.filter((s) => s.step.kind !== 'on');
+    return todo.length ? { stops: todo, on: all.filter((s) => s.step.kind === 'on').map((s) => s.event) } : { stops: all, on: [] };
+  }, [events, now]);
+  const task = useMemo(() => stepForToday(events, now, userTz), [events, now, userTz]);
   const [picked, setPicked] = useState(0);
   const cur = Math.max(0, Math.min(picked, stops.length - 1));
   const stop: Stop | undefined = stops[cur];
@@ -186,12 +195,18 @@ export function Home({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `items` changes with everything read here
   }, [items]);
 
+  /** The button just pressed now belongs to another event, or is gone, so the keyboard goes to the title. */
+  const toTitle = () => requestAnimationFrame(() => {
+    const h1 = lead.current?.querySelector('h1');
+    (h1?.querySelector('a') ?? h1)?.focus({ preventScroll: true });
+  });
   // The next event takes this one's place, so a double click must not register that one too.
   const pressed = useRef(0);
   async function register(event: EventRecord) {
     if (Date.now() - pressed.current < 700) return;
     pressed.current = Date.now();
     if (await state.setStatus(event.id, 'registered')) setJoined({ id: event.id, title: event.title, was: event.status });
+    toTitle();
   }
 
   const url = stop && (stop.event.canonicalUrl ?? stop.event.sourceUrl);
@@ -257,7 +272,7 @@ export function Home({
           </>
         ) : (
           <>
-            <h1>{title}</h1>
+            <h1 tabIndex={-1}>{title}</h1>
             <p className="rest">{!events.length ? 'Paste a link or a message and Pinned keeps track of the dates.'
               : undated ? `${undated === 1 ? '1 event has' : `${undated} events have`} no date yet.` : 'Nothing needs you right now.'}</p>
             <div className="acts">
@@ -265,6 +280,23 @@ export function Home({
               {events.length > 0 && <Link className="btn alt" href="/events">See all events</Link>}
             </div>
           </>
+        )}
+        {(task || on.length > 0) && (
+          <div className="also">
+            {task && (
+              <p>
+                <Link href={`/events/${task.event.id}`}><b>{task.late ? 'Still to do' : 'Today'}: {task.step.text}</b><small>{task.event.title}</small></Link>
+                <button type="button" className="text-btn" aria-label={`Done: ${task.step.text}`} onClick={() => {
+                  void state.savePlan(task.event.id, task.event.plan!.map((s, i) => (i === task.index ? { ...s, done: true } : s))).then(toTitle);
+                }}>Done</button>
+              </p>
+            )}
+            {on.length > 0 && (
+              <p>
+                <Link href={on.length === 1 ? `/events/${on[0].id}` : '/events'}><b>On now</b><small>{on[0].title}{on.length > 1 && `, and ${on.length - 1} more`}</small></Link>
+              </p>
+            )}
+          </div>
         )}
       </section>
 
@@ -298,9 +330,10 @@ export function Home({
           onOpenDuplicate={(id) => window.location.assign(`/events/${id}`)} onSaved={afterSave(state, actions, setForm)} />
       )}
       <Notices state={state} events={events} onEdit={(event) => setForm({ event })}>
+        <DraftOffer formOpen={!!form} onContinue={() => setForm({})} />
         {joined && (
           <Toast key={`joined-${joined.id}`} message={`You’re going to ${joined.title}.`} seconds={8} onClose={() => setJoined(null)}
-            action={{ label: 'Undo', run: () => { const j = joined; setJoined(null); void state.setStatus(j.id, j.was); } }} />
+            action={{ label: 'Undo', run: () => { const j = joined; setJoined(null); void state.setStatus(j.id, j.was).then(toTitle); } }} />
         )}
       </Notices>
     </>

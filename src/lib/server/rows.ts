@@ -11,7 +11,7 @@ const EVENT_COLUMNS: Record<keyof EventRecord, string> = {
   registrationOpen: 'registration_open', registrationClose: 'registration_close',
   submissionDeadline: 'submission_deadline', resultDate: 'result_date', eventStart: 'event_start',
   eventEnd: 'event_end', status: 'status', tags: 'tags', notes: 'notes',
-  disabledReminders: 'disabled_reminders', createdAt: 'created_at',
+  disabledReminders: 'disabled_reminders', createdAt: 'created_at', plan: 'plan',
 };
 
 const date = (v: unknown) => (v ? new Date(v as string) : null);
@@ -31,6 +31,7 @@ export function eventFromRow(row: Row): EventRecord {
     ...(event as unknown as EventRecord),
     feeAmount: row.fee_amount == null ? null : Number(row.fee_amount),
     createdAt: new Date(row.created_at as string).toISOString(),
+    plan: Array.isArray(row.plan) ? row.plan : [], // the column can be missing until its migration has run
   };
 }
 

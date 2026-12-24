@@ -113,4 +113,15 @@ describe('adding an event from a poster', () => {
     await act(async () => { done(found); });
     expect(value(form, 'Title')).toBe('');
   });
+
+  it('says at the top and under the date when the event is already over, and still lets it be saved', async () => {
+    const form = await open(async () => ({ ok: true, info: { title: 'designMyx', eventStart: '2024-11-30T10:00', location: 'Myntra Office, Bengaluru' } }));
+    await choose(form);
+    expect(form.getByText('This event is already over').closest('.reading')!.getAttribute('data-state')).toBe('problem');
+    expect(form.getByLabelText('Starts').closest('.field')!.hasAttribute('data-wrong')).toBe(true);
+    expect(form.getByText('Filled in from your poster. Check the date, or save it as a record.')).toBeTruthy();
+    expect(form.queryByText(/we’ll email you before it starts/)).toBeNull();
+    expect(form.getAllByText('This date has passed. Is the year right?')).toHaveLength(1);
+    expect((form.getByRole('button', { name: 'Save event' }) as HTMLButtonElement).disabled).toBe(false);
+  });
 });

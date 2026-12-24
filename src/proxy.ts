@@ -47,7 +47,8 @@ export async function proxy(request: NextRequest) {
   return away;
 }
 
+// The install file, its icons and the privacy page are for anyone. A share only hands its text on in the browser.
 // Sign-in, email links, the timer and the calendar feed do their own checks.
 export const config = {
-  matcher: ['/((?!login|auth/|a/|api/|_next/|favicon.ico|icon.svg).*)'],
+  matcher: ['/((?!login|auth/|a/|api/|_next/|favicon.ico|icon.svg|apple-icon|icons/|manifest.webmanifest|share$|privacy$).*)'],
 };

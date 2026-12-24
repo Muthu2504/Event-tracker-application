@@ -8,7 +8,8 @@ import { env } from '@/lib/server/env';
 import { isPractice } from '@/lib/server/practice';
 import { resendSend } from '@/lib/server/resend';
 import * as settings from '@/lib/server/settings';
-import { currentStore, requireUser, userClient } from '@/lib/server/supabase';
+import { eventsCsv } from '@/lib/server/export';
+import { adminClient, currentStore, requireUser, userClient } from '@/lib/server/supabase';
 
 export async function loadSettings(browserTimezone: string) {
   return settings.ensureSettings(await currentStore(), String(browserTimezone));
@@ -46,6 +47,26 @@ export async function sendTestEmail() {
     console.error('Could not send the test email:', error);
     return { ok: false, message: 'The test didn’t send. Try again in a minute.' };
   }
+}
+
+export async function downloadEvents() {
+  return eventsCsv(await (await currentStore()).listEvents());
+}
+
+/** Erases the login; the database erases everything that belongs to it. Always the person asking, never an id from outside. */
+export async function deleteAccount(): Promise<{ ok: boolean; message?: string }> {
+  const { id } = await requireUser();
+  if (isPractice()) return { ok: false, message: 'Practice mode has no account to delete.' };
+  try {
+    const { error } = await adminClient().auth.admin.deleteUser(id);
+    if (error) throw new Error(error.message);
+  } catch (error) {
+    console.error('Could not delete an account:', error);
+    return { ok: false, message: 'Couldn’t delete your account. Nothing has changed. Try again in a minute.' };
+  }
+  // The login is gone already, so this only clears the cookie.
+  await (await userClient()).auth.signOut({ scope: 'local' }).catch(() => {});
+  return { ok: true };
 }
 
 export async function regenerateFeedToken() {

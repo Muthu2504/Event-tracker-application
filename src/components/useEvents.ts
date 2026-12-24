@@ -1,11 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import type { EventRecord, Status } from '@/lib/domain/types';
+import type { EventRecord, PlanStep, Status } from '@/lib/domain/types';
 import type { Result } from '@/lib/server/events';
 import type { EventActions } from './events/actions-type';
 
-export type Notice = { message: string; addDateFor?: string } | null;
+export type Notice = { message: string; addDateFor?: string; /** An event just added, to open from here. */ open?: string } | null;
 
 /**
  * What every screen does with its events: show them, change one at once and confirm with the
@@ -20,7 +20,7 @@ export function useEvents({ events: fromServer, actions, now: serverNow }: {
   const [events, setEvents] = useState(fromServer);
   const [now, setNow] = useState(() => new Date(serverNow));
   const [toast, setToast] = useState<Notice>(null);
-  const [undo, setUndo] = useState<{ id: string } | null>(null);
+  const [undo, setUndo] = useState<{ id: string; title?: string } | null>(null);
 
   useEffect(() => setEvents(fromServer), [fromServer]);
 
@@ -88,11 +88,17 @@ export function useEvents({ events: fromServer, actions, now: serverNow }: {
   };
 
   const remove = (id: string) => {
+    const title = events.find((e) => e.id === id)?.title;
     setEvents((list) => list.filter((e) => e.id !== id));
     return change(() => actions.deleteEvent(id), () => {
-      setUndo({ id });
+      setUndo({ id, title });
       return null;
     });
+  };
+
+  const savePlan = (id: string, plan: PlanStep[]) => {
+    optimistic(id, { plan });
+    return change(() => actions.savePlan(id, plan));
   };
 
   const restore = (id: string) => {
@@ -100,5 +106,5 @@ export function useEvents({ events: fromServer, actions, now: serverNow }: {
     return change(() => actions.restoreEvent(id));
   };
 
-  return { events, setEvents, now, toast, setToast, undo, setUndo, refresh, change, optimistic, setStatus, remove, restore };
+  return { events, setEvents, now, toast, setToast, undo, setUndo, refresh, change, optimistic, setStatus, savePlan, remove, restore };
 }

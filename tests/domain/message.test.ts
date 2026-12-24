@@ -164,6 +164,11 @@ RSVP by 7 January. Entry is free.`);
     expect([info.title, info.eventStart]).toEqual([title, start]);
   });
 
+  it('keeps the date of an old invitation, so the form can say it is over', () => {
+    expect(read('Myntra presents\ndesignMyx\nSat, 30 Nov 2024 | 10 AM to 2 PM\nMyntra Office, Bengaluru\nRegistrations are live!').info).toMatchObject({ title: 'designMyx', eventStart: '2024-11-30T10:00' });
+    expect(read('Type Jam\n12 Jan 2027\nPhotos: 3 March 2026').info.eventStart).toBe('2027-01-12');
+  });
+
   it('takes the end of a registration period', () => {
     expect(read('Code4Change 2027\nRegistration: 1 Jan - 15 Jan 2027\nEvent: 30-31 Jan 2027').info.registrationClose).toBe('2027-01-15');
   });

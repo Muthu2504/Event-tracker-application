@@ -4,7 +4,7 @@ import { Check, ImagePlus, TriangleAlert } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useEffect, useId, useRef, useState } from 'react';
 import { toInstant } from '@/lib/domain/dates';
-import { closingDoubt } from '@/lib/domain/doubts';
+import { closingDoubt, isOver, PASSED } from '@/lib/domain/doubts';
 import { band, clockText, daysUntil } from '@/lib/domain/journey';
 import { EVENT_TYPES, MODES, type EventRecord, type LocalDateTime } from '@/lib/domain/types';
 import { isHttpUrl } from '@/lib/domain/url';
@@ -21,6 +21,7 @@ import { readMessage, type Ask } from '@/lib/domain/message';
 import type { PageInfo } from '@/lib/domain/page-info';
 import { Art } from './Art';
 import { MODE_LABEL, TYPE_LABEL } from './labels';
+import { dropDraft, keepDraft, readDraft } from './draft';
 import { readBefore, remember, shrink } from './poster';
 import { zoneOptions } from './zones';
 
@@ -72,9 +73,9 @@ function sentence(parts: string[]) {
 }
 
 /** What came of a paste, in words and in the box under the field. */
-type Reading = { state: 'idle' } | { state: 'cleared' } | { state: 'busy' | 'done' | 'nothing'; title: string; text: string };
+type Reading = { state: 'idle' } | { state: 'cleared' } | { state: 'busy' | 'done' | 'nothing' | 'problem'; title: string; text: string };
 const IDLE: Reading = { state: 'idle' };
-const cannot = (title: string): Reading => ({ state: 'nothing', title, text: 'Fill it in yourself below.' });
+const cannot = (title: string): Reading => ({ state: 'problem', title, text: 'Fill it in yourself below.' });
 
 /** Said before anything is chosen, because a picture leaves the device and a message does not. */
 const IDLE_HINT: Record<PosterMode, string> = {
@@ -107,8 +108,10 @@ const FilledMark = () => <span className="filled-mark" aria-hidden><Check size={
 
 /** A date with an optional time, stored as one LocalDateTime string. */
 function DateField({
-  label, value, error, hint, doubt, filled, onChange,
+  label, value, error, hint, doubt, wrong, filled, onChange,
 }: {
+  /** The doubt is that this date is wrong, so it stands out in red. */
+  wrong?: boolean;
   /** Something to look at again. It never stops the save. */
   doubt?: React.ReactNode;
   filled?: boolean;
@@ -122,8 +125,8 @@ function DateField({
   const [date, time = ''] = value.split('T');
   const join = (d: string, t: string) => (d ? (t ? `${d}T${t}` : d) : '');
   return (
-    <div className="field" data-filled={filled || undefined}>
-      <div className="field-head"><label htmlFor={id}>{label}</label>{filled && <FilledMark />}</div>
+    <div className="field" data-filled={(filled && !wrong) || undefined} data-wrong={(wrong && !error) || undefined}>
+      <div className="field-head"><label htmlFor={id}>{label}</label>{filled && !wrong && <FilledMark />}</div>
       <DateInput id={id} label={label} value={date} time={time} timeOptional invalid={!!error}
         describedBy={[doubt && !error && `${id}-doubt`, (error || hint) && `${id}-note`].filter(Boolean).join(' ') || undefined} onChange={(d, t = '') => onChange(join(d, t))} />
       <div aria-live="polite">
@@ -135,10 +138,12 @@ function DateField({
 }
 
 export function EventForm({
-  event, initialLink = '', userTz, onReadLink, posters = 'off', onReadPoster, onSubmit, onSaved, onClose, onOpenDuplicate,
+  event, initialLink = '', initialText = '', userTz, onReadLink, posters = 'off', onReadPoster, onSubmit, onSaved, onClose, onOpenDuplicate,
 }: {
   event?: EventRecord;
   initialLink?: string;
+  /** A link or message shared from another app, read as if it was pasted. */
+  initialText?: string;
   userTz: string;
   onReadLink?: (link: string) => Promise<LinkResult>;
   posters?: PosterMode;
@@ -155,13 +160,29 @@ export function EventForm({
   const [saving, setSaving] = useState(false);
   const [more, setMore] = useState(!!event);
   const busy = useRef(false);
-  const [requestId] = useState(() => event?.id ?? crypto.randomUUID());
+  const [requestId, setRequestId] = useState(() => event?.id ?? crypto.randomUUID());
   const [start] = useState(() => JSON.stringify(values));
   const [asking, setAsking] = useState(false);
   // Closing by any route asks first, once something has been typed.
   const [blank] = useState(() => initialValues(undefined, '', userTz));
   const isBlank = JSON.stringify(values) === JSON.stringify(blank);
-  const leave = () => (isBlank || JSON.stringify(values) === start ? onClose() : setAsking(true));
+  const leave = () => (isBlank || JSON.stringify(values) === start ? close() : setAsking(true));
+  const close = () => {
+    if (!event) dropDraft();
+    onClose();
+  };
+  // Kept on this device while it is typed, so a reload or a lost page does not lose it.
+  const kept = useRef(false);
+  useEffect(() => {
+    if (event) return;
+    if (!isBlank) {
+      kept.current = true;
+      keepDraft({ values, requestId });
+    } else if (kept.current) {
+      kept.current = false;
+      dropDraft();
+    }
+  }, [event, isBlank, values, requestId]);
   const prefix = useId();
 
   // A pasted link fills in what the page says, only into fields that are still empty.
@@ -291,7 +312,7 @@ export function EventForm({
     if (!result) {
       const picture = await shrink(file);
       if (mine !== round.current) return;
-      if (!picture) return setReading({ state: 'nothing', title: 'Couldn’t open that picture', text: 'Try a JPG or PNG, or a screenshot of it.' });
+      if (!picture) return setReading({ state: 'problem', title: 'Couldn’t open that picture', text: 'Try a JPG or PNG, or a screenshot of it.' });
       const form = new FormData();
       form.set('picture', picture, 'poster.jpg');
       form.set('dayFirst', userTz.startsWith('America/') ? 'no' : 'yes');
@@ -321,7 +342,7 @@ export function EventForm({
     if (!canReadPoster || reading.state === 'busy' || !files.length) return;
     const picture = files.find((f) => f.type.startsWith('image/'));
     if (picture) void readPoster(picture);
-    else setReading({ state: 'nothing', title: 'That isn’t a picture', text: 'Use a JPG or PNG, or a screenshot of it.' });
+    else setReading({ state: 'problem', title: 'That isn’t a picture', text: 'Use a JPG or PNG, or a screenshot of it.' });
   };
   useEffect(() => {
     const hasFiles = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
@@ -351,9 +372,13 @@ export function EventForm({
     if (dragging) zone.current?.scrollIntoView?.({ block: 'nearest' });
   }, [dragging]);
 
+  const started = useRef(false);
   useEffect(() => {
+    if (started.current) return;
+    started.current = true;
     if (initialLink) void readPage(initialLink);
     if (event) return;
+    if (initialText) return leaveLink(initialText);
     // The form can be on screen before it works. What was typed or pasted by then is still in the fields.
     const early = document.getElementById(`${prefix}title`) as HTMLInputElement | null;
     if (early?.value && !values.title) {
@@ -361,7 +386,15 @@ export function EventForm({
       set('title', early.value);
     }
     const pasted = linkBox.current?.value ?? '';
-    if (pasted && pasted !== values.sourceUrl) leaveLink(pasted);
+    if (pasted && pasted !== values.sourceUrl) return leaveLink(pasted);
+    const draft = initialLink || early?.value ? null : readDraft();
+    if (!draft) return;
+    const back = { ...blank, ...draft.values };
+    latest.current = back;
+    lastRead.current = back.sourceUrl; // it was read the first time
+    setValues(back);
+    setRequestId(draft.requestId); // saved without an answer the first time, it is still one event
+    setReading({ state: 'done', title: 'Back where you left off', text: 'This wasn’t saved yet. To start again, use Clear form.' });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for a link the form opened with
   }, []);
 
@@ -405,7 +438,10 @@ export function EventForm({
         feeAmount: values.feeType === 'paid' ? values.feeAmount.replace(/,/g, '') : '',
       };
       const result = await onSubmit(input, { requestId, allowDuplicate });
-      if (result.ok) return onSaved(result);
+      if (result.ok) {
+        if (!event) dropDraft();
+        return onSaved(result);
+      }
       // List errors arrive as "tags.0"; show them on the field.
       const found = Object.fromEntries(Object.entries(result.errors ?? {}).map(([k, v]) => [k.split('.')[0], v]));
       setErrors(found);
@@ -496,11 +532,12 @@ export function EventForm({
   // The picture shows what the card will look like, in the colour of the time that is left.
   const first = [values.registrationClose, values.submissionDeadline, values.eventStart]
     .find((v) => /^\d{4}-\d{2}-\d{2}/.test(v) && DateTime.fromISO(v).isValid);
-  const tone = first && DateTime.local().setZone(values.timezone).isValid ? band(daysUntil(toInstant(first, values.timezone, 'end'), new Date(), userTz)) : 'later';
+  const tone = first && !isOver(values.eventStart, values.eventEnd, values.timezone, new Date()) && DateTime.local().setZone(values.timezone).isValid ? band(daysUntil(toInstant(first, values.timezone, 'end'), new Date(), userTz)) : 'later';
   const title = values.title.trim() || 'Your event';
   // An event kept as a record is not questioned every time it is edited.
-  const sameDates = !!event && values.registrationClose === (event.registrationClose ?? '') && values.eventStart === (event.eventStart ?? '');
-  const closing = sameDates ? undefined : closingDoubt(values.registrationClose, values.eventStart, values.timezone, new Date());
+  const sameDates = !!event && values.registrationClose === (event.registrationClose ?? '') && values.eventStart === (event.eventStart ?? '') && values.eventEnd === (event.eventEnd ?? '');
+  const over = !sameDates && isOver(values.eventStart, values.eventEnd, values.timezone, new Date());
+  const closing = sameDates || over ? undefined : closingDoubt(values.registrationClose, values.eventStart, values.timezone, new Date());
   // The question goes away once it is answered, so the keyboard moves to the date it was about.
   const toDate = (button: HTMLElement) => button.closest('.field')?.querySelector('input')?.focus();
   const askDay = ask && !values.eventStart && toInstant(ask.value, values.timezone, 'start');
@@ -522,16 +559,18 @@ export function EventForm({
         onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <div>
           {linkField}
-          {!event && <ReadingBox id={`${prefix}reading`} posters={posters} reading={reading.state === 'cleared' && !isBlank ? IDLE : reading} onUndo={() => undo.current?.()} />}
+          {!event && <ReadingBox id={`${prefix}reading`} posters={posters} reading={reading.state === 'cleared' && !isBlank ? IDLE
+            // Said at the top, where they are looking. The date itself can be out of sight.
+            : reading.state === 'done' && over && isFilled('eventStart') ? { ...reading, state: 'problem', title: 'This event is already over', text: `${reading.title}. Check the date, or save it as a record.` } : reading} onUndo={() => undo.current?.()} />}
         </div>
         {field('title', 'Title', { required: true, autoComplete: 'off', ...(event ? { 'data-autofocus': true } : {}) } as React.InputHTMLAttributes<HTMLInputElement>)}
-        <DateField label="Registration closes" value={values.registrationClose} error={errors.registrationClose} doubt={closing} filled={isFilled('registrationClose')}
-          hint={values.registrationClose || values.submissionDeadline ? foundNote('registrationClose')
+        <DateField label="Registration closes" value={values.registrationClose} error={errors.registrationClose} doubt={closing} wrong={!!closing} filled={isFilled('registrationClose')}
+          hint={over || values.registrationClose || values.submissionDeadline ? foundNote('registrationClose')
             : isFilled('eventStart') ? 'No closing date found. Leave it empty and we’ll email you before it starts.'
             : 'Not sure? Leave it empty and we’ll email you before it starts.'}
           onChange={(v) => set('registrationClose', v)} />
-        <DateField label="Starts" value={values.eventStart} error={errors.eventStart} hint={foundNote('eventStart')} filled={isFilled('eventStart')} onChange={(v) => set('eventStart', v)}
-          doubt={askText && ask && <>
+        <DateField label="Starts" value={values.eventStart} error={errors.eventStart} hint={foundNote('eventStart')} filled={isFilled('eventStart')} onChange={(v) => set('eventStart', v)} wrong={over}
+          doubt={over ? <p>{PASSED}</p> : askText && ask && <>
             <p>We found {askText}. Is this when it starts?</p>
             <p className="hint">From your message: “{ask.quote}”.</p>
             <div className="doubt-acts">
@@ -586,7 +625,7 @@ export function EventForm({
       </form>
     </Dialog>
     {asking && (
-      <Confirm title={event ? 'Discard your changes?' : 'Discard this event?'} yes="Discard" no="Keep editing" onNo={() => setAsking(false)} onYes={onClose}>
+      <Confirm title={event ? 'Discard your changes?' : 'Discard this event?'} yes="Discard" no="Keep editing" onNo={() => setAsking(false)} onYes={close}>
         {event ? 'The event stays as it was before you opened it.' : 'It isn’t saved yet, so what you added will be lost.'}
       </Confirm>
     )}

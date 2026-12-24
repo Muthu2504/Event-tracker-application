@@ -105,11 +105,15 @@ canvas { display: block; width: 100%; height: 100%; }
 .doubt > svg { flex: none; margin-top: 2px; }
 .doubt .hint { margin-top: 2px; overflow-wrap: anywhere; }
 .doubt-acts { display: flex; gap: 20px; }
+.field[data-wrong] .doubt { color: var(--danger); font-weight: 600; }
+.field[data-wrong] .input { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
 .reading { display: flex; gap: 12px; margin-top: 10px; padding: 12px 14px; border-radius: var(--radius-2); background: var(--surface-sunken); animation: rise 0.3s var(--ease); }
 .reading[data-state="done"] { background: var(--success-bg); }
 .reading svg, .spinner { flex: none; width: 20px; height: 20px; margin-top: 2px; }
 .reading[data-state="cleared"] { align-items: center; justify-content: space-between; padding-block: 2px; }
 .reading[data-state="done"] svg { color: var(--success); }
+.reading[data-state="problem"] { background: var(--danger-bg); box-shadow: inset 0 0 0 1.5px var(--danger); }
+.reading[data-state="problem"] :is(svg, b) { color: var(--danger); }
 .reading b, .reading div span { display: block; }
 .reading b { font-weight: 600; }
 .reading div span { font-size: 15px; line-height: 1.4; }
@@ -231,7 +235,7 @@ button:disabled { cursor: default; }
 
 /* The smoother corner, wherever a corner is rounded. Round things stay round. */
 @supports (corner-shape: squircle) {
-  :is(.btn, .icon-btn, .seg, .seg button, .input, .dropdown-button, .pop-menu, .pop-menu > *, .dropdown-menu, .dropdown-menu button, .dialog, .toast, .opt-error, .login-note, .login-card, .otp, .drop-zone, .callout, .reading, .warning, .choices span, .date-popup, .date-popup button, .date-button, .switch, .face, .art, .card, .card .in, .card .fog, .find, .reg, .reg-tick, .days button, .step-btn, .places a, .cal a, .login-box, .status-icon, .skeletons span, .tooltip, .now span, .on-tone span) { corner-shape: squircle; }
+  :is(.btn, .icon-btn, .seg, .seg button, .input, .dropdown-button, .pop-menu, .pop-menu > *, .dropdown-menu, .dropdown-menu button, .dialog, .toast, .opt-error, .login-note, .login-card, .otp, .drop-zone, .callout, .reading, .warning, .choices span, .date-popup, .date-popup button, .date-button, .switch, .face, .art, .card, .card .in, .card .fog, .find, .reg, .reg-tick, .days button, .step-btn, .places a, .cal a, .login-box, .status-icon, .skeletons span, .tick-box, .tooltip, .now span, .on-tone span) { corner-shape: squircle; }
 }
 
 @keyframes fade { from { opacity: 0; } }

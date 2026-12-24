@@ -13,7 +13,7 @@ let db: PGlite;
 
 async function insert(table: string, row: Record<string, unknown>) {
   const columns = Object.keys(row);
-  const values = columns.map((c) => (c === 'offsets' ? JSON.stringify(row[c]) : row[c]));
+  const values = columns.map((c) => (c === 'offsets' || c === 'plan' ? JSON.stringify(row[c]) : row[c]));
   const slots = columns.map((_, i) => `$${i + 1}`);
   const result = await db.query<Record<string, unknown>>(
     `insert into ${table} (${columns.join(',')}) values (${slots.join(',')}) returning *`, values,
@@ -27,7 +27,7 @@ beforeAll(async () => {
     create schema auth; create table auth.users (id uuid primary key);
     create function auth.uid() returns uuid language sql as 'select null::uuid';
     insert into auth.users values ('${USER}');`);
-  await db.exec(readFileSync('supabase/migrations/0001_init.sql', 'utf8'));
+  for (const file of ['0001_init', '0002_emails_on', '0003_plan']) await db.exec(readFileSync(`supabase/migrations/${file}.sql`, 'utf8'));
 });
 
 it('round-trips an event, a reminder and settings', async () => {
@@ -37,6 +37,7 @@ it('round-trips an event, a reminder and settings', async () => {
     currency: 'INR', registrationOpen: '2027-01-01', registrationClose: '2027-03-14T18:00',
     submissionDeadline: '2027-03-20', resultDate: '2027-04-01', eventStart: '2027-03-25', eventEnd: '2027-03-26',
     status: 'interested', tags: ['ux', 'a,b'], notes: 'n', disabledReminders: ['submission'],
+    plan: [{ text: 'Concept', by: '2027-03-16', done: true }],
   });
   expect(eventFromRow(await insert('events', { ...eventToRow(event), user_id: USER }))).toEqual(event);
 

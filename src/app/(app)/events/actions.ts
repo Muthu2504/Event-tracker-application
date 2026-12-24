@@ -26,6 +26,9 @@ export async function setStatus(id: string, status: Status) {
 export async function setReminderEnabled(id: string, kind: ReminderKind, on: boolean) {
   return change((store) => events.setReminderEnabled(store, id, kind, on === true, new Date()));
 }
+export async function savePlan(id: string, steps: unknown) {
+  return change((store) => events.savePlan(store, id, steps));
+}
 export async function deleteEvent(id: string) {
   return change((store) => events.deleteEvent(store, id, new Date()));
 }

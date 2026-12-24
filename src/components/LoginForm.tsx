@@ -1,6 +1,7 @@
 'use client';
 
 import { CircleAlert, Info, LoaderCircle } from 'lucide-react';
+import Link from 'next/link';
 import { unstable_rethrow } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
@@ -150,6 +151,7 @@ export function LoginForm({ requestCode, confirmCode, startGoogle, note: first =
           <button type="submit" className="btn main" disabled={!!busy}>{busy === 'send' ? 'Sending…' : 'Email me a code'}</button>
         </form>
         {(practice || open) && <p className="login-small">{practice ? 'Practice mode: any email works, with any six digits.' : 'New here? The same steps make your account. No password needed.'}</p>}
+        <p className="login-small"><Link href="/privacy">Privacy</Link></p>
       </>
     );
   }
