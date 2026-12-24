@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import './setup';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { EventForm } from '@/components/events/EventForm';
 import type { LinkResult } from '@/lib/server/link-reader';
@@ -40,7 +40,7 @@ describe('the add sheet', () => {
   it('checks a link where it is typed, not at the end', () => {
     const form = open();
     const link = form.getByLabelText('Event link or message');
-    fireEvent.change(link, { target: { value: 'hello' } });
+    fireEvent.change(link, { target: { value: 'htp:/hello' } });
     fireEvent.blur(link);
     const problem = form.getByText(/That isn’t a link/);
     expect(link.getAttribute('aria-describedby')).toBe(problem.id);
@@ -83,7 +83,7 @@ describe('the add sheet', () => {
     const submit = vi.fn();
     render(<EventForm userTz={IST} onReadLink={async () => ({ ok: false })} onSubmit={submit} onSaved={vi.fn()} onClose={vi.fn()} onOpenDuplicate={vi.fn()} />);
     const link = screen.getByLabelText('Event link or message');
-    fireEvent.change(link, { target: { value: 'hello' } });
+    fireEvent.change(link, { target: { value: 'htp:/hello' } });
     expect(fireEvent.keyDown(link, { key: 'Enter' })).toBe(false);
     expect(screen.getByText(/That isn’t a link/)).toBeTruthy();
     expect(submit).not.toHaveBeenCalled();
@@ -92,5 +92,57 @@ describe('the add sheet', () => {
   it('editing opens straight on the fields', () => {
     const form = open(undefined, makeEvent({ title: 'Existing' }));
     expect((form.getByLabelText('Title') as HTMLInputElement).value).toBe('Existing');
+  });
+
+  const typeFirst = (form: ReturnType<typeof within>, value: string) => act(async () => {
+    const box = form.getByLabelText('Event link or message');
+    fireEvent.change(box, { target: { value } });
+    fireEvent.blur(box);
+  });
+  const valueOf = (form: ReturnType<typeof within>, label: string) => (form.getByLabelText(label) as HTMLInputElement).value;
+
+  it('moves a name typed in the first box to Title, and says so', async () => {
+    for (const name of ['UX Jam', 'Audit Draft Event', 'Portfolio night with friends']) {
+      const form = open();
+      await typeFirst(form, name);
+      expect(valueOf(form, 'Title')).toBe(name);
+      expect(valueOf(form, 'Event link or message')).toBe('');
+      expect(form.getByText('Moved to Title')).toBeTruthy();
+      expect(form.queryByText(/isn’t a link/)).toBeNull();
+      cleanup();
+    }
+  });
+
+  it('never replaces a title that is there, and keeps what was typed', async () => {
+    const form = open();
+    fireEvent.change(form.getByLabelText('Title'), { target: { value: 'Mine' } });
+    await typeFirst(form, 'Audit Draft Event');
+    expect(valueOf(form, 'Title')).toBe('Mine');
+    expect(valueOf(form, 'Event link or message')).toBe('Audit Draft Event');
+    expect(form.getByText(/That isn’t a link/)).toBeTruthy();
+  });
+
+  it('asks about a date it is not sure of, and uses it only after a yes', async () => {
+    const form = open();
+    const next = new Date().getFullYear() + 1;
+    await paste(form, `Type Jam\nMeet and greet 10 Jan ${next}\nMain day 12 Jan ${next}, 10 AM`);
+    expect(form.getByText(new RegExp(`We found \\w+ 12 Jan ${next}, 10 AM. Is this when it starts\\?`))).toBeTruthy();
+    fireEvent.click(form.getByRole('button', { name: 'Yes, use it' }));
+    expect(document.activeElement).toBe(form.getByLabelText('Starts'));
+    expect(form.queryByText(/Is this when it starts/)).toBeNull();
+    expect(form.getByText(`From your message: “Main day 12 Jan ${next}, 10 AM”.`)).toBeTruthy();
+  });
+
+  it('questions a closing date that has passed, but not on an event left as it was', () => {
+    const past = { title: 'Old', registrationClose: '2020-01-01', eventStart: '2020-01-05' };
+    const form = open(undefined, makeEvent(past));
+    expect(form.queryByText(/This date has passed/)).toBeNull();
+  });
+
+  it('questions a closing date from a message, before saving', async () => {
+    const form = open();
+    await paste(form, 'Type Jam\nRegister by 1 January 2020');
+    expect(form.getByText('This date has passed. Is the year right?')).toBeTruthy();
+    expect((form.getByRole('button', { name: 'Save event' }) as HTMLButtonElement).disabled).toBe(false);
   });
 });

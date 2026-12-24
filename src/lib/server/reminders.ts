@@ -18,33 +18,33 @@ export interface UpcomingReminder {
   own: boolean;
   /** Moved a day later from one in the setup. */
   snoozed?: boolean;
+  /** The last try to send it failed; it is tried again by itself. */
+  retrying?: boolean;
 }
 
-/** A date that is coming up and that Pinned will email about. */
-export interface Deadline {
+/** A reminder that has had its turn. */
+export interface PastReminder {
+  id: string;
   eventId: string;
   title: string;
   kind: ReminderKind;
+  /** When it went out, or should have. */
+  at: string;
   deadlineAt: string;
-  /** When the next email about it goes out; null when none is left. */
-  emailAt: string | null;
+  sent: boolean;
 }
 
-export async function listDeadlines(store: Store, now: Date): Promise<Deadline[]> {
-  const rows = await store.listAllReminders();
-  const nextEmail = (eventId: string, kind: ReminderKind, deadline: Date) => rows
-    .filter((r) => r.eventId === eventId && r.kind === kind && isPending(r, now)
-      && r.deadlineAt.getTime() === deadline.getTime())
-    .sort((a, b) => a.remindAt.getTime() - b.remindAt.getTime())[0]?.remindAt.toISOString() ?? null;
-
-  return (await store.listEvents())
-    .flatMap((e) => REMINDER_KINDS.flatMap((kind) => {
-      const at = deadlineOf(kind, e);
-      if (!at || at <= now || !applies(kind, e)) return [];
-      return [{ at, deadline: { eventId: e.id, title: e.title, kind, deadlineAt: at.toISOString(), emailAt: nextEmail(e.id, kind, at) } }];
+/** What was sent and what never was, newest first. */
+export async function listPast(store: Store, limit = 60): Promise<PastReminder[]> {
+  const titles = new Map((await store.listEvents()).map((e) => [e.id, e.title]));
+  return (await store.listAllReminders())
+    .filter((r) => (r.state === 'sent' || r.state === 'missed') && titles.has(r.eventId))
+    .map((r) => ({
+      id: r.id, eventId: r.eventId, title: titles.get(r.eventId)!, kind: r.kind, sent: r.state === 'sent',
+      at: (r.sentAt ?? r.remindAt).toISOString(), deadlineAt: r.deadlineAt.toISOString(),
     }))
-    .sort((a, b) => a.at.getTime() - b.at.getTime())
-    .map((x) => x.deadline);
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, limit);
 }
 
 export type Outcome = { ok: boolean; message: string };
@@ -62,7 +62,7 @@ export async function listUpcoming(store: Store, now: Date): Promise<UpcomingRem
       const event = events.get(r.eventId);
       if (!event || !applies(r.kind, event) || r.deadlineAt <= now) return false;
       if (deadlineOf(r.kind, event)?.getTime() !== r.deadlineAt.getTime()) return false;
-      if (r.state === 'scheduled') return true;
+      if (r.state === 'scheduled') return isPending(r, now);
       // One switched off stays listed so it can come back; your own is simply removed.
       return r.state === 'off' && r.remindAt > now && !isOwn(r)
         && (slotOf(r) === 'now' || settings.offsets[r.kind].includes(Number(slotOf(r))));
@@ -74,6 +74,7 @@ export async function listUpcoming(store: Store, now: Date): Promise<UpcomingRem
       id: r.id, eventId: r.eventId, title: events.get(r.eventId)!.title, kind: r.kind,
       remindAt: r.remindAt.toISOString(), deadlineAt: r.deadlineAt.toISOString(),
       on: r.state === 'scheduled', own: isOwn(r), snoozed: slotOf(r) === 'snooze',
+      retrying: r.state === 'scheduled' && r.lastError !== null,
     }));
 }
 

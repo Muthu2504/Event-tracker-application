@@ -19,7 +19,7 @@ export function OfflineNotice() {
   if (!offline) return null;
   return (
     <div className="offline" role="status">
-      <WifiOff size={16} aria-hidden="true" /> You&apos;re offline. Changes won&apos;t save until you&apos;re back.
+      <WifiOff size={16} aria-hidden="true" /> You’re offline. Changes won’t save until you’re back.
     </div>
   );
 }

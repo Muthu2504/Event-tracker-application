@@ -11,16 +11,19 @@ const config = { appUrl: 'https://app.test', secret: 's' };
 
 let db: MemoryDb;
 let sent: { subject: string; key: string }[];
+let sentTo: string[];
 let fail: boolean;
-const send = async (mail: { subject: string }, key: string) => {
+const send = async (mail: { subject: string }, key: string, to: string) => {
   if (fail) throw new Error('Resend is down');
   sent.push({ subject: mail.subject, key });
+  sentTo.push(to);
 };
 const run = (at: Date) => dispatchDue(db.admin(), send, at, config);
 
 beforeEach(async () => {
   db = new MemoryDb();
   sent = [];
+  sentTo = [];
   fail = false;
   await ensureSettings(db.forUser('u1'), 'Asia/Kolkata');
   await createEvent(db.forUser('u1'), { title: 'Jam', timezone: 'Asia/Kolkata', registrationClose: '2027-03-15' },
@@ -28,6 +31,14 @@ beforeEach(async () => {
 });
 
 describe('dispatchDue', () => {
+  it('writes to each person at their own address', async () => {
+    await ensureSettings(db.forUser('u2'), 'Asia/Kolkata');
+    await createEvent(db.forUser('u2'), { title: 'Expo', timezone: 'Asia/Kolkata', registrationClose: '2027-03-15' },
+      { requestId: ID.replace('3f', '4f') }, created);
+    await run(due);
+    expect(sent.map((m, i) => `${m.subject.split(': ')[1]} ${sentTo[i]}`).sort()).toEqual(['Expo u2@example.com', 'Jam u1@example.com']);
+  });
+
   it('sends a due reminder once and records the run', async () => {
     expect(await run(due)).toEqual({ sent: 1, failed: 0 });
     expect(await run(due)).toEqual({ sent: 0, failed: 0 });

@@ -142,6 +142,11 @@ export function supabaseAdminStore(db: SupabaseClient): AdminStore {
 
   return {
     forUser: (userId) => supabaseStore(db, userId),
+    async emailOf(userId) {
+      const { data, error } = await db.auth.admin.getUserById(userId);
+      if (error) throw new Error(error.message);
+      return data.user?.email ?? null;
+    },
     async claimDue(now, limit) {
       const rows = unwrap(await db.rpc('claim_due_reminders', { p_now: now.toISOString(), p_limit: limit }));
       return ((rows ?? []) as Record<string, unknown>[])

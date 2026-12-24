@@ -1,19 +1,18 @@
 'use client';
 
-import { Check, CircleAlert, X } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { DateTime } from 'luxon';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { clockText, dayText } from '@/lib/domain/journey';
+import { clockText } from '@/lib/domain/journey';
 import type { ReminderSettings } from '@/lib/domain/reminders';
 import { REMINDER_KINDS, type ReminderKind } from '@/lib/domain/types';
-import type { Deadline } from '@/lib/server/reminders';
-import { KIND_DATE } from './events/labels';
 import { zoneChoices, zoneOptions } from './events/zones';
 import { LogoutConfirm } from './LogoutConfirm';
 import { readTheme, saveTheme, type Theme } from './theme';
 import { Confirm } from './ui/Confirm';
+import { InlineError } from './ui/InlineError';
 import { MenuSelect } from './ui/MenuSelect';
 import { Switch } from './ui/Switch';
 import { Toast } from './ui/Toast';
@@ -57,15 +56,13 @@ function Saved({ n }: { n: number | null }) {
   return <span aria-live="polite">{n !== null && <span key={n} className="filled-mark"><Check size={15} aria-hidden /> Saved</span>}</span>;
 }
 
-export function SettingsScreen({ settings, emailsOn, feedToken, appUrl, account, deadlines, now, actions }: {
+export function SettingsScreen({ settings, emailsOn, feedToken, appUrl, account, actions }: {
   settings: ReminderSettings;
   emailsOn: boolean;
   feedToken: string;
   appUrl: string | null;
   /** `email` is null in practice mode. */
   account: { email: string | null; name: string | null };
-  deadlines: Deadline[];
-  now: string;
   actions: SettingsActions;
 }) {
   const router = useRouter();
@@ -97,25 +94,7 @@ export function SettingsScreen({ settings, emailsOn, feedToken, appUrl, account,
   };
   const markOf = (where: Where) => <Saved n={mark?.where === where ? mark.n : null} />;
 
-  const errorOf = (where: Where) => failed?.where === where && (
-    <div className="opt-error" role="alert">
-      <CircleAlert size={18} aria-hidden />
-      <div>
-        <span>{failed.text}</span>
-        {failed.again && <button type="button" className="text-btn" onClick={(e) => {
-          // This button is about to go, so the keyboard returns to the setting.
-          e.currentTarget.closest('.opt-error')?.previousElementSibling?.querySelector<HTMLElement>('button, input')?.focus();
-          failed.again!();
-        }}>Try again</button>}
-      </div>
-      <button type="button" className="toast-close" aria-label="Close" onClick={() => setFailed(null)}><X size={18} aria-hidden /></button>
-    </div>
-  );
-
-  // Near the bottom of a phone it would open behind the bar.
-  useEffect(() => {
-    if (failed) document.querySelector('.opt-error')?.scrollIntoView?.({ block: 'nearest' });
-  }, [failed]);
+  const errorOf = (where: Where) => failed?.where === where && <InlineError text={failed.text} again={failed.again} onClose={() => setFailed(null)} />;
 
   useEffect(() => {
     if (!mark) return;
@@ -207,8 +186,6 @@ export function SettingsScreen({ settings, emailsOn, feedToken, appUrl, account,
 
   const feedUrl = `${origin.replace(/\/+$/, '')}/api/feed/${token}`;
   const zoneText = zoneChoices([mine.timezone])[0][1];
-  const clock = new Date(now);
-  const coming = deadlines.filter((d) => d.emailAt).sort((a, b) => a.emailAt!.localeCompare(b.emailAt!)).slice(0, 5);
 
   return (
     <div className="page set">
@@ -256,31 +233,15 @@ export function SettingsScreen({ settings, emailsOn, feedToken, appUrl, account,
           </div>
           {errorOf('time')}
           <div className="opt">
+            <div><b>Coming and sent emails</b><small>Every reminder, in one list</small></div>
+            <Link className="btn alt" href="/activity">See activity</Link>
+          </div>
+          <div className="opt">
             <div><b>Check that emails arrive</b><small>We’ll send one to you now.</small></div>
             <button type="button" className="btn alt" disabled={busy || !account.email} onClick={() => void sendTest()}>Send test</button>
           </div>
           {errorOf('test')}
         </div>
-        {on && (
-          <>
-            <h2>Next emails</h2>
-            {coming.length ? (
-              <ul className="next-emails">
-                {coming.map((d) => {
-                  const at = new Date(d.emailAt!);
-                  return (
-                    <li key={`${d.eventId}:${d.kind}`}>
-                      <Link href={`/events/${d.eventId}`}>
-                        <b>{at <= clock ? 'On its way' : `${dayText(at, mine.timezone, clock)}, ${clockText(at, mine.timezone)}`}</b>
-                        <span>{d.title}<small>{KIND_DATE[d.kind]} {dayText(new Date(d.deadlineAt), mine.timezone, clock)}</small></span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : <p>None planned. Events with a date ahead get their emails here.</p>}
-          </>
-        )}
       </section>
 
       <section {...panel('display')}>

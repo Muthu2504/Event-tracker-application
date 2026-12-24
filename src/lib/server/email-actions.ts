@@ -1,6 +1,8 @@
-import { applies, deadlineOf } from '@/lib/domain/reminders';
+import { clockText, dayText } from '@/lib/domain/journey';
+import { applies, DEFAULT_SETTINGS, deadlineOf } from '@/lib/domain/reminders';
+import type { EventRecord, ReminderKind } from '@/lib/domain/types';
 import { setStatus } from './events';
-import type { AdminStore } from './store';
+import type { AdminStore, Store } from './store';
 import { readToken } from './tokens';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -16,10 +18,44 @@ async function resolve(admin: AdminStore, token: string, secret: string, now: Da
   return event ? { action: read.action, reminder, store, event } : null;
 }
 
+const KIND_TEXT: Record<ReminderKind, [ahead: string, passed: string]> = {
+  registration: ['Registration closes', 'Registration closed'],
+  submission: ['Submission is due', 'Submission was due'],
+  event_start: ['Starts', 'Started'],
+};
+/** "Registration closes Sat 23 Jan at 6 PM", on the person's own calendar. */
+async function whenText(kind: ReminderKind, event: EventRecord, store: Store, now: Date): Promise<string> {
+  const value = kind === 'registration' ? event.registrationClose : kind === 'submission' ? event.submissionDeadline : event.eventStart;
+  const at = deadlineOf(kind, event);
+  if (!value || !at) return '';
+  const timed = value.length > 10;
+  const tz = timed ? ((await store.getSettings()) ?? DEFAULT_SETTINGS).timezone : event.timezone;
+  return `${KIND_TEXT[kind][at > now ? 0 : 1]} ${dayText(at, tz, now)}${timed ? ` at ${clockText(at, tz)}` : ''}`;
+}
+
+/** Why "Remind me tomorrow" cannot be done, if it cannot. */
+function cannotRemind({ reminder, event }: NonNullable<Awaited<ReturnType<typeof resolve>>>, now: Date): string | undefined {
+  if (!applies(reminder.kind, event)) return 'This reminder is no longer needed, or it’s switched off for this event.';
+  if (deadlineOf(reminder.kind, event)?.getTime() !== reminder.deadlineAt.getTime()) {
+    return 'The date has changed since this email. Your reminders are already updated.';
+  }
+  if (now.getTime() + DAY >= reminder.deadlineAt.getTime()) return 'Tomorrow would be too late, so we can’t remind you again.';
+  return undefined;
+}
+
 /** For the confirmation page. Reads only: mail scanners open links on their own. */
 export async function describeAction(admin: AdminStore, token: string, secret: string, now: Date) {
   const found = await resolve(admin, token, secret, now);
-  return found && { action: found.action, title: found.event.title };
+  if (!found) return null;
+  const { action, reminder, store, event } = found;
+  const cannot = action === 'snooze' ? cannotRemind(found, now) : undefined;
+  return {
+    action,
+    title: event.title,
+    when: await whenText(reminder.kind, event, store, now),
+    does: cannot ?? (action === 'snooze' ? 'We’ll email you again this time tomorrow.' : 'We’ll stop emailing you about registering.'),
+    possible: !cannot,
+  };
 }
 
 export async function applyAction(
@@ -31,20 +67,13 @@ export async function applyAction(
 
   if (action === 'registered') {
     if (event.status !== 'attended') await setStatus(store, event.id, 'registered', now);
-    return { ok: true, message: "Nice. We'll stop the deadline reminders." };
+    return { ok: true, message: 'Done. We won’t email you about registering again.' };
   }
 
-  if (!applies(reminder.kind, event)) {
-    return { ok: false, message: 'Nothing to snooze: this reminder is switched off for this event.' };
-  }
-  if (deadlineOf(reminder.kind, event)?.getTime() !== reminder.deadlineAt.getTime()) {
-    return { ok: false, message: 'The date has changed since this email. Your reminders are already updated.' };
-  }
+  const cannot = cannotRemind(found, now);
+  if (cannot) return { ok: false, message: cannot };
   const remindAt = new Date(now.getTime() + DAY);
-  if (remindAt >= reminder.deadlineAt) {
-    return { ok: false, message: 'That would be after the deadline, so nothing was scheduled.' };
-  }
-  const snoozed = { ok: true, message: "Snoozed. We'll remind you again tomorrow." };
+  const snoozed = { ok: true, message: 'Done. We’ll remind you again tomorrow.' };
   const base = `${reminder.kind}:snooze:${reminder.deadlineAt.toISOString()}:${reminder.id}`;
   const earlier = (await store.listReminders(event.id)).filter((r) => r.key.startsWith(base));
   // Pressing twice adds one reminder; after that one has gone, the button works again.

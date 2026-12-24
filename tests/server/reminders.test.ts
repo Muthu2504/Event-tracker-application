@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createEvent, setStatus, updateEvent } from '@/lib/server/events';
-import { addReminder, listDeadlines, listUpcoming, setReminderOn, snoozeReminder } from '@/lib/server/reminders';
+import { addReminder, listPast, listUpcoming, setReminderOn, snoozeReminder } from '@/lib/server/reminders';
 import { ensureSettings, updateSettings } from '@/lib/server/settings';
 import type { Store } from '@/lib/server/store';
 import { MemoryDb } from '../fakes';
@@ -110,31 +110,33 @@ describe('your own reminder', () => {
   });
 });
 
-describe('deadlines', () => {
-  it('lists what is coming, soonest first', async () => {
-    await createEvent(store, { title: 'Design Jam', timezone: 'Asia/Kolkata', registrationClose: '2027-03-09', submissionDeadline: '2027-03-20' },
-      { requestId: '3f1b2c4d-1111-4222-8333-444455557777' }, now);
-    const list = await listDeadlines(store, now);
-    expect(list.map((d) => `${d.title} ${d.kind}`)).toEqual([
-      'Design Jam registration', 'Build Weekend registration', 'Design Jam submission',
-    ]);
-  });
-
-  it('says when the next email for each date goes out', async () => {
-    // Automatic reminders are on 12 and 14 Mar at 09:00 India time.
-    expect((await listDeadlines(store, now))[0].emailAt).toBe('2027-03-12T03:30:00.000Z');
-  });
-
-  it('leaves out a date whose reminders were removed, and brings it back when they are on again', async () => {
+describe('what the activity page lists', () => {
+  it('leaves out dates that passed, are switched off, or no longer matter', async () => {
+    expect(await listUpcoming(store, new Date('2027-03-16T00:00:00Z'))).toEqual([]);
     await store.updateEvent(ID, { disabledReminders: ['registration'] });
-    expect(await listDeadlines(store, now)).toEqual([]);
+    expect(await upcoming()).toEqual([]);
     await store.updateEvent(ID, { disabledReminders: [] });
-    expect((await listDeadlines(store, now)).map((d) => d.kind)).toEqual(['registration']);
+    expect(await upcoming()).toHaveLength(2);
+    await setStatus(store, ID, 'registered', now);
+    expect(await upcoming()).toEqual([]);
   });
 
-  it('leaves out passed dates and dates that no longer matter for the status', async () => {
-    expect(await listDeadlines(store, new Date('2027-03-16T00:00:00Z'))).toEqual([]);
-    await setStatus(store, ID, 'registered', now);
-    expect(await listDeadlines(store, now)).toEqual([]);
+  it('says when a send failed and is being tried again', async () => {
+    expect((await upcoming())[0].retrying).toBe(false);
+    await db.admin().markRetry(db.reminders[0].id, 'down');
+    expect((await upcoming())[0].retrying).toBe(true);
+  });
+
+  it('keeps what was sent and what never was, newest first, of this person only', async () => {
+    expect(await listPast(store)).toEqual([]);
+    await db.admin().markSent(db.reminders[0].id, new Date('2027-03-12T03:35:00Z'));
+    await db.admin().markState(db.reminders[1].id, 'missed');
+    expect((await listPast(store)).map((r) => [r.title, r.sent, at(r.at)])).toEqual([
+      ['Build Weekend', false, '2027-03-14T03:30'], ['Build Weekend', true, '2027-03-12T03:35'],
+    ]);
+    expect(await listPast(store, 1)).toHaveLength(1);
+    expect(await listPast(db.forUser('u2'))).toEqual([]);
+    await store.softDelete(ID, now);
+    expect(await listPast(store)).toEqual([]);
   });
 });

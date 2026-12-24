@@ -14,6 +14,7 @@ import { Toast } from '@/components/ui/Toast';
 import type { EventActions } from './actions-type';
 import { Art } from './Art';
 import { EventDates } from './EventDates';
+import { EventGone } from './EventGone';
 import { EventSheet, type SheetState } from './EventSheet';
 import { Notices } from './Notices';
 import { feeLabel, OPEN_LABEL, whenText, whereText } from './labels';
@@ -73,16 +74,7 @@ export function EventPage({
   const panel = useRef<HTMLDivElement>(null);
   const registerButton = useRef<HTMLButtonElement>(null);
 
-  if (!event) {
-    return (
-      <div className="page">
-        <div className="nothing">
-          <h1>This event no longer exists.</h1>
-          <Link className="btn main" href="/">Back to Pinned</Link>
-        </div>
-      </div>
-    );
-  }
+  if (!event) return <EventGone />;
 
   const step = nextStep(event, now);
   const tone = toneOf(event, step, now, userTz);

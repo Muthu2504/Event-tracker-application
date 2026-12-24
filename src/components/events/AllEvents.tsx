@@ -1,6 +1,6 @@
 'use client';
 
-import { Search } from 'lucide-react';
+import { CalendarDays, CalendarPlus, History, ListChecks, Search, SearchX, UserCheck } from 'lucide-react';
 import { DateTime } from 'luxon';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
@@ -8,6 +8,7 @@ import { daysIn, isOver, keyDate, nameOfPeriod, periodFromQuery, periodOf, perio
 import { toInstant } from '@/lib/domain/dates';
 import { band, dayText, daysUntil, isHot, leftText, nextStep, stepText, toneOf, type Step, type Tone } from '@/lib/domain/journey';
 import type { EventRecord } from '@/lib/domain/types';
+import { Empty } from '@/components/ui/Empty';
 import { useEvents } from '@/components/useEvents';
 import type { EventActions } from './actions-type';
 import { Art } from './Art';
@@ -120,6 +121,26 @@ export function AllEvents({
   const dated = view === 'list' && period ? datedGroups(onCalendar, period, userTz, now) : null;
   const choose = (next: Period | null) => setPeriod(next && view === 'calendar' && nameOfPeriod(next, today) === 'next-weeks' ? null : next);
 
+  const clear = () => { setPeriod(null); setFilter('all'); setTerm(''); };
+  // The button that was pressed goes away with the message, so the keyboard moves to what it changed.
+  const then = (change: () => void, selector: string) => () => { change(); document.querySelector<HTMLElement>(selector)?.focus(); };
+
+  const noMatch = !!q && !matching.length;
+  const emptyList = view === 'list' && !period && !listed.length;
+  const add = { label: 'Add event', onClick: () => setForm({}), main: true };
+  /** Says why there is nothing, whichever way it came to be empty. */
+  const message = !events.length ? <Empty icon={CalendarPlus} title="No events yet" action={add}>Paste a link to add your first one.</Empty>
+    : noMatch ? <Empty icon={SearchX} title={`No match for “${term.trim()}”`} action={{ label: 'Clear search', onClick: then(() => setTerm(''), '.find input') }}>Try part of the name, the organiser or the place.</Empty>
+    : !emptyList ? (
+      <Empty icon={CalendarDays} title={NOTHING[shown.unit]} action={dated ? { label: 'Clear filter', onClick: then(clear, '.cal-bar .dropdown-button') } : undefined}>
+        {dated ? 'Try other dates, or see everything.' : 'Try other dates with the arrows above.'}
+      </Empty>
+    )
+    : filter === 'past' ? <Empty icon={History} title="No past events">Events move here once their dates are over.</Empty>
+    : filter === 'going' ? <Empty icon={UserCheck} title="Not going to anything yet">Press “I’ve registered” on an event and it shows here.</Empty>
+    : filter === 'todo' ? <Empty icon={ListChecks} title="Nothing left to do">No registration or submission is waiting for you.</Empty>
+    : <Empty icon={CalendarPlus} title="Nothing ahead" action={add}>Everything you saved is under Past.</Empty>;
+
   function rowOf({ event, step, over }: Row, key: string, tone: Tone | undefined, gone: boolean, when: string, left: string, hot: boolean) {
     const state = event.status === 'registered' && !over ? <span className="going">Going</span>
       : !period && step?.kind === 'starts' && event.registrationClose ? 'Registration closed' : '';
@@ -160,18 +181,12 @@ export function AllEvents({
       <Warning warning={warning} actions={actions} />
       {events.length > 0 && (
         <DateBar period={view === 'calendar' ? shown : period} first={view === 'calendar' ? 'next-weeks' : 'any'} today={today}
-          filtered={filter !== 'all' || !!q} onPeriod={choose} onClear={() => { setPeriod(null); setFilter('all'); setTerm(''); }} />
+          filtered={filter !== 'all' || !!q} onPeriod={choose} clearedBelow={noMatch || !!dated && !dated.groups.length} onClear={clear} />
       )}
 
-      {(q ? !matching.length : view === 'list' && !period && !listed.length) ? (
-        <div className="none" role="status">
-          {q ? <><b>No match for “{term.trim()}”</b>Try part of the name, the organiser or the place.</>
-            : filter === 'all' ? <><b>{events.length ? 'Nothing ahead' : 'No events yet'}</b>{events.length ? 'Everything you saved is under Past.' : 'Paste a link to add your first one.'}</>
-            : <b>{filter === 'past' ? 'No past events' : filter === 'going' ? 'You’re not registered for anything yet' : 'Nothing left to do'}</b>}
-          {!q && filter === 'all' && <button type="button" className="btn main" onClick={() => setForm({})}>Add event</button>}
-        </div>
-      ) : view === 'calendar' ? (
-        <EventCalendar key={`${shown.from} ${shown.to}`} events={onCalendar} userTz={userTz} now={now} period={shown} onPeriod={choose} />
+      {noMatch || emptyList ? message
+        : view === 'calendar' ? (
+        <EventCalendar key={`${shown.from} ${shown.to}`} events={onCalendar} userTz={userTz} now={now} period={shown} onPeriod={choose} empty={message} />
       ) : dated ? (dated.groups.length ? dated.groups.map(([key, marks]) => {
         const at = DateTime.fromISO(dated.byDay ? key : `${key}-01`).setLocale('en-GB');
         const name = key === today ? 'Today' : at.toFormat(`${dated.byDay ? 'ccc d LLL' : 'LLLL'}${key.slice(0, 4) === today.slice(0, 4) ? '' : ' yyyy'}`);
@@ -192,7 +207,7 @@ export function AllEvents({
             </ul>
           </section>
         );
-      }) : <p className="quiet cal-none" role="status">{NOTHING[period!.unit]}</p>) : groupsOf(listed, now, userTz).map((group) => (
+      }) : message) : groupsOf(listed, now, userTz).map((group) => (
         <section key={group.name} className="group">
           <h2 data-tone={group.tone ?? undefined}>{group.name}<span>{group.rows.length} {group.rows.length === 1 ? 'event' : 'events'}</span></h2>
           <ul aria-label={group.name}>

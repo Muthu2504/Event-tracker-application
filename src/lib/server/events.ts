@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon';
 import { z } from 'zod';
 import {
-  DEFAULT_SETTINGS, diffReminders, planReminders, type PlannedReminder,
+  DEFAULT_SETTINGS, deadlineOf, diffReminders, matters, planReminders, type PlannedReminder,
 } from '@/lib/domain/reminders';
 import { eventInputSchema, type EventInput } from '@/lib/domain/schema';
 import { REMINDER_KINDS, STATUSES, type EventRecord } from '@/lib/domain/types';
@@ -32,12 +32,33 @@ export async function syncReminders(store: Store, eventId: string, now: Date): P
   return planned.filter((p) => !done.has(p.key));
 }
 
-async function savedMessage(store: Store, planned: PlannedReminder[]): Promise<string> {
+const PASSED = {
+  registration: 'the closing date has passed',
+  submission: 'the submission date has passed',
+  event_start: 'it has already started',
+};
+
+/** Why nothing will be emailed, when there is one clear reason. */
+function whyNone(event: EventRecord, now: Date): string | undefined {
+  const dates = REMINDER_KINDS.map((kind) => ({ kind, at: deadlineOf(kind, event) })).filter((d) => d.at);
+  if (!dates.length) return 'it has no dates yet';
+  const count = dates.filter((d) => matters(d.kind, event));
+  if (!count.length) return undefined;
+  const ahead = count.filter((d) => d.at! > now);
+  if (!ahead.length) return count.length === 1 ? PASSED[count[0].kind] : 'its dates have passed';
+  return ahead.every((d) => event.disabledReminders.includes(d.kind)) ? 'they are switched off for this event' : undefined;
+}
+
+async function savedMessage(store: Store, id: string, planned: PlannedReminder[], now: Date): Promise<string> {
   const zone = ((await store.getSettings()) ?? DEFAULT_SETTINGS).timezone;
   const days = [
     ...new Set(planned.map((p) => DateTime.fromJSDate(p.remindAt, { zone }).setLocale('en-US').toFormat('d LLL'))),
   ];
-  if (days.length === 0) return 'Saved. No reminders will be sent.';
+  if (days.length === 0) {
+    const event = await store.getEvent(id);
+    const why = event && whyNone(event, now);
+    return why ? `Saved. No reminders, because ${why}.` : 'Saved. No reminders will be sent.';
+  }
   const list = days.length === 1 ? days[0] : `${days.slice(0, -1).join(', ')} and ${days.at(-1)}`;
   return `Saved. ${days.length === 1 ? 'Reminder' : 'Reminders'} set for ${list}.`;
 }
@@ -50,7 +71,7 @@ const withCanonicalUrl = (input: EventInput) => ({
 async function saved(store: Store, id: string, now: Date): Promise<Result> {
   try {
     const planned = await syncReminders(store, id, now);
-    return { ok: true, id, message: await savedMessage(store, planned) };
+    return { ok: true, id, message: await savedMessage(store, id, planned, now) };
   } catch (error) {
     console.error('Could not plan reminders:', error);
     return { ok: false, message: 'Saved, but reminders could not be set. Save again.' };

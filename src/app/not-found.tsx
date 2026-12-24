@@ -9,7 +9,7 @@ export default function NotFound() {
     <main className="centered">
       <div className="status-wrap">
         <p className="brand"><Logo /></p>
-        <StatusScreen icon={Compass} title="We can't find that page." action={{ label: 'Back to Home', href: '/' }}>
+        <StatusScreen icon={Compass} title="We can’t find that page" action={{ label: 'Back to Home', href: '/' }}>
           The address may be mistyped, or the page has moved.
         </StatusScreen>
       </div>

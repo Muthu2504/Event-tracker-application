@@ -14,8 +14,8 @@ export default function GlobalError({ reset }: { reset: () => void }) {
         <main className="centered">
           <div className="status-wrap">
             <p className="brand"><Logo /></p>
-            <StatusScreen icon={TriangleAlert} alert title="Something went wrong." action={{ label: 'Try again', onClick: reset }}>
-              Your events are safe. Try again, and if it keeps happening, reload the page.
+            <StatusScreen icon={TriangleAlert} alert title="Something went wrong" action={{ label: 'Try again', onClick: reset }}>
+              It’s us, not you. Your saved events are safe.
             </StatusScreen>
           </div>
         </main>

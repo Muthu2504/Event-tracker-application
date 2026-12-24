@@ -28,7 +28,7 @@ describe('StatusScreen', () => {
 describe('page not found', () => {
   it('says so and leads back to Home', () => {
     render(<NotFound />);
-    expect(screen.getByRole('heading', { name: "We can't find that page." })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'We can’t find that page' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Back to Home' }).getAttribute('href')).toBe('/');
   });
 });
@@ -63,7 +63,7 @@ describe('offline notice', () => {
     setOnline(true);
     render(<OfflineNotice />);
     act(() => { setOnline(false); window.dispatchEvent(new Event('offline')); });
-    expect(screen.getByRole('status').textContent).toMatch(/You're offline/);
+    expect(screen.getByRole('status').textContent).toMatch(/You’re offline/);
     act(() => { setOnline(true); window.dispatchEvent(new Event('online')); });
     expect(screen.queryByRole('status')).toBeNull();
   });

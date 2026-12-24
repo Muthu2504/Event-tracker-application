@@ -26,9 +26,16 @@ describe('createEvent', () => {
     expect(states()).toEqual(['registration:scheduled', 'registration:scheduled']);
   });
 
-  it('says so when no reminders will be sent', async () => {
-    const result = await createEvent(store, { title: 'x', timezone: 'UTC' }, { requestId: ID }, now);
-    expect(result).toMatchObject({ ok: true, message: 'Saved. No reminders will be sent.' });
+  it('says why when no reminders will be sent', async () => {
+    const save = async (dates: object) => {
+      const result = await createEvent(store, { title: 'x', timezone: 'UTC', ...dates }, { requestId: crypto.randomUUID() }, now);
+      return result.message;
+    };
+    expect(await save({})).toBe('Saved. No reminders, because it has no dates yet.');
+    expect(await save({ registrationClose: '2020-01-01' })).toBe('Saved. No reminders, because the closing date has passed.');
+    expect(await save({ registrationClose: '2020-01-01', eventStart: '2099-01-01' })).toBe('Saved. No reminders, because the closing date has passed.');
+    expect(await save({ eventStart: '2020-01-01' })).toBe('Saved. No reminders, because it has already started.');
+    expect(await save({ registrationClose: '2020-01-01', submissionDeadline: '2020-02-01' })).toBe('Saved. No reminders, because its dates have passed.');
   });
 
   it('creates one event when the same form is submitted twice', async () => {

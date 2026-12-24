@@ -4,7 +4,8 @@ import { Check, ImagePlus, TriangleAlert } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useEffect, useId, useRef, useState } from 'react';
 import { toInstant } from '@/lib/domain/dates';
-import { band, daysUntil } from '@/lib/domain/journey';
+import { closingDoubt } from '@/lib/domain/doubts';
+import { band, clockText, daysUntil } from '@/lib/domain/journey';
 import { EVENT_TYPES, MODES, type EventRecord, type LocalDateTime } from '@/lib/domain/types';
 import { isHttpUrl } from '@/lib/domain/url';
 import type { Result } from '@/lib/server/events';
@@ -16,7 +17,7 @@ import { DateInput } from '@/components/ui/DateInput';
 import { Dialog } from '@/components/ui/Dialog';
 import { Disclosure } from '@/components/ui/Disclosure';
 import { MenuSelect } from '@/components/ui/MenuSelect';
-import { readMessage } from '@/lib/domain/message';
+import { readMessage, type Ask } from '@/lib/domain/message';
 import type { PageInfo } from '@/lib/domain/page-info';
 import { Art } from './Art';
 import { MODE_LABEL, TYPE_LABEL } from './labels';
@@ -106,8 +107,10 @@ const FilledMark = () => <span className="filled-mark" aria-hidden><Check size={
 
 /** A date with an optional time, stored as one LocalDateTime string. */
 function DateField({
-  label, value, error, hint, filled, onChange,
+  label, value, error, hint, doubt, filled, onChange,
 }: {
+  /** Something to look at again. It never stops the save. */
+  doubt?: React.ReactNode;
   filled?: boolean;
   label: string;
   hint?: string;
@@ -122,7 +125,10 @@ function DateField({
     <div className="field" data-filled={filled || undefined}>
       <div className="field-head"><label htmlFor={id}>{label}</label>{filled && <FilledMark />}</div>
       <DateInput id={id} label={label} value={date} time={time} timeOptional invalid={!!error}
-        describedBy={error || hint ? `${id}-note` : undefined} onChange={(d, t = '') => onChange(join(d, t))} />
+        describedBy={[doubt && !error && `${id}-doubt`, (error || hint) && `${id}-note`].filter(Boolean).join(' ') || undefined} onChange={(d, t = '') => onChange(join(d, t))} />
+      <div aria-live="polite">
+        {doubt && !error && <div id={`${id}-doubt`} className="doubt"><TriangleAlert size={18} aria-hidden /><div>{doubt}</div></div>}
+      </div>
       {(error || hint) && <p id={`${id}-note`} className={error ? 'error-text' : 'hint'}>{error || hint}</p>}
     </div>
   );
@@ -168,15 +174,18 @@ export function EventForm({
   const foundNote = (key: string) => (isFilled(key) ? found[key].note : undefined);
   const hiddenFilled = [...HIDDEN_FROM_PAGE].filter(isFilled).length;
   const [reading, setReading] = useState<Reading>(IDLE);
+  // A date a message named without saying what it is. Asked about, never filled in unseen.
+  const [ask, setAsk] = useState<Ask | null>(null);
   // Goes up when the form is cleared, so a page still being read does not fill it again.
   const round = useRef(0);
   const undo = useRef<(() => void) | null>(null);
   const linkBox = useRef<HTMLTextAreaElement>(null);
   function clear() {
-    const before = { values, found, reading: reading.state === 'busy' ? IDLE : reading, link: reading.state === 'busy' ? '' : lastRead.current };
+    const before = { values, found, ask, reading: reading.state === 'busy' ? IDLE : reading, link: reading.state === 'busy' ? '' : lastRead.current };
     undo.current = () => {
       setValues(before.values);
       setFound(before.found);
+      setAsk(before.ask);
       setReading(before.reading);
       lastRead.current = before.link;
       linkBox.current?.focus();
@@ -186,6 +195,7 @@ export function EventForm({
     latest.current = blank;
     setValues(blank);
     setFound({});
+    setAsk(null);
     setErrors({});
     setProblem(null);
     setDuplicateId(null);
@@ -222,6 +232,7 @@ export function EventForm({
     const link = raw.trim();
     if (event || !onReadLink || !isHttpUrl(link) || link === lastRead.current) return;
     lastRead.current = link;
+    setAsk(null);
     setReading({ state: 'busy', title: 'Reading the page…', text: 'This takes a few seconds.' });
     const mine = round.current;
     const result = await onReadLink(link).catch((): LinkResult => ({ ok: false }));
@@ -232,8 +243,18 @@ export function EventForm({
   }
 
   /** A pasted message or email. It is read here in the browser; only a link in it is opened. */
-  async function readText(text: string) {
-    const { info: { title, ...rest }, link } = readMessage(text, new Date(), { dayFirst: !userTz.startsWith('America/') });
+  async function readText(text: string, typed = false) {
+    const { info: { title, ...rest }, link, ask: date } = readMessage(text, new Date(), { dayFirst: !userTz.startsWith('America/') });
+    // Only a name was typed here. It belongs in Title.
+    if (typed && text.trim().length <= 80 && !/[.?,]$/.test(text.trim()) && !link && !date && !Object.keys(rest).some((key) => PAGE_DATES.has(key as PageField))) {
+      if (latest.current.title) return notALink();
+      latest.current = { ...latest.current, title: text.trim(), sourceUrl: '' };
+      set('title', text.trim());
+      set('sourceUrl', '');
+      setAsk(null);
+      return setReading({ state: 'done', title: 'Moved to Title', text: 'That looked like a name, not a link.' });
+    }
+    setAsk(date ? { value: inZone(date.value, latest.current.timezone), quote: date.quote } : null);
     // The field holds only a link; the message itself is not kept.
     set('sourceUrl', link ?? (isHttpUrl(latest.current.sourceUrl) ? latest.current.sourceUrl : ''));
     let names = fill(rest, 'your message');
@@ -253,7 +274,9 @@ export function EventForm({
     }
     // The page knows its own name better than a chat does.
     if (title) names = [...fill({ title }, 'your message'), ...names];
-    setReading(names.length ? filledIn(names, from, after)
+    const asking = date && !latest.current.eventStart;
+    setReading(names.length ? filledIn(names, from, asking ? ` We also found a date to check under Starts.${after}` : after)
+      : asking ? { state: 'nothing', title: 'Found a date', text: 'Check it under Starts.' }
       : Object.keys(rest).length || title ? { state: 'nothing', title: 'Nothing new in that message', text: 'What you typed is unchanged.' }
       : link ? cannot('Couldn’t read the link in that message') : cannot('Couldn’t find a name, date or link in that'));
   }
@@ -354,15 +377,18 @@ export function EventForm({
     if (errors[key]) setErrors(({ [key]: _, ...rest }) => rest); // it is being fixed
   };
 
+  const notALink = () => setErrors((all) => ({ ...all, sourceUrl: 'That isn’t a link. It should look like https://example.com.' }));
+
   /** Checks the link where it is typed, not at the end. */
   function leaveLink(raw: string) {
     let link = raw.trim();
     if (!link) return;
-    if (!event && isMessage(link)) return void readText(link); // some phone keyboards paste as if typed
+    if (!event && isMessage(link)) return void readText(link, !link.includes('\n')); // some phone keyboards paste as if typed
+    if (!event && !/[/:@\\]|\w\.\w/.test(link) && /\p{L}{2}/u.test(link)) return void readText(link, true);
     if (!isHttpUrl(link) && /^[\w-]+(\.[\w-]+)+([/?#]|$)/.test(link)) link = `https://${link}`;
     if (link !== values.sourceUrl) set('sourceUrl', link);
     if (isHttpUrl(link)) void readPage(link);
-    else setErrors((all) => ({ ...all, sourceUrl: 'That isn’t a link. It should look like https://example.com.' }));
+    else notALink();
   }
 
   async function save(allowDuplicate = false) {
@@ -472,6 +498,13 @@ export function EventForm({
     .find((v) => /^\d{4}-\d{2}-\d{2}/.test(v) && DateTime.fromISO(v).isValid);
   const tone = first && DateTime.local().setZone(values.timezone).isValid ? band(daysUntil(toInstant(first, values.timezone, 'end'), new Date(), userTz)) : 'later';
   const title = values.title.trim() || 'Your event';
+  // An event kept as a record is not questioned every time it is edited.
+  const sameDates = !!event && values.registrationClose === (event.registrationClose ?? '') && values.eventStart === (event.eventStart ?? '');
+  const closing = sameDates ? undefined : closingDoubt(values.registrationClose, values.eventStart, values.timezone, new Date());
+  // The question goes away once it is answered, so the keyboard moves to the date it was about.
+  const toDate = (button: HTMLElement) => button.closest('.field')?.querySelector('input')?.focus();
+  const askDay = ask && !values.eventStart && toInstant(ask.value, values.timezone, 'start');
+  const askText = askDay && `${DateTime.fromJSDate(askDay, { zone: values.timezone }).setLocale('en-GB').toFormat('ccc d LLL yyyy').replace('Sept', 'Sep')}${ask.value.length > 10 ? `, ${clockText(askDay, values.timezone)}` : ''}`;
 
   return (<>
     <Dialog title={event ? 'Edit event' : 'Add event'} onClose={leave} action={!event && !isBlank && <button type="button" className="text-btn" onClick={clear}>Clear form</button>} aside={
@@ -492,12 +525,25 @@ export function EventForm({
           {!event && <ReadingBox id={`${prefix}reading`} posters={posters} reading={reading.state === 'cleared' && !isBlank ? IDLE : reading} onUndo={() => undo.current?.()} />}
         </div>
         {field('title', 'Title', { required: true, autoComplete: 'off', ...(event ? { 'data-autofocus': true } : {}) } as React.InputHTMLAttributes<HTMLInputElement>)}
-        <DateField label="Registration closes" value={values.registrationClose} error={errors.registrationClose} filled={isFilled('registrationClose')}
+        <DateField label="Registration closes" value={values.registrationClose} error={errors.registrationClose} doubt={closing} filled={isFilled('registrationClose')}
           hint={values.registrationClose || values.submissionDeadline ? foundNote('registrationClose')
             : isFilled('eventStart') ? 'No closing date found. Leave it empty and we’ll email you before it starts.'
             : 'Not sure? Leave it empty and we’ll email you before it starts.'}
           onChange={(v) => set('registrationClose', v)} />
-        <DateField label="Starts" value={values.eventStart} error={errors.eventStart} hint={foundNote('eventStart')} filled={isFilled('eventStart')} onChange={(v) => set('eventStart', v)} />
+        <DateField label="Starts" value={values.eventStart} error={errors.eventStart} hint={foundNote('eventStart')} filled={isFilled('eventStart')} onChange={(v) => set('eventStart', v)}
+          doubt={askText && ask && <>
+            <p>We found {askText}. Is this when it starts?</p>
+            <p className="hint">From your message: “{ask.quote}”.</p>
+            <div className="doubt-acts">
+              <button type="button" className="text-btn" onClick={(e) => {
+                toDate(e.currentTarget);
+                set('eventStart', ask.value);
+                setFound((all) => ({ ...all, eventStart: { value: ask.value, note: `From your message: “${ask.quote}”.` } }));
+                setAsk(null);
+              }}>Yes, use it</button>
+              <button type="button" className="text-btn" onClick={(e) => { toDate(e.currentTarget); setAsk(null); }}>No</button>
+            </div>
+          </>} />
 
         <Disclosure className="more-details" title={<span>More details{hiddenFilled > 0 && <span className="filled-mark"><Check size={14} strokeWidth={3} aria-hidden />{hiddenFilled} filled in</span>}</span>} open={more} onOpenChange={setMore}>
           <div className="form">

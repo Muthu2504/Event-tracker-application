@@ -105,7 +105,7 @@ export function openPracticeDb(path = join(process.cwd(), '.data', 'practice.jso
     Object.fromEntries(
       Object.entries(target).map(([name, fn]) => [
         name,
-        /^(get|list|find|lastSent|forUser)/.test(name)
+        /^(get|list|find|lastSent|forUser|emailOf)/.test(name)
           ? fn
           : async (...args: unknown[]) => {
               const result = await (fn as (...a: unknown[]) => unknown)(...args);

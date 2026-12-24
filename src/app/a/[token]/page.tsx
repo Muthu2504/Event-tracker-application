@@ -1,4 +1,5 @@
 import { Link2Off } from 'lucide-react';
+import Link from 'next/link';
 import { StatusScreen } from '@/components/StatusScreen';
 import { Logo } from '@/components/Logo';
 import { ConfirmAction } from '@/components/ConfirmAction';
@@ -20,7 +21,7 @@ export default async function EmailActionPage({ params }: { params: Promise<{ to
       <main className="centered">
         <div className="status-wrap">
           <p className="brand"><Logo /></p>
-          <StatusScreen icon={Link2Off} title="This link has expired." action={{ label: 'Open Pinned', href: '/' }}>
+          <StatusScreen icon={Link2Off} title="This link has expired" action={{ label: 'Open Pinned', href: '/' }}>
             Links in reminder emails stop working after a while. Open Pinned to make the change there.
           </StatusScreen>
         </div>
@@ -33,10 +34,16 @@ export default async function EmailActionPage({ params }: { params: Promise<{ to
       <div className="login">
         <p className="brand"><Logo /></p>
         <h1>{action.title}</h1>
-        <ConfirmAction
-          label={action.action === 'registered' ? 'I’ve registered' : 'Remind me tomorrow'}
-          confirm={confirmEmailAction.bind(null, token)}
-        />
+        {action.possible ? (
+          <ConfirmAction
+            label={action.action === 'registered' ? 'I’ve registered' : 'Remind me tomorrow'}
+            when={action.when} does={action.does}
+            confirm={confirmEmailAction.bind(null, token)}
+          />
+        ) : (<>
+          <div className="about"><p>{action.when}</p><p>{action.does}</p></div>
+          <Link className="btn main" href="/">Open Pinned</Link>
+        </>)}
       </div>
     </main>
   );

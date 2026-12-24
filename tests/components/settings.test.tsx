@@ -3,7 +3,6 @@ import './setup';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '@/lib/domain/reminders';
-import type { Deadline } from '@/lib/server/reminders';
 import { IST } from '../fixtures';
 import { showSettings } from './settings-harness';
 
@@ -107,23 +106,10 @@ describe('every email, on or off', () => {
   });
 });
 
-describe('the next emails', () => {
-  const make = (n: number, emailAt: string | null, over: Partial<Deadline> = {}): Deadline => ({
-    eventId: `e${n}`, title: `Event ${n}`, kind: 'registration', deadlineAt: '2027-03-20T18:29:00.000Z', emailAt, ...over,
-  });
-
-  it('puts the day of the email first, soonest on top, and leaves out dates with none', () => {
-    showSettings({ deadlines: [make(1, '2027-03-17T03:30:00.000Z'), make(2, null), make(3, '2027-03-13T03:30:00.000Z', { kind: 'event_start' })] });
-    const rows = screen.getAllByRole('link').map((a) => [a.getAttribute('href'), a.textContent]);
-    expect(rows).toEqual([
-      ['/events/e3', 'Sat 13 Mar, 9 AMEvent 3Starts Sat 20 Mar'],
-      ['/events/e1', 'Wed 17 Mar, 9 AMEvent 1Registration closes Sat 20 Mar'],
-    ]);
-  });
-
-  it('shows five at most, and says so when there are none', () => {
-    showSettings({ deadlines: Array.from({ length: 8 }, (_, i) => make(i, `2027-03-${14 + i}T03:30:00.000Z`)) });
-    expect(screen.getAllByRole('link')).toHaveLength(5);
+describe('the emails themselves', () => {
+  it('are one step away, in Activity', () => {
+    showSettings();
+    expect(screen.getByRole('link', { name: 'See activity' }).getAttribute('href')).toBe('/activity');
   });
 });
 

@@ -6,23 +6,23 @@ import { ConfirmAction } from '@/components/ConfirmAction';
 import { LoginForm } from '@/components/LoginForm';
 import { showSettings } from './settings-harness';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }), unstable_rethrow: () => {} }));
 
 const offline = () => Promise.reject(new Error('offline'));
 
 describe('failed requests', () => {
   it('lets sign-in be tried again', async () => {
-    render(<LoginForm requestCode={offline} confirmCode={async () => undefined} />);
+    render(<LoginForm requestCode={offline} confirmCode={async () => undefined} startGoogle={offline} />);
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'me@example.com' } });
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send code' })); });
-    expect(screen.getByText("Couldn't reach the server. Try again.")).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'Send code' }) as HTMLButtonElement).disabled).toBe(false);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Email me a code' })); });
+    expect(screen.getByText('Couldn’t reach Pinned. Check your connection and try again.')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Email me a code' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('keeps the email action button', async () => {
     render(<ConfirmAction label="Snooze 1 day" confirm={offline} />);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Snooze 1 day' })); });
-    expect(screen.getByText("That didn't work. Try again.")).toBeTruthy();
+    expect(screen.getByText('That didn’t work. Try again.')).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Snooze 1 day' }) as HTMLButtonElement).disabled).toBe(false);
   });
 

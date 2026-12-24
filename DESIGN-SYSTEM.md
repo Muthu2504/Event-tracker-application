@@ -35,10 +35,17 @@ Calm, and only as loud as the date is near. The approved prototype is `docs/supe
 
 - **Buttons:** `.btn.main` (one per view), `.btn.alt` (outline), `.btn.bad` (confirms something destructive), `.text-btn`, `.icon-btn`.
 - **Fields:** the label is bold, your own text is dark and medium weight, and a prompt in an empty field is lighter and regular. A prompt says what to do ("Add date and time"), never an example that could be taken for a value.
+- **Doubts, not errors:** when a date looks wrong (it has passed, or closes after the start) or a message's date is unclear, ask under that field with a warning icon, in normal text colour. Never red, and never stop the save.
+- **Time left on phone rows:** first on the second line, on the left, so the round "+" never covers it.
+- **Pages behind an email button:** say what, when, and what the button does before it is pressed; say "remind", never "snooze".
 - **Filling in for someone:** always answer a paste with a box under the field: reading, filled in, or could not read. Each filled field carries a green "Filled in" mark until it is changed. When a picture leaves the device, say so before it is chosen; sample details are never shown as real ones.
 - **Choices:** `.seg` for one of a few views, `.days` and `Choices` for picking, `.switch` for on or off at once.
 - **Dialogs:** `Dialog` is a sheet from the bottom on a phone. `Confirm` asks one question in the middle; the safe answer has the focus.
 - **Messages:** bottom centre, with Undo whenever something can be undone. They wait while the pointer or keyboard is on them. A simple save shows “✓ Saved” beside the setting instead. A setting that fails to save says so right under it, never over it. The error stays until it is closed or solved, and offers “Try again” when that can help.
+- **Log in:** Google, or a six digit code by email; no passwords. The same steps make an account. A reason (cancelled, logged out, not allowed) stands above the buttons, a mistake in the code under its boxes. Boxes turn red only when what was typed is wrong.
+- **Activity:** every reminder email by day, `Coming up` with a switch each, and `Past`. The days and time they go out are set in Settings, Emails.
+- **Nothing here:** `Empty`, the same everywhere: a neutral mark, a title, one sentence on what would fill it, and a button only when it leads somewhere that isn’t already in view. Never a bare line of text.
+- **Whole-page messages:** `StatusScreen`: one neutral mark, a short title without a full stop, one sentence, one button.
 - **Pictures:** `Art` draws an event's own picture from its title in its time colour, with the organiser's image over it when there is one.
 - **Dates:** "Thu 24 Dec", "6 PM". The year only when it could be mistaken. Your own time first, the event's local time below.
 

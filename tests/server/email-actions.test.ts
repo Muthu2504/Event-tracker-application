@@ -21,12 +21,14 @@ beforeEach(async () => {
 describe('email actions', () => {
   it('changes nothing just by opening the link', async () => {
     const before = JSON.stringify([...db.events, db.reminders]);
-    expect(await describeAction(db.admin(), token('registered'), 's', now)).toEqual({ action: 'registered', title: 'Jam' });
+    expect(await describeAction(db.admin(), token('registered'), 's', now)).toEqual({
+      action: 'registered', title: 'Jam', when: 'Registration closes Mon 15 Mar', does: 'We’ll stop emailing you about registering.', possible: true,
+    });
     expect(JSON.stringify([...db.events, db.reminders])).toBe(before);
   });
 
   it('marks as registered, harmlessly twice', async () => {
-    const message = "Nice. We'll stop the deadline reminders.";
+    const message = 'Done. We won’t email you about registering again.';
     expect(await apply(token('registered'))).toEqual({ ok: true, message });
     expect(await apply(token('registered'))).toEqual({ ok: true, message });
     expect(db.events.get(ID)!.status).toBe('registered');
@@ -35,14 +37,17 @@ describe('email actions', () => {
 
   it('snoozes for 24 hours, once', async () => {
     expect(await apply(token('snooze'))).toMatchObject({ ok: true });
-    await apply(token('snooze'));
+    expect(await apply(token('snooze'))).toEqual({ ok: true, message: 'Done. We’ll remind you again tomorrow.' });
     expect(db.reminders).toHaveLength(3);
     expect(db.reminders[2]).toMatchObject({ state: 'scheduled', remindAt: new Date('2027-03-13T04:00:00Z') });
   });
 
   it('will not snooze past the deadline', async () => {
     const result = await apply(token('snooze'), new Date('2027-03-15T00:00:00Z'));
-    expect(result).toEqual({ ok: false, message: 'That would be after the deadline, so nothing was scheduled.' });
+    const message = 'Tomorrow would be too late, so we can’t remind you again.';
+    expect(result).toEqual({ ok: false, message });
+    // The page says so before anything is pressed.
+    expect(await describeAction(db.admin(), token('snooze'), 's', new Date('2027-03-15T00:00:00Z'))).toMatchObject({ possible: false, does: message });
     expect(db.reminders).toHaveLength(2);
   });
 

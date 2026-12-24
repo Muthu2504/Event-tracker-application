@@ -101,6 +101,10 @@ canvas { display: block; width: 100%; height: 100%; }
 .field[data-filled] .input { animation: filled 1.6s var(--ease); }
 @keyframes filled { 0%, 40% { border-color: var(--success); background: var(--success-bg); } }
 /* What came of a paste. A box, not a line, because it is the answer to something the person just did. */
+.doubt { display: flex; gap: 8px; margin-top: 8px; font-size: 15px; line-height: 1.4; animation: rise 0.3s var(--ease); }
+.doubt > svg { flex: none; margin-top: 2px; }
+.doubt .hint { margin-top: 2px; overflow-wrap: anywhere; }
+.doubt-acts { display: flex; gap: 20px; }
 .reading { display: flex; gap: 12px; margin-top: 10px; padding: 12px 14px; border-radius: var(--radius-2); background: var(--surface-sunken); animation: rise 0.3s var(--ease); }
 .reading[data-state="done"] { background: var(--success-bg); }
 .reading svg, .spinner { flex: none; width: 20px; height: 20px; margin-top: 2px; }
@@ -227,7 +231,7 @@ button:disabled { cursor: default; }
 
 /* The smoother corner, wherever a corner is rounded. Round things stay round. */
 @supports (corner-shape: squircle) {
-  :is(.btn, .icon-btn, .seg, .seg button, .input, .dropdown-button, .pop-menu, .pop-menu > *, .dropdown-menu, .dropdown-menu button, .dialog, .toast, .opt-error, .drop-zone, .callout, .reading, .warning, .choices span, .date-popup, .date-popup button, .date-button, .switch, .face, .art, .card, .card .in, .card .fog, .find, .reg, .reg-tick, .days button, .step-btn, .places a, .cal a, .login-box, .status-icon, .skeletons span, .tooltip, .now span, .on-tone span) { corner-shape: squircle; }
+  :is(.btn, .icon-btn, .seg, .seg button, .input, .dropdown-button, .pop-menu, .pop-menu > *, .dropdown-menu, .dropdown-menu button, .dialog, .toast, .opt-error, .login-note, .login-card, .otp, .drop-zone, .callout, .reading, .warning, .choices span, .date-popup, .date-popup button, .date-button, .switch, .face, .art, .card, .card .in, .card .fog, .find, .reg, .reg-tick, .days button, .step-btn, .places a, .cal a, .login-box, .status-icon, .skeletons span, .tooltip, .now span, .on-tone span) { corner-shape: squircle; }
 }
 
 @keyframes fade { from { opacity: 0; } }

@@ -90,6 +90,7 @@ export class MemoryDb {
     const row = (id: string) => this.reminders.find((r) => r.id === id);
     return {
       forUser: (userId) => this.forUser(userId),
+      emailOf: async (userId) => `${userId}@example.com`,
       claimDue: async (now, limit) => {
         const due = this.reminders
           .filter((r) => !this.events.get(r.eventId)?.deletedAt)

@@ -1,21 +1,30 @@
 import type { Metadata } from 'next';
-import { Logo } from '@/components/Logo';
+import { redirect } from 'next/navigation';
 import { LoginForm } from '@/components/LoginForm';
+import { LoginScene } from '@/components/LoginScene';
+import { Logo } from '@/components/Logo';
+import { openToAll, reasonFor, safeNext } from '@/lib/server/auth';
 import { isPractice } from '@/lib/server/practice';
-import { confirmCode, requestCode } from './actions';
+import { hasUser } from '@/lib/server/supabase';
+import { confirmCode, requestCode, startGoogle } from './actions';
 
 export const metadata: Metadata = { title: 'Log in' };
 export const dynamic = 'force-dynamic';
 
-export default function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams;
+  const next = safeNext(params.next);
+  if (await hasUser().catch(() => false)) redirect(next);
   return (
-    <main className="centered">
-      <div className="login">
+    <main className="login-page">
+      <div className="login-side">
         <p className="brand"><Logo /></p>
-        <h1>Know what’s next, before it’s gone</h1>
-        {isPractice() && <p className="quiet">Practice mode: any email works, and any six digits.</p>}
-        <LoginForm requestCode={requestCode} confirmCode={confirmCode} />
+        <div className="login">
+          <LoginForm requestCode={requestCode} confirmCode={confirmCode} startGoogle={startGoogle}
+            note={reasonFor(params.why)} next={next} open={openToAll()} practice={isPractice()} />
+        </div>
       </div>
+      <LoginScene />
     </main>
   );
 }

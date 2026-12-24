@@ -87,6 +87,10 @@ describe('the list', () => {
     }
     fireEvent.change(box, { target: { value: 'zzz' } });
     expect(screen.getByRole('status').textContent).toContain('No match for “zzz”');
+    expect(screen.queryByRole('button', { name: 'Clear filter' })).toBeNull(); // one way out, not two
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect((box as HTMLInputElement).value).toBe('');
+    expect(document.activeElement).toBe(box);
   });
 
   it('says so when the list is empty, and offers the way forward', async () => {
@@ -96,6 +100,29 @@ describe('the list', () => {
     expect(screen.getByRole('dialog', { name: 'Add event' })).toBeTruthy();
   });
 
+  it('explains each empty filter in the same way', async () => {
+    await setup([{ title: 'Someday' }]);
+    for (const [name, title] of [['To do', 'Nothing left to do'], ['Going', 'Not going to anything yet'], ['Past', 'No past events']]) {
+      show(name);
+      const said = within(screen.getByRole('status'));
+      expect(said.getByRole('heading').textContent).toBe(title);
+      expect(said.getByRole('heading').nextElementSibling!.textContent).toMatch(/\.$/);
+    }
+  });
+
+  it('offers one Clear filter when the chosen dates are empty', async () => {
+    window.history.replaceState(null, '', '/events');
+    await setup([march]);
+    fireEvent.click(screen.getByRole('button', { name: /^Dates:/ }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Today' }));
+    const said = within(screen.getByRole('status'));
+    expect(said.getByRole('heading').textContent).toBe('Nothing on this day');
+    expect(screen.getAllByRole('button', { name: 'Clear filter' })).toHaveLength(1);
+    fireEvent.click(said.getByRole('button', { name: 'Clear filter' }));
+    expect(headings()).toEqual(['Next 10 days']);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Dates: Any date' }));
+  });
+
   it('points to Past when nothing is ahead', async () => {
     await setup([{ title: 'Old news', eventStart: '2027-02-01' }]);
     expect(screen.getByText('Nothing ahead')).toBeTruthy();
@@ -103,7 +130,7 @@ describe('the list', () => {
 });
 
 describe('the calendar', () => {
-  const range = () => screen.getByRole('heading', { level: 2 }).textContent;
+  const range = () => screen.getAllByRole('heading', { level: 2 })[0].textContent;
   const day = (name: string) => screen.getByRole('heading', { level: 3, name }).closest('div')!;
   const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
@@ -136,7 +163,7 @@ describe('the calendar', () => {
     expect(day('Today').className).toContain('today');
     press('Later');
     expect(range()).toBe('5 Apr to 9 May');
-    expect(screen.getByText('Nothing in these weeks.')).toBeTruthy();
+    expect(screen.getByText('Nothing in these weeks')).toBeTruthy();
     press('Clear filter');
     press('Earlier');
     expect(range()).toBe('8 Feb to 14 Mar');
@@ -204,7 +231,7 @@ describe('the calendar', () => {
     fireEvent.change(box('From'), { target: { value: '1 Mar 2027' } });
     expect(screen.queryByRole('alert')).toBeNull();
     expect(range()).toBe('1 Mar to 6 Mar');
-    expect(screen.getByText('Nothing in these dates.')).toBeTruthy();
+    expect(screen.getByText('Nothing in these dates')).toBeTruthy();
   });
 
   it('counts an event that began earlier as on today, and leaves past dates without a colour', async () => {
@@ -264,7 +291,7 @@ describe('dates in the list', () => {
     press('List');
     expect(lists()).toEqual(['Sat 20 Mar']);
     show('Going');
-    expect(screen.getByText('Nothing in this month.')).toBeTruthy();
+    expect(screen.getByText('Nothing in this month')).toBeTruthy();
     press('Later');
     expect(rows('Mon 5 Apr')[0]).toContain('UX India Summit');
   });

@@ -11,7 +11,7 @@ import { daysIn, movePeriod, nameOfPeriod, PERIODS, periodOf, type Period, type 
 const MENU = PERIODS.filter(([name]) => !['next-weeks', 'tomorrow', 'last-year'].includes(name));
 const UNIT_NAME: Record<Unit, string> = { weeks: '5 weeks', day: 'One day', week: 'One week', month: 'One month', year: 'One year', custom: 'Custom dates' };
 export const NOTHING: Record<Unit, string> = {
-  weeks: 'Nothing in these weeks.', day: 'Nothing on this day.', week: 'Nothing in this week.', month: 'Nothing in this month.', year: 'Nothing in this year.', custom: 'Nothing in these dates.',
+  weeks: 'Nothing in these weeks', day: 'Nothing on this day', week: 'Nothing in this week', month: 'Nothing in this month', year: 'Nothing in this year', custom: 'Nothing in these dates',
 };
 const textOf = (name: PeriodName | 'any') => (name === 'any' ? 'Any date' : PERIODS.find(([n]) => n === name)![1]);
 const at = (day: string) => DateTime.fromISO(day).setLocale('en-GB');
@@ -25,7 +25,7 @@ function titleOf(period: Period, today: string) {
 }
 
 /** Which dates to show. The list and the calendar share it, so a choice stays when the view changes. */
-export function DateBar({ period, first, today, filtered, onPeriod, onClear }: {
+export function DateBar({ period, first, today, filtered, clearedBelow, onPeriod, onClear }: {
   /** Null is the list's "Any date". */
   period: Period | null;
   /** What this view shows when nothing is chosen. */
@@ -33,6 +33,8 @@ export function DateBar({ period, first, today, filtered, onPeriod, onClear }: {
   today: string;
   /** Something besides the dates is narrowing it, such as "Going" or a search. */
   filtered: boolean;
+  /** The message for an empty list has its own button for this, so it is not here twice. */
+  clearedBelow?: boolean;
   /** Null goes back to the first choice. */
   onPeriod: (period: Period | null) => void;
   onClear: () => void;
@@ -65,7 +67,7 @@ export function DateBar({ period, first, today, filtered, onPeriod, onClear }: {
     <>
       <div ref={bar} className="cal-bar">
         {period && <h2 aria-live="polite">{titleOf(period, today)}</h2>}
-        {(filtered || period?.unit === 'custom' || name !== first) && <button type="button" className="text-btn cal-clear" onClick={clear}>Clear filter</button>}
+        {!clearedBelow && (filtered || period?.unit === 'custom' || name !== first) && <button type="button" className="text-btn cal-clear" onClick={clear}>Clear filter</button>}
         <MenuSelect menuLabel="Dates to show" buttonLabel={`Dates: ${text}`} value={name ?? ''}
           options={() => [{ value: first, text: textOf(first) }, ...MENU.map(([value, text]) => ({ value, text }))]}
           onChange={(value) => onPeriod(value === first ? null : value === 'custom' ? { ...(period ?? periodOf('next-weeks', today)), unit: 'custom' } : periodOf(value as Exclude<PeriodName, 'custom'>, today))}>

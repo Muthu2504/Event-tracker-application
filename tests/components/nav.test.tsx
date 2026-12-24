@@ -71,7 +71,7 @@ describe('the account on a phone', () => {
     const button = bottom().getByRole('button', { name: 'Account' });
     expect(button.getAttribute('aria-current')).toBe('page');
     fireEvent.click(button);
-    expect(bottom().getAllByRole('menuitem').map((i) => i.textContent!.trim())).toEqual(['Settings', 'Use dark mode', 'Log out']);
+    expect(bottom().getAllByRole('menuitem').map((i) => i.textContent!.trim())).toEqual(['Activity', 'Settings', 'Use dark mode', 'Log out']);
     fireEvent.click(bottom().getByRole('menuitem', { name: 'Log out' }));
     expect(screen.getByRole('alertdialog', { name: 'Log out of Pinned?' })).toBeTruthy();
     path.current = '/';
@@ -100,7 +100,7 @@ describe('the account', () => {
     const menu = openMenu();
     expect(menu.getByText('Asha')).toBeTruthy();
     expect(menu.getByText('mu@example.com')).toBeTruthy();
-    expect(menu.getAllByRole('menuitem').map((i) => i.textContent!.trim())).toEqual(['Settings', 'Use dark mode', 'Log out']);
+    expect(menu.getAllByRole('menuitem').map((i) => i.textContent!.trim())).toEqual(['Activity', 'Settings', 'Use dark mode', 'Log out']);
     expect(menu.getByRole('menuitem', { name: 'Settings' }).getAttribute('href')).toBe('/settings');
     expect(menu.getByRole('menuitem', { name: 'Log out' }).className).toBe('danger');
   });

@@ -3,8 +3,8 @@ import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { isAllowed } from './auth';
-import { env } from './env';
+import { isAllowed, nameOf } from './auth';
+import { env, supabaseConfigured } from './env';
 import { isPractice, openPracticeDb, PRACTICE_USER } from './practice';
 import { supabaseAdminStore, supabaseStore } from './supabase-store';
 
@@ -39,9 +39,15 @@ export async function requireUser(): Promise<{ id: string; email: string; name: 
   const client = await userClient();
   const { data } = await client.auth.getUser();
   const user = data.user;
-  if (!user?.email || !isAllowed(user.email)) redirect('/login');
-  const name = user.user_metadata?.name;
-  return { id: user.id, email: user.email, name: typeof name === 'string' && name ? name : null };
+  if (!user?.email || !isAllowed(user.email)) redirect('/login?why=ended');
+  return { id: user.id, email: user.email, name: nameOf(user.user_metadata) };
+}
+
+/** Whether someone is logged in already, without sending them anywhere. */
+export async function hasUser(): Promise<boolean> {
+  if (isPractice() || !supabaseConfigured()) return false;
+  const { data } = await (await userClient()).auth.getUser();
+  return isAllowed(data.user?.email ?? '');
 }
 
 /** The signed-in user's store, for server actions and pages. */

@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarRange, House, LogIn, LogOut, Moon, Plus, SlidersHorizontal, Sun } from 'lucide-react';
+import { CalendarRange, House, LogIn, LogOut, Mail, Moon, Plus, SlidersHorizontal, Sun } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -42,6 +42,7 @@ export function Nav({ user = null, signOut = async () => {} }: { user?: Account 
         <span className="who-text"><b>{name}</b>{(user.name || !user.email) && <small>{user.email ?? 'Saved on this computer'}</small>}</span>
       </div>
       <MenuDivider />
+      <MenuLink href="/activity"><Mail size={20} aria-hidden /> Activity</MenuLink>
       <MenuLink href="/settings"><SlidersHorizontal size={20} aria-hidden /> Settings</MenuLink>
       <MenuItem onSelect={() => { saveTheme(isDark() ? 'light' : 'dark'); setDark(isDark()); }}>
         {dark ? <Sun size={20} aria-hidden /> : <Moon size={20} aria-hidden />} {dark ? 'Use light mode' : 'Use dark mode'}
@@ -74,7 +75,7 @@ export function Nav({ user = null, signOut = async () => {} }: { user?: Account 
         <Link href="/" aria-current={home}><House size={22} aria-hidden /> Home</Link>
         <Link href="/events" aria-current={events}><CalendarRange size={22} aria-hidden /> Events</Link>
         {user ? (
-          <Menu label="Account" current={path === '/settings'} trigger={<><span className="face" style={face!}>{letter}</span> Account</>}>{items}</Menu>
+          <Menu label="Account" current={path === '/settings' || path === '/activity'} trigger={<><span className="face" style={face!}>{letter}</span> Account</>}>{items}</Menu>
         ) : (
           <Link href="/login"><LogIn size={22} aria-hidden /> Log in</Link>
         )}

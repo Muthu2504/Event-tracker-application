@@ -5,7 +5,7 @@ import { buildReminderEmail, type Mail } from './email';
 import type { AdminStore, ReminderRow, Store } from './store';
 import { signToken, type EmailAction } from './tokens';
 
-export type Send = (mail: Mail, idempotencyKey: string) => Promise<void>;
+export type Send = (mail: Mail, idempotencyKey: string, to: string) => Promise<void>;
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -48,7 +48,9 @@ async function deliver(
   // The content is part of the key: an identical retry is de-duplicated, and a changed
   // email can never be refused as a mismatch and mistaken for one already delivered.
   const digest = createHash('sha256').update(mail.subject + mail.html).digest('hex').slice(0, 16);
-  await send(mail, `${r.id}-${digest}`);
+  const to = await admin.emailOf(r.userId);
+  if (!to) throw new Error('No address to send to');
+  await send(mail, `${r.id}-${digest}`, to);
   await admin.markSent(r.id, now);
   return 'sent';
 }

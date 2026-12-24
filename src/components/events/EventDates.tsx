@@ -127,7 +127,7 @@ export function EventDates({ event, userTz, now, reminders, practice, emailsOn, 
         <ul className="own" aria-label="Reminders you added">
           {own.map((r) => (
             <li key={r.id}>
-              <span>{r.key.split(':')[1] === 'snooze' ? 'Snoozed to' : 'You added'} {at(r.remindAt)}</span>
+              <span>{r.key.split(':')[1] === 'snooze' ? 'Remind again' : 'You added'} {at(r.remindAt)}</span>
               <button type="button" className="text-btn" aria-label={`Remove the reminder for ${at(r.remindAt)}`} onClick={() => onRemoveReminder(r.id)}>Remove</button>
             </li>
           ))}

@@ -1,5 +1,6 @@
 'use server';
 
+import { createHash } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { saveName as keepName } from '@/lib/server/auth';
 import { buildTestEmail } from '@/lib/server/email';
@@ -35,11 +36,11 @@ export async function saveName(name: string) {
 
 /** One email to the person's own address, to prove that reminders arrive. */
 export async function sendTestEmail() {
-  await requireUser();
+  const { email } = await requireUser();
   if (isPractice()) return { ok: false, message: 'Practice mode doesn’t send emails.' };
   try {
     // At most one a minute: the same key within a minute is one email.
-    await resendSend()(buildTestEmail(`${env('APP_URL').replace(/\/+$/, '')}/settings`), `test-${Math.floor(Date.now() / 60_000)}`);
+    await resendSend()(buildTestEmail(`${env('APP_URL').replace(/\/+$/, '')}/settings`), `test-${createHash('sha256').update(email).digest('hex').slice(0, 16)}-${Math.floor(Date.now() / 60_000)}`, email);
     return { ok: true, message: 'Test sent. It should arrive within a minute.' };
   } catch (error) {
     console.error('Could not send the test email:', error);

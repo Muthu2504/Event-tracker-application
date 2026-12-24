@@ -39,6 +39,8 @@ export interface Store {
 /** Operations with no signed-in user: the timer, email links and the calendar feed. */
 export interface AdminStore {
   forUser(userId: string): Store;
+  /** The address the person logs in with, where their reminders go. */
+  emailOf(userId: string): Promise<string | null>;
   claimDue(now: Date, limit: number): Promise<ReminderRow[]>;
   getReminder(id: string): Promise<ReminderRow | null>;
   markSent(id: string, at: Date): Promise<void>;

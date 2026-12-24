@@ -232,11 +232,11 @@ describe('the menu', () => {
 });
 
 describe('an event that is gone', () => {
-  it('says so and links home', async () => {
+  it('says so and links to all events', async () => {
     const h = harness();
     render(<EventPage events={[]} eventId="nope" userTz={IST} now={NOW} actions={h.actions} practice={false} navigate={vi.fn()} />);
-    expect(screen.getByText('This event no longer exists.')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Back to Pinned' }).getAttribute('href')).toBe('/');
+    expect(screen.getByText('This event isn’t here')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'See all events' }).getAttribute('href')).toBe('/events');
   });
 });
 

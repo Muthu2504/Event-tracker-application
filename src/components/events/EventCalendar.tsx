@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { daysIn, type Period } from '@/lib/domain/calendar';
 import type { EventRecord } from '@/lib/domain/types';
-import { NOTHING } from './DateBar';
 import { KIND_DATE } from './labels';
 import { marksOf, type Mark } from './marks';
 
@@ -16,8 +15,10 @@ const PER_MONTH = 4;
 const LONGEST_GRID = 70; // days; a longer time is shown by month
 
 /** What is on, day by day or month by month, for the dates chosen in the menu. */
-export function EventCalendar({ events, userTz, now, period, onPeriod }: {
+export function EventCalendar({ events, userTz, now, period, onPeriod, empty }: {
   events: EventRecord[]; userTz: string; now: Date; period: Period; onPeriod: (period: Period) => void;
+  /** Shown under the grid when there is nothing in it. */
+  empty: React.ReactNode;
 }) {
   const [open, setOpen] = useState<string[]>([]);
   const today = DateTime.fromJSDate(now, { zone: userTz }).toFormat('yyyy-MM-dd');
@@ -59,7 +60,7 @@ export function EventCalendar({ events, userTz, now, period, onPeriod }: {
           })}
         </div>
       )}
-      {!shown.length && <p className="quiet cal-none" role="status">{NOTHING[period.unit]}</p>}
+      {!shown.length && empty}
     </div>
   );
 }

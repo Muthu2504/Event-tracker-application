@@ -173,25 +173,30 @@ function readDate(text: string, dayFirst = false): Dated | null {
     }
   }
   if (!clock) {
-    const gap = LINK.exec(text.slice(at))![0].length;
+    let gap = LINK.exec(text.slice(at))![0].length;
+    gap += /^from\s+/i.exec(text.slice(at + gap))?.[0].length ?? 0; // "30 Jan from 10am"
     clock = timeAt(text.slice(at + gap));
     if (clock) at += gap + clock.length;
   }
   return { from: day.from, to, clock, length: at };
 }
 
-/** The one date in a few words copied from somewhere, wherever it stands in them. None when there are two. */
-export function dateIn(text: string, dayFirst = false): Dated | null {
-  let found: Dated | null = null;
+/** Every date in a line, wherever it stands. */
+export function datesIn(text: string, dayFirst = false): (Dated & { at: number })[] {
+  const found: (Dated & { at: number })[] = [];
   for (let i = 0; i < text.length; i++) {
     if (i && /[\p{L}\p{N}/.-]/u.test(text[i - 1])) continue; // not in the middle of a word or number
     const read = readDate(text.slice(i), dayFirst);
     if (!read) continue;
-    if (found) return null;
-    found = read;
+    found.push({ ...read, at: i });
     i += read.length;
   }
   return found;
+}
+/** The one date in a few words copied from somewhere. None when there are two. */
+export function dateIn(text: string, dayFirst = false): (Dated & { at: number }) | null {
+  const all = datesIn(text, dayFirst);
+  return all.length === 1 ? all[0] : null;
 }
 
 const WHO = '(?:registrations?|applications?|entries|rsvps?|sign[- ]?ups?|enrol?lments?|ticket sales?)';
